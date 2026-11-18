@@ -12,7 +12,7 @@ export type ApiFailure = { ok: false; status: number };
 export type ApiResult<T> = { ok: true; data: T } | ApiFailure;
 
 type RequestOptions = {
-  method?: 'GET' | 'POST' | 'PATCH';
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
   accessToken?: string;
   refreshToken?: string;
@@ -177,6 +177,14 @@ export function verifyEmailRequest(
 }
 
 /** A fresh confirmation link to the signed-in customer's own address. */
+/** 401: the current password is wrong. The API ends every other session of the user. */
+export function changePasswordRequest(
+  input: { currentPassword: string; newPassword: string },
+  accessToken: string,
+): Promise<ApiResult<unknown>> {
+  return request('/auth/change-password', { body: input, accessToken });
+}
+
 export function resendVerificationRequest(
   accessToken: string,
 ): Promise<ApiResult<unknown>> {
@@ -197,6 +205,22 @@ export type CustomerProfile = {
   /** false: the account only signs in with Google */
   hasPassword: boolean;
 };
+
+/**
+ * Authorized call of a customer endpoint (`/user/me/...`). The response shape is owned by the
+ * backend: callers parse it with their own zod schema.
+ */
+export async function customerRequest<T>(
+  path: string,
+  options: {
+    method?: 'GET' | 'POST' | 'DELETE';
+    body?: unknown;
+    accessToken: string;
+  },
+): Promise<ApiResult<T>> {
+  const result = await request<T>(path, options);
+  return result.ok ? { ok: true, data: result.data } : result;
+}
 
 /** The own profile: names, phone (null removes it), news-and-offers consent. 409: phone taken. */
 export function updateProfileRequest(

@@ -9,12 +9,13 @@ function normalizePath(path: string): string {
 export function isActiveRoute(
   currentPath: string,
   targetHref: AppRoutes,
+  exact = false,
 ): boolean {
   const cleanCurrentPath = normalizePath(currentPath);
   const [targetPath = ''] = targetHref.split('?');
 
-  if (targetPath === '/') {
-    return cleanCurrentPath === '/';
+  if (targetPath === '/' || exact) {
+    return cleanCurrentPath === targetPath;
   }
 
   return (

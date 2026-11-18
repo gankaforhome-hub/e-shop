@@ -15,13 +15,17 @@ export const staticRoutes = {
   account: '/account' as const,
   /** One-time step when Google gave no full name */
   accountComplete: '/account/complete' as const,
+  accountOrders: '/account/orders' as const,
+  accountReturns: '/account/returns' as const,
+  accountFavorites: '/account/favorites' as const,
+  accountAddresses: '/account/addresses' as const,
+  accountPaymentMethods: '/account/payment-methods' as const,
   signIn: '/sign-in' as const,
   signUp: '/sign-up' as const,
   forgotPassword: '/forgot-password' as const,
   /** Landings of email links (`#token=`): password reset and email confirmation */
   resetPassword: '/reset-password' as const,
   verifyEmail: '/verify-email' as const,
-  wishlist: '/wishlist' as const,
 };
 
 export const categorySlugs = [
@@ -72,7 +76,6 @@ export type ProductsSearchParams = {
   sort?: ProductSort | undefined;
   page?: string | undefined;
   search?: string | undefined;
-  favoritesOnly?: 'true' | undefined;
   /** Catalog filters, already serialized and validated by `@/entities/product`. */
   filters?: Readonly<Record<string, string>> | undefined;
 };
@@ -82,7 +85,6 @@ export const apiRoutes = {
   checkout: '/api/checkout',
   leads: '/api/leads',
   cartTitles: '/api/cart/titles',
-  favorites: '/api/favorites',
   search: '/api/search',
   googleStart: '/api/auth/google/start',
   googleCallback: '/api/auth/google/callback',
@@ -90,6 +92,9 @@ export const apiRoutes = {
 
 //INFO Functions for dynamic routes
 export const dynamicRoutes = {
+  /** Sign-in that opens `next` (an own path, checked by `toReturnPath`) afterwards. */
+  signInReturn: (next: string) =>
+    `/sign-in?next=${encodeURIComponent(next)}` as const,
   info: (infoSlug: InfoSlug) => `/info/${infoSlug}` as const,
   /** `variantSku` preselects a SKU on the product page (`?variant=`). */
   product: (productSlug: string, variantSku?: string) =>
@@ -166,3 +171,18 @@ const CMS_PATH = /^\/(?!\/)\S*$/;
 /** `/products`, `/info/delivery`; not `//host` or anything with spaces. */
 export const isCmsPath = (value: string): value is CmsPath =>
   CMS_PATH.test(value);
+
+const MAX_RETURN_PATH_LENGTH = 512;
+
+/**
+ * The `?next=` target after sign-in, accepted only as an own path: `/account/favorites` passes;
+ * `//host`, `/\host` (browsers read it as `//host`), absolute URLs and whitespace don't, so the
+ * parameter can't become an open redirect. `undefined` = use the default page.
+ */
+export const toReturnPath = (value: unknown): CmsPath | undefined =>
+  typeof value === 'string' &&
+  value.length <= MAX_RETURN_PATH_LENGTH &&
+  !value.includes('\\') &&
+  isCmsPath(value)
+    ? value
+    : undefined;

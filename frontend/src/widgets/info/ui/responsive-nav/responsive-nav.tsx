@@ -2,8 +2,7 @@ import { type INavItemConfig, NavItem } from '@/features/navigation';
 import { routes, type InfoSlug } from '@/shared/config/routes';
 import { cn } from '@/shared/lib/utils';
 import { Icon } from '@/shared/ui/icon';
-
-import { InfoNavDropdown } from './info-nav-dropdown';
+import { NavDisclosure } from '@/shared/ui/nav-disclosure';
 
 interface ResponsiveNavProps {
   items: INavItemConfig[];
@@ -17,7 +16,7 @@ interface ResponsiveNavProps {
 /**
  * Info pages nav. Mobile: native `<details>` dropdown showing the active page;
  * `lg+`: vertical sidebar. Links are `NavItem`s (active state + `aria-current`
- * from the pathname); `InfoNavDropdown` only adds close-on-select / Escape.
+ * from the pathname); `NavDisclosure` only adds close-on-select / Escape.
  */
 export function ResponsiveNav({
   items,
@@ -30,7 +29,7 @@ export function ResponsiveNav({
   return (
     <>
       {/* `key` also resets the open state on back/forward navigation */}
-      <InfoNavDropdown
+      <NavDisclosure
         key={currentSlug}
         className={cn(
           'border-border bg-background group/info-nav rounded-lg border lg:hidden',
@@ -72,7 +71,7 @@ export function ResponsiveNav({
             ))}
           </ul>
         </nav>
-      </InfoNavDropdown>
+      </NavDisclosure>
 
       <nav
         aria-label={labels.nav}

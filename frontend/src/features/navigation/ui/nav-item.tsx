@@ -72,6 +72,8 @@ export interface NavItemProps
   description?: string;
   className?: string;
   showActive?: boolean;
+  /** Active only on the exact path, not on its sub-routes (e.g. `/account` vs `/account/orders`). */
+  exact?: boolean;
   hasSubmenu?: boolean;
   btnSubmenuChildren?: ReactNode;
   onClick?: () => void;
@@ -100,7 +102,10 @@ export const NavItem = memo(function NavItem(props: NavItemProps) {
 function ActiveNavItem(props: NavItemProps & { href: AppRoutes }) {
   const pathname = usePathname();
   return (
-    <NavItemView {...props} isActive={isActiveRoute(pathname, props.href)} />
+    <NavItemView
+      {...props}
+      isActive={isActiveRoute(pathname, props.href, props.exact)}
+    />
   );
 }
 
@@ -111,6 +116,7 @@ function NavItemView({
   description,
   className,
   showActive: _showActive,
+  exact: _exact,
   hasSubmenu = false,
   btnSubmenuChildren,
   onClick,

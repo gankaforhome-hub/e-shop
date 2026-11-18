@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 
-interface InfoNavDropdownProps {
+interface NavDisclosureProps {
   className?: string;
   children: ReactNode;
 }
@@ -12,7 +12,7 @@ interface InfoNavDropdownProps {
  * (before the route transition finishes) and on Escape, returning focus to
  * the trigger. Children (summary + links) stay server-rendered.
  */
-export function InfoNavDropdown({ className, children }: InfoNavDropdownProps) {
+export function NavDisclosure({ className, children }: NavDisclosureProps) {
   const handleClick = (event: MouseEvent<HTMLDetailsElement>) => {
     if (event.target instanceof Element && event.target.closest('a')) {
       event.currentTarget.open = false;

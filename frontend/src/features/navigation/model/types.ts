@@ -6,6 +6,8 @@ export interface INavItemConfig {
   label: string;
   href: AppRoutes;
   description?: string;
+  /** Active only on this exact path, not on its sub-routes. */
+  exact?: boolean;
   children?: INavItemConfig[];
 }
 
