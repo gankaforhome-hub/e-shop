@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 
 /**
  * Cookie consent, kept in the visitor's browser (it applies to anonymous visitors too).
- * Strictly necessary cookies (session, cart, favorites, language) need no consent and are
+ * Strictly necessary cookies (session, cart, language) need no consent and are
  * always on. Analytics and marketing scripts must check `hasConsent` before they load.
  * Bump CONSENT_VERSION when the categories change: an older choice is asked again.
  */

@@ -1,11 +1,21 @@
-import { cookies } from 'next/headers';
+import { cache } from 'react';
 
 import 'server-only';
 
-import { FAVORITE_IDS_COOKIE, parseFavoriteIds } from '@/shared/lib/favorites';
+import { getCustomerCollection } from '@/shared/api/get-customer-collection';
 
-/** Reads the current user's favorite product ids (request-time data). */
-export async function getFavoriteIds(): Promise<ReadonlySet<string>> {
-  const cookieStore = await cookies();
-  return new Set(parseFavoriteIds(cookieStore.get(FAVORITE_IDS_COOKIE)?.value));
-}
+import { favoriteSchema } from '../model/favorite.schema';
+
+/**
+ * Variant ids the signed-in customer saved (`GET /user/me/favorites`), newest first.
+ * Empty for guests and while the endpoint does not exist. Once per request (`cache`), so every
+ * grid on a page shares one call. Reads cookies: call it inside `<Suspense>`.
+ */
+export const getFavoriteIds = cache(
+  async (): Promise<ReadonlySet<string>> =>
+    new Set(
+      (await getCustomerCollection('/user/me/favorites', favoriteSchema)).map(
+        favorite => favorite.variantId,
+      ),
+    ),
+);

@@ -50,7 +50,7 @@ export function ProductGrid({
               lang={lang}
               favoriteButton={
                 <FavoriteButton
-                  productId={product.id}
+                  variantId={product.variant.id}
                   initialFavorite={product.isFavorite}
                 />
               }

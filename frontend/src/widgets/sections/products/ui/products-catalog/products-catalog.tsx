@@ -63,7 +63,7 @@ interface ProductsCatalogProps {
 /**
  * Breadcrumb header "Home / Catalog / Category" + hidden h1, toolbar
  * (filter panel with categories, sort), paginated grid (`?page=`, 12 per
- * page) with "Load more", driven by the URL query and the favorites cookie.
+ * page) with "Load more", driven by the URL query; hearts from the customer's favorites.
  */
 export async function ProductsCatalog({
   lang,
@@ -79,14 +79,13 @@ export async function ProductsCatalog({
   const limit = CATALOG_PAGE_SIZE;
 
   const favoriteIds = await getFavoriteIds();
-  const ids = query.favoritesOnly ? [...favoriteIds] : undefined;
 
   // The search results page (`?search=`) has no filter panel or sort: it
   // skips the facets. Otherwise the panel switches categories in its draft,
   // so it counts against every category and needs each category's groups up
   // front (all cached)
   const isSearchPage = Boolean(search);
-  const scopeParams = { lang, search, ...(ids && { ids }) };
+  const scopeParams = { lang, search };
   const [{ data, meta }, index, { common }, ...scopeFacets] = await Promise.all(
     [
       getProducts({
@@ -97,7 +96,6 @@ export async function ProductsCatalog({
         category,
         filters,
         sort,
-        ...(ids && { ids }),
       }),
       isSearchPage ? [] : getCatalogIndex(scopeParams),
       getDictionary(['common'], lang),

@@ -57,7 +57,6 @@ export type CatalogQuery = {
   category?: CategorySlug;
   search?: string;
   sort?: ProductSort;
-  favoritesOnly: boolean;
   filters: ProductFilters;
   /** 1-based; never serialized by `serializeCatalogQuery` (changes reset it). */
   page: number;
@@ -166,7 +165,6 @@ export function parseCatalogQuery(input: SearchParamsInput): CatalogQuery {
     ...(isCategorySlug(category) && { category }),
     ...(isProductSort(sort) && { sort }),
     ...(search && { search }),
-    favoritesOnly: readFirst(input, 'favoritesOnly') === 'true',
     page: parsePage(readFirst(input, 'page')),
     filters: {
       attributes: parseAttributeFilters(input),
@@ -237,7 +235,6 @@ export function serializeCatalogQuery(
     category: query.category,
     search: query.search,
     sort: query.sort,
-    favoritesOnly: query.favoritesOnly ? 'true' : undefined,
     filters: serializeFilters(query.filters),
   };
 }

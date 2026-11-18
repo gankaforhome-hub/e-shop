@@ -2,10 +2,11 @@ import 'server-only';
 
 import {
   getLocalizedProducts,
-  getMainVariant,
   getVariantGallery,
-  getVariantSlice,
   isVariantPurchasable,
+  type LocalizedProduct,
+  mapProductToCard,
+  type ProductVariantTranslation,
 } from '@/entities/product';
 import { type Locale } from '@/shared/i18n/routing';
 
@@ -14,58 +15,58 @@ import { type FavoriteItem } from '../model/types';
 
 const PLACEHOLDER_IMAGE = '/images/placeholder.jpg';
 
-/** The current user's wishlist in `lang`, in the order items were added. */
+/**
+ * The signed-in customer's saved SKUs in `lang`, newest first. SKUs no longer in the catalog
+ * are skipped. Reads cookies: call it inside `<Suspense>`.
+ */
 export async function getFavoriteItems(lang: Locale): Promise<FavoriteItem[]> {
-  const [favoriteIds, products] = await Promise.all([
-    getFavoriteIds(),
-    getLocalizedProducts(lang),
-  ]);
-  const byId = new Map(products.map(product => [product.id, product]));
+  const favoriteIds = await getFavoriteIds();
+  if (favoriteIds.size === 0) {
+    return [];
+  }
 
-  return [...favoriteIds].flatMap((id): FavoriteItem[] => {
-    const product = byId.get(id);
-    const variant = product && getMainVariant(product.variants);
-    if (!product || !variant) {
+  const products = await getLocalizedProducts(lang);
+  const byVariantId = new Map<
+    string,
+    [LocalizedProduct, ProductVariantTranslation]
+  >(
+    products.flatMap(product =>
+      product.variants.map(
+        variant => [variant.id, [product, variant]] as const,
+      ),
+    ),
+  );
+
+  return [...favoriteIds].flatMap((variantId): FavoriteItem[] => {
+    const match = byVariantId.get(variantId);
+    if (!match) {
       return [];
     }
 
-    // A colour is its own card/PDP (one slice per colour/glaze), so only a
-    // real choice inside the slice (size, volume…) needs the product page;
-    // colour-only products add the shown colour's SKU straight away
-    const hasOptions = getVariantSlice(product.variants, variant).length > 1;
-    const action = !isVariantPurchasable(variant)
-      ? 'soldOut'
-      : hasOptions
-        ? 'options'
-        : 'add';
-    const image =
-      getVariantGallery(product, variant)[0]?.src ?? PLACEHOLDER_IMAGE;
+    const [product, variant] = match;
+    // The saved SKU names itself: "Plate, Forest yellow · 23 cm"
+    const label = variant.options.map(option => option.value).join(' · ');
+    const card = mapProductToCard(product, variant, label || undefined);
 
     return [
       {
-        productId: product.id,
-        slug: product.slug,
-        ...(product.variants.length > 1 && { variantSku: variant.sku }),
-        title: product.title,
-        image,
-        price: variant.price,
-        action,
-        cartLine:
-          action === 'add'
-            ? {
-                id: variant.id,
-                productId: product.id,
-                variantId: variant.id,
-                sku: variant.sku,
-                slug: product.slug,
-                title: product.title,
-                locale: lang,
-                variantLabel:
-                  variant.options.map(o => o.value).join(' · ') || undefined,
-                price: variant.price,
-                image,
-              }
-            : null,
+        card,
+        cartLine: isVariantPurchasable(variant)
+          ? {
+              id: variant.id,
+              productId: product.id,
+              variantId: variant.id,
+              sku: variant.sku,
+              slug: product.slug,
+              title: product.title,
+              locale: lang,
+              variantLabel: label || undefined,
+              price: variant.price,
+              image:
+                getVariantGallery(product, variant)[0]?.src ??
+                PLACEHOLDER_IMAGE,
+            }
+          : null,
       },
     ];
   });

@@ -43,7 +43,7 @@ export async function ProductDetailSection({
   lang,
   searchParams,
 }: ProductDetailSectionProps) {
-  // Favorites are per-user (cookie): read here, inside the page's Suspense
+  // Favorites are per-customer (session): read here, inside the page's Suspense
   const [{ variant }, { product: dict }, favoriteIds] = await Promise.all([
     searchParams,
     getDictionary(['product'], lang),
@@ -69,11 +69,15 @@ export async function ProductDetailSection({
                   }
                   className="xl:h-18 h-14 min-w-0 flex-1 py-0 text-sm md:h-16 md:text-base"
                 />
-                <FavoriteButton
-                  productId={product.id}
-                  initialFavorite={favoriteIds.has(product.id)}
-                  appearance="action"
-                />
+                {/* Saves the selected SKU (size…); a new SKU starts from its own state */}
+                {selected ? (
+                  <FavoriteButton
+                    key={selected.id}
+                    variantId={selected.id}
+                    initialFavorite={favoriteIds.has(selected.id)}
+                    appearance="action"
+                  />
+                ) : null}
               </div>
             );
           }}

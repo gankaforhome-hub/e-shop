@@ -44,7 +44,7 @@ export function MobileMenuQuickActions({
           'hover:text-foreground-emphasis duration-(--dur-normal) transition-colors',
         )}
       >
-        <AppLink href={routes.wishlist} onClick={onActionClick}>
+        <AppLink href={routes.accountFavorites} onClick={onActionClick}>
           <Icon
             iconPosition="left"
             name="favorite"

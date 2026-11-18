@@ -12,7 +12,7 @@ interface ProductGridLoaderProps {
 }
 
 /**
- * Fetches a cached catalog slice and merges the request-time favorites cookie.
+ * Fetches a cached catalog slice and merges the customer's favorites (request time).
  * Render inside `<Suspense fallback={<ProductGridSkeleton />}>`.
  */
 export async function ProductGridLoader({

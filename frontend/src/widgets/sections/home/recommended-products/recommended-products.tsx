@@ -71,7 +71,7 @@ export async function RecommendedProductsSection({
                 sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, (min-width: 640px) 67vw, 100vw"
                 favoriteButton={
                   <FavoriteButton
-                    productId={product.id}
+                    variantId={product.variant.id}
                     initialFavorite={product.isFavorite}
                   />
                 }

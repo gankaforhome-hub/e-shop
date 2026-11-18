@@ -25,6 +25,7 @@ export {
   getMainVariant,
   getVariantGallery,
   isVariantPurchasable,
+  mapProductToCard,
   resolveSelectedVariant,
 } from './lib/product-mapper';
 export { buildSku, type BuildSkuParams } from './lib/sku';

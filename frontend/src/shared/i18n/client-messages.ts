@@ -8,7 +8,6 @@ import { type CommonDict } from './types';
 const CLIENT_COMMON_KEYS = [
   'common',
   'search',
-  'favorites',
   'cart',
   'checkout',
   'catalog',

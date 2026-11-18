@@ -2,29 +2,36 @@
 
 import { useOptimistic, useTransition } from 'react';
 
+import { routes } from '@/shared/config/routes';
+import { usePathname, useRouter } from '@/shared/i18n/navigation';
+
 import { toggleFavorite } from '../api';
 
 type UseFavoriteParams = {
-  productId: string;
+  variantId: string;
   initialValue: boolean;
 };
 
 /**
- * Optimistic favorite toggle. The server action rewrites the cookie, which
- * re-renders the route and delivers the confirmed `initialValue`; on failure
- * the optimistic value reverts automatically when the transition ends.
+ * Optimistic favorite toggle of one SKU. The action re-renders the route with the confirmed
+ * `initialValue`; on failure the optimistic value reverts when the transition ends. A guest is
+ * sent to sign in and comes back to this page (`?next=`).
  */
-export function useFavorite({ productId, initialValue }: UseFavoriteParams) {
+export function useFavorite({ variantId, initialValue }: UseFavoriteParams) {
+  const router = useRouter();
+  const pathname = usePathname();
   const [isFavorite, setOptimisticFavorite] = useOptimistic(initialValue);
   const [isPending, startTransition] = useTransition();
 
   const toggle = () => {
     startTransition(async () => {
-      setOptimisticFavorite(!isFavorite);
-      try {
-        await toggleFavorite(productId);
-      } catch {
-        // Optimistic state rolls back to `initialValue` on its own
+      const next = !isFavorite;
+      setOptimisticFavorite(next);
+      const result = await toggleFavorite(variantId, next).catch(() => null);
+      if (result?.ok === false && result.reason === 'unauthenticated') {
+        router.push(
+          routes.signInReturn(`${pathname}${window.location.search}`),
+        );
       }
     });
   };

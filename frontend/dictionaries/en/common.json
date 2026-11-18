@@ -190,15 +190,11 @@
   },
   "favorites": {
     "title": "Favorites",
-    "open": "Open favorites",
-    "close": "Close favorites",
     "empty": "Your favorites list is empty",
+    "emptyText": "Tap the heart on a product to save it here.",
     "addToCart": "Add to bag",
-    "chooseOptions": "Choose options",
+    "addAllToCart": "Add all to bag",
     "soldOut": "Sold out",
-    "remove": "Remove from favorites",
-    "viewAll": "View all",
-    "metaDescription": "Products you saved to come back to later.",
     "emptyCta": "Browse the catalog"
   },
   "search": {

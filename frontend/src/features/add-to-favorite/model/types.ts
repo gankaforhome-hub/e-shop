@@ -1,19 +1,11 @@
 import { type CartLine } from '@/entities/cart';
-import { type ProductPrice } from '@/entities/product';
+import { type ProductCardDTO } from '@/entities/product';
 
 /**
- * A wishlist row. `add`: one SKU in the shown colour, added straight from
- * the list (`cartLine`), also for colour-only products; `options`: sizes or
- * other choices inside that colour, made on the product page; `soldOut`.
+ * One saved SKU on `/account/favorites`: its card (titled with the SKU's options, linking to
+ * the product page on it) and the line "Add to cart" puts in the bag (`null`: sold out).
  */
 export type FavoriteItem = {
-  productId: string;
-  slug: string;
-  /** SKU the row shows; links open the PDP on it (`?variant=`). */
-  variantSku?: string;
-  title: string;
-  image: string;
-  price: ProductPrice;
-  action: 'add' | 'options' | 'soldOut';
+  card: ProductCardDTO;
   cartLine: Omit<CartLine, 'quantity'> | null;
 };

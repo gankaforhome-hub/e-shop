@@ -6,8 +6,6 @@ import { AppLink } from '@/shared/ui/app-link';
 import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icon';
 
-import { FavoritesDrawer } from '../favorites-drawer';
-
 interface HeaderActionsProps {
   label: {
     account: string;
@@ -35,7 +33,17 @@ export function HeaderActions({ label, className }: HeaderActionsProps) {
           <Icon name="user" size={24} className={iconClassName} />
         </AppLink>
       </Button>
-      <FavoritesDrawer className="max-lg:hidden" />
+      {/* Favorites live in the account; guests are sent to sign in there */}
+      <Button
+        asChild
+        variant="ghost"
+        size="icon"
+        className="group max-lg:hidden"
+      >
+        <AppLink href={routes.accountFavorites} aria-label={label.favorites}>
+          <Icon name="favorite" size={24} className={iconClassName} />
+        </AppLink>
+      </Button>
       <CartDrawer />
     </div>
   );

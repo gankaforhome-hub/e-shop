@@ -1,33 +1,44 @@
 'use server';
 
+import { refresh } from 'next/cache';
 import { cookies } from 'next/headers';
 
-import {
-  FAVORITE_IDS_COOKIE,
-  favoriteIdSchema,
-  MAX_FAVORITE_IDS,
-  parseFavoriteIds,
-} from '@/shared/lib/favorites';
+import { customerRequest } from '@/shared/api/auth-api';
+import { ACCESS_TOKEN_COOKIE } from '@/shared/lib/session';
 
-export async function toggleFavorite(productId: string) {
-  const id = favoriteIdSchema.parse(productId);
-  const cookieStore = await cookies();
-  const favoriteIds = parseFavoriteIds(
-    cookieStore.get(FAVORITE_IDS_COOKIE)?.value,
+import { favoriteVariantIdSchema } from '../model/favorite.schema';
+
+/** `unauthenticated`: a guest (or an ended session): the button sends them to sign in. */
+export type ToggleFavoriteResult =
+  { ok: true } | { ok: false; reason: 'unauthenticated' | 'failed' };
+
+/** Saves (`favorite: true`) or removes one SKU in the signed-in customer's favorites. */
+export async function toggleFavorite(
+  variantId: string,
+  favorite: boolean,
+): Promise<ToggleFavoriteResult> {
+  const id = favoriteVariantIdSchema.safeParse(variantId);
+  if (!id.success) {
+    return { ok: false, reason: 'failed' };
+  }
+
+  const accessToken = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
+  if (!accessToken) {
+    return { ok: false, reason: 'unauthenticated' };
+  }
+
+  const result = await customerRequest(
+    `/user/me/favorites/${encodeURIComponent(id.data)}`,
+    { method: favorite ? 'POST' : 'DELETE', accessToken },
   );
+  if (!result.ok) {
+    return {
+      ok: false,
+      reason: result.status === 401 ? 'unauthenticated' : 'failed',
+    };
+  }
 
-  // At the cap the oldest favorite makes room, so the cookie stays under 4 KB
-  const updatedFavorites = favoriteIds.includes(id)
-    ? favoriteIds.filter(favoriteId => favoriteId !== id)
-    : [...favoriteIds, id].slice(-MAX_FAVORITE_IDS);
-
-  // Persist favorites for 30 days
-  cookieStore.set(FAVORITE_IDS_COOKIE, JSON.stringify(updatedFavorites), {
-    path: '/',
-    maxAge: 60 * 60 * 24 * 30,
-    httpOnly: true,
-    sameSite: 'lax',
-  });
-  // Setting a cookie in a Server Action re-renders the current route, so
-  // favorites-aware grids refresh without path/tag revalidation.
+  // Hearts and the favorites grid re-render with the saved state
+  refresh();
+  return { ok: true };
 }
