@@ -41,11 +41,14 @@ export function generateStaticParams() {
 
 interface ILocaleLayoutProps {
   children: ReactNode;
+  /** `@auth`: sign-in / sign-up modal over the current page (intercepted on client navigation) */
+  auth: ReactNode;
   params: Promise<{ lang: string }>;
 }
 
 export default async function LocaleLayout({
   children,
+  auth,
   params,
 }: ILocaleLayoutProps) {
   const { lang } = await params;
@@ -66,6 +69,7 @@ export default async function LocaleLayout({
           <ToasterProvider />
           <Header lang={lang} infoNav={infoNav} />
           <main className="flex-1">{children}</main>
+          {auth}
           <Footer lang={lang} />
           <CookieBanner />
         </NextIntlClientProvider>

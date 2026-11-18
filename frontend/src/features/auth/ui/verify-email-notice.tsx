@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState, useTransition } from 'react';
 
 import { routes } from '@/shared/config/routes';
 import { type AccountDict } from '@/shared/i18n/types';
@@ -16,52 +16,63 @@ interface VerifyEmailNoticeProps {
   dict: AccountDict;
 }
 
-type Status = 'pending' | 'done' | AccountErrorKey;
-
-/** Landing of the welcome email: opening the link is the confirmation, no form. */
+/**
+ * Landing of the welcome email. The customer confirms with a button: no effect firing on load,
+ * and a mail scanner opening the link confirms nothing. The token sits in the fragment, which
+ * the server never receives, so the click hands it to the Server Action.
+ */
 export function VerifyEmailNotice({ dict }: VerifyEmailNoticeProps) {
   const token = useLinkToken();
-  const [status, setStatus] = useState<Status>('pending');
-  // The token works once; a second run (Strict Mode) would report it as invalid
-  const isSentRef = useRef(false);
+  const [status, setStatus] = useState<'done' | AccountErrorKey | null>(null);
+  const [isPending, startTransition] = useTransition();
 
-  // Sync with the API once the fragment is readable (after hydration)
-  useEffect(() => {
-    if (token === null || isSentRef.current) {
-      return;
-    }
-    isSentRef.current = true;
-    if (!token) {
-      setStatus('invalidToken');
-      return;
-    }
-    void verifyEmailAction(token).then(result =>
-      setStatus(result.ok ? 'done' : result.error),
-    );
-  }, [token]);
+  const error =
+    token === '' ? 'invalidToken' : status === 'done' ? null : status;
 
-  if (status === 'pending') {
+  if (error) {
     return (
       <AuthPanel
         title={dict.verifyEmail.title}
-        description={dict.verifyEmail.busy}
+        description={dict.errors[error]}
       >
-        {null}
+        <Button asChild className="self-start">
+          <AppLink href={routes.account}>{dict.verifyEmail.toAccount}</AppLink>
+        </Button>
       </AuthPanel>
     );
   }
 
+  if (status === 'done') {
+    return (
+      <AuthPanel
+        title={dict.verifyEmail.doneTitle}
+        description={dict.verifyEmail.doneText}
+      >
+        <Button asChild className="self-start">
+          <AppLink href={routes.account}>{dict.verifyEmail.toAccount}</AppLink>
+        </Button>
+      </AuthPanel>
+    );
+  }
+
+  const confirm = () =>
+    startTransition(async () => {
+      const result = await verifyEmailAction(token ?? '');
+      setStatus(result.ok ? 'done' : result.error);
+    });
+
   return (
     <AuthPanel
-      title={
-        status === 'done' ? dict.verifyEmail.doneTitle : dict.verifyEmail.title
-      }
-      description={
-        status === 'done' ? dict.verifyEmail.doneText : dict.errors[status]
-      }
+      title={dict.verifyEmail.title}
+      description={dict.verifyEmail.confirmText}
     >
-      <Button asChild className="self-start">
-        <AppLink href={routes.account}>{dict.verifyEmail.toAccount}</AppLink>
+      {/* `token` is null until hydration: the button waits for the fragment */}
+      <Button
+        className="self-start"
+        disabled={token === null || isPending}
+        onClick={confirm}
+      >
+        {dict.verifyEmail.confirm}
       </Button>
     </AuthPanel>
   );

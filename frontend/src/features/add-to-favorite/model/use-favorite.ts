@@ -14,8 +14,9 @@ type UseFavoriteParams = {
 
 /**
  * Optimistic favorite toggle of one SKU. The action re-renders the route with the confirmed
- * `initialValue`; on failure the optimistic value reverts when the transition ends. A guest is
- * sent to sign in and comes back to this page (`?next=`).
+ * `initialValue`; on failure the optimistic value reverts when the transition ends. A guest gets
+ * the sign-in modal over this page (intercepted `/sign-in`); after signing in or up the SKU is
+ * saved (`?favorite=`) and this page reopens (`?next=`). Closing the modal just goes back.
  */
 export function useFavorite({ variantId, initialValue }: UseFavoriteParams) {
   const router = useRouter();
@@ -30,7 +31,11 @@ export function useFavorite({ variantId, initialValue }: UseFavoriteParams) {
       const result = await toggleFavorite(variantId, next).catch(() => null);
       if (result?.ok === false && result.reason === 'unauthenticated') {
         router.push(
-          routes.signInReturn(`${pathname}${window.location.search}`),
+          routes.signInReturn(
+            `${pathname}${window.location.search}`,
+            variantId,
+          ),
+          { scroll: false },
         );
       }
     });

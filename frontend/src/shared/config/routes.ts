@@ -92,9 +92,14 @@ export const apiRoutes = {
 
 //INFO Functions for dynamic routes
 export const dynamicRoutes = {
-  /** Sign-in that opens `next` (an own path, checked by `toReturnPath`) afterwards. */
-  signInReturn: (next: string) =>
-    `/sign-in?next=${encodeURIComponent(next)}` as const,
+  /**
+   * Sign-in that opens `next` (an own path, checked by `toReturnPath`) afterwards; `favorite`
+   * (a SKU a guest tried to save) is saved right after signing in or signing up.
+   */
+  signInReturn: (next: string, favorite?: string) =>
+    `/sign-in?next=${encodeURIComponent(next)}${
+      favorite ? `&favorite=${encodeURIComponent(favorite)}` : ''
+    }` as const,
   info: (infoSlug: InfoSlug) => `/info/${infoSlug}` as const,
   /** `variantSku` preselects a SKU on the product page (`?variant=`). */
   product: (productSlug: string, variantSku?: string) =>

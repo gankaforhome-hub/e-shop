@@ -121,6 +121,7 @@ export function PasswordSettings({
 
       {hasPassword && isOpen ? (
         <form
+          method="post"
           onSubmit={onSubmit}
           noValidate
           className="motion-safe:animate-page-enter flex flex-col gap-4"

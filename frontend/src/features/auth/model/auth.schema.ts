@@ -1,7 +1,6 @@
 import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import { z } from 'zod';
 
-import { genders } from '@/entities/customer';
 import { type AccountDict } from '@/shared/i18n/types';
 
 import { getBirthDateIssue, toIsoBirthDate } from '../lib/birth-date';
@@ -61,8 +60,6 @@ const requiredPhone = z
   })
   .transform(value => parsePhone(value)?.number ?? value);
 
-const optionalGender = z.enum(genders).optional();
-
 /**
  * Optional, typed as `ДД.ММ.РРРР` (ISO is accepted too, for the server re-check): blank →
  * undefined; otherwise a real date, no future, at least `MIN_AGE_YEARS` old. Output: ISO.
@@ -88,30 +85,32 @@ const personName = z
   .min(1, message('required'))
   .max(100, message('nameTooLong'));
 
+/** Blank → undefined (the API keeps the stored value) */
+const optionalName = z
+  .string()
+  .trim()
+  .max(100, message('nameTooLong'))
+  .optional()
+  .transform(value => value || undefined);
+
 export const signInSchema = z.object({ email, password: currentPassword });
 
-export const signUpSchema = z
-  .object({
-    firstName: personName,
-    lastName: personName,
-    email,
-    phone: requiredPhone,
-    gender: optionalGender,
-    birthDate: optionalBirthDate,
-    password: newPassword,
-    passwordRepeat,
-    // The terms and the privacy policy must be accepted; the API stores the version
-    acceptTerms: z.boolean().refine(value => value, message('acceptTerms')),
-    marketingConsent: z.boolean(),
-  })
-  .refine(passwordsMatch, mismatch);
+/** Short on purpose: the last name is asked at checkout and in the profile; one password field with "show". */
+export const signUpSchema = z.object({
+  firstName: personName,
+  email,
+  phone: requiredPhone,
+  password: newPassword,
+  // The terms and the privacy policy must be accepted; the API stores the version
+  acceptTerms: z.boolean().refine(value => value, message('acceptTerms')),
+  marketingConsent: z.boolean(),
+});
 
-/** Profile completion and editing (names, phone, gender, date of birth, news and offers). */
+/** Profile completion and editing (names, phone, date of birth, news and offers). */
 export const profileSchema = z.object({
   firstName: personName,
-  lastName: personName,
+  lastName: optionalName,
   phone: requiredPhone,
-  gender: optionalGender,
   birthDate: optionalBirthDate,
   marketingConsent: z.boolean(),
 });
@@ -127,6 +126,9 @@ export const changePasswordSchema = z
   .refine(passwordsMatch, mismatch);
 
 export const linkTokenSchema = z.string().min(1).max(128);
+
+/** `?favorite=`: the SKU (`variant.id`) a guest tried to save; same limits as the favorites API. */
+export const pendingFavoriteSchema = z.string().min(1).max(64);
 
 export type SignInInput = z.input<typeof signInSchema>;
 export type SignUpInput = z.input<typeof signUpSchema>;

@@ -6,15 +6,17 @@
     "password": "Password",
     "newPassword": "New password",
     "passwordRepeat": "Repeat the password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "phone": "Phone",
-    "gender": "Gender",
     "birthDate": "Date of birth",
-    "birthDatePlaceholder": "dd.mm.yyyy",
-    "birthDatePicker": "Pick a date in the calendar"
+    "birthDatePlaceholder": "Select a date",
+    "birthDateClear": "Clear the date"
   },
   "signIn": {
     "title": "Sign in",
     "description": "Sign in to see your account. You can also order without one.",
+    "favoriteDescription": "Sign in and the item is saved to your favorites. You will come back to this page.",
     "submit": "Sign in",
     "forgotPassword": "Forgot your password?",
     "noAccount": "No account yet?",
@@ -23,6 +25,7 @@
   "signUp": {
     "title": "Create an account",
     "description": "Your account works right away. We will email you a link to confirm the address when it suits you.",
+    "favoriteDescription": "Create an account and the item is saved to your favorites. You will come back to this page.",
     "phoneHint": "For delivery questions. Signing in by phone is coming later.",
     "submit": "Create account",
     "hasAccount": "Already have an account?",
@@ -54,7 +57,8 @@
   },
   "verifyEmail": {
     "title": "Email confirmation",
-    "busy": "Confirming your email…",
+    "confirmText": "Press the button to confirm your address.",
+    "confirm": "Confirm email",
     "doneTitle": "Email confirmed",
     "doneText": "Thank you! Your address is confirmed.",
     "toAccount": "Go to my account",
@@ -165,7 +169,7 @@
   },
   "profile": {
     "completeTitle": "Complete your profile",
-    "completeDescription": "Google did not share your full name. Add it once to finish your account.",
+    "completeDescription": "Google did not share your name. Add it once to finish your account.",
     "editTitle": "Personal details",
     "edit": "Edit",
     "cancel": "Cancel",
@@ -173,12 +177,10 @@
     "marketing": "News and offers",
     "marketingOn": "Subscribed",
     "marketingOff": "Not subscribed",
-    "gender": {
-      "female": "Female",
-      "male": "Male",
-      "unspecified": "Prefer not to say"
-    },
     "save": "Save",
     "saved": "Saved."
+  },
+  "dialog": {
+    "close": "Close"
   }
 }

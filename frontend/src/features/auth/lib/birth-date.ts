@@ -3,19 +3,8 @@ export const MIN_AGE_YEARS = 16;
 const MAX_AGE_YEARS = 120;
 
 const BIRTH_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-/** What the customer types: `ДД.ММ.РРРР` / `DD.MM.YYYY`, in every locale. */
+/** How the field shows the date: `ДД.ММ.РРРР` / `DD.MM.YYYY`, in every locale. */
 const DISPLAY_PATTERN = /^(\d{2})\.(\d{2})\.(\d{4})$/;
-
-/**
- * Typing mask of the birth date field: digits only, dots after the day and the month
- * (`1505199` → `15.05.199`), at most 8 digits.
- */
-export function formatBirthDateInput(raw: string): string {
-  const digits = raw.replace(/\D/g, '').slice(0, 8);
-  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)]
-    .filter(Boolean)
-    .join('.');
-}
 
 /** `15.05.1990` → `1990-05-15`; ISO passes as is; anything else → `null`. */
 export function toIsoBirthDate(value: string): string | null {

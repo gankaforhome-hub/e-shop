@@ -33,10 +33,9 @@ export const getCurrentCustomer = cache(async (): Promise<Customer | null> => {
     emailVerified: emailVerifiedAt !== null,
     firstName,
     lastName,
-    gender: null,
     birthDate: null,
     marketingConsent: result.data.marketingEmail,
     hasPassword: result.data.hasPassword,
-    isProfileComplete: !!firstName && !!lastName,
+    isProfileComplete: !!firstName,
   };
 });

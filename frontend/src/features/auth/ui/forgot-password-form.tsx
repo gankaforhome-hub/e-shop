@@ -7,13 +7,13 @@ import { useForm } from 'react-hook-form';
 
 import { routes } from '@/shared/config/routes';
 import { type AccountDict } from '@/shared/i18n/types';
-import { AppLink } from '@/shared/ui/app-link';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { Text } from '@/shared/ui/text';
 
 import { AuthPanel } from './auth-panel';
+import { AuthSwitchLink } from './auth-switch-link';
 import { TurnstileWidget } from './turnstile-widget';
 import { forgotPasswordAction } from '../api/auth-actions';
 import {
@@ -53,9 +53,14 @@ export function ForgotPasswordForm({ dict }: ForgotPasswordFormProps) {
 
   const backToSignIn = (
     <Text size="small">
-      <AppLink href={routes.signIn} className="underline">
+      {/* A page, never the modal: the customer came here from the sign-in screen */}
+      <AuthSwitchLink
+        href={routes.signIn}
+        inDialog={false}
+        className="underline"
+      >
         {dict.forgotPassword.toSignIn}
-      </AppLink>
+      </AuthSwitchLink>
     </Text>
   );
 
@@ -75,7 +80,12 @@ export function ForgotPasswordForm({ dict }: ForgotPasswordFormProps) {
       title={dict.forgotPassword.title}
       description={dict.forgotPassword.description}
     >
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      <form
+        method="post"
+        onSubmit={onSubmit}
+        noValidate
+        className="flex flex-col gap-4"
+      >
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${id}-email`}>{dict.fields.email}</Label>
           <Input

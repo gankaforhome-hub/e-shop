@@ -1,6 +1,7 @@
 'use server';
 
 import { cookies } from 'next/headers';
+import { RedirectType } from 'next/navigation';
 
 import { getLocale } from 'next-intl/server';
 
@@ -15,7 +16,7 @@ import {
   updateProfileRequest,
   verifyEmailRequest,
 } from '@/shared/api/auth-api';
-import { routes, toReturnPath } from '@/shared/config/routes';
+import { routes } from '@/shared/config/routes';
 import { redirect } from '@/shared/i18n/navigation';
 import {
   ACCESS_TOKEN_COOKIE,
@@ -23,6 +24,7 @@ import {
   REFRESH_TOKEN_COOKIE,
 } from '@/shared/lib/session';
 
+import { completeReturn } from './return-target';
 import {
   changePasswordSchema,
   forgotPasswordSchema,
@@ -39,6 +41,7 @@ import {
   type SignInInput,
   type SignUpInput,
 } from '../model/auth.schema';
+import { type ReturnTarget } from '../model/return-target';
 
 type Failure = { ok: false; error: AccountErrorKey };
 export type AuthActionResult = { ok: true } | Failure;
@@ -56,14 +59,15 @@ function toFailure(
 }
 
 /**
- * Stores the session cookies; `null` when the password is wrong. Opens `next` (an own path,
- * see `toReturnPath`) or the account page, or with `stay` returns `ok` so the current page
- * (e.g. the email confirmation) can go on.
+ * Stores the session cookies; `null` when the password is wrong. Saves the pending favorite and
+ * opens `next` (see `completeReturn`) or the account page, or with `stay` returns `ok` so the
+ * current page (e.g. the email confirmation) can go on. The redirect *replaces* the auth page in
+ * the history, so "Back" never returns to a form the customer has already passed.
  */
 async function startSession(
   credentials: { email: string; password: string },
   stay = false,
-  next?: unknown,
+  target: ReturnTarget = {},
 ): Promise<AuthActionResult | null> {
   const result = await signInRequest(credentials);
   if (!result.ok) {
@@ -76,16 +80,19 @@ async function startSession(
   if (stay) {
     return { ok: true };
   }
-  return redirect({
-    href: toReturnPath(next) ?? routes.account,
-    locale: await getLocale(),
-  });
+  return redirect(
+    {
+      href: await completeReturn(target, result.data.accessToken),
+      locale: await getLocale(),
+    },
+    RedirectType.replace,
+  );
 }
 
-/** `next`: the page that sent a guest here (`?next=`), opened after signing in. */
+/** `target`: the page that sent a guest here (`?next=`) and the SKU they tried to save. */
 export async function signInAction(
   values: SignInInput,
-  { stay = false, next }: { stay?: boolean; next?: string | null } = {},
+  { stay = false, ...target }: { stay?: boolean } & ReturnTarget = {},
 ): Promise<AuthActionResult> {
   const input = signInSchema.safeParse(values);
   if (!input.success) {
@@ -93,7 +100,7 @@ export async function signInAction(
   }
 
   return (
-    (await startSession(input.data, stay, next)) ?? {
+    (await startSession(input.data, stay, target)) ?? {
       ok: false,
       error: 'invalidCredentials',
     }
@@ -101,40 +108,28 @@ export async function signInAction(
 }
 
 /**
- * A new account works at once, so the action signs in right after. The API answers the same
- * for a taken email or phone; then the sign-in fails and the form says "check your email".
+ * A new account works at once, so the action signs in right after and, like sign-in, returns
+ * to `target`. The API answers the same for a taken email; then the sign-in fails and the form
+ * says "check your email" (the owner gets a mail).
  */
 export async function signUpAction(
   values: SignUpInput,
   turnstileToken?: string,
+  target: ReturnTarget = {},
 ): Promise<SignUpResult> {
   const input = signUpSchema.safeParse(values);
   if (!input.success) {
     return { ok: false, error: 'serverError' };
   }
 
-  // `gender` / `birthDate` are not in the API yet (it rejects unknown fields): dropped until it stores them
-  const {
-    email,
-    password,
-    passwordRepeat,
-    gender: _gender,
-    birthDate: _birthDate,
-    ...profile
-  } = input.data;
-  const result = await signUpRequest({
-    ...profile,
-    email,
-    password,
-    passwordRepeat,
-    turnstileToken,
-  });
+  const { email, password } = input.data;
+  const result = await signUpRequest({ ...input.data, turnstileToken });
   if (!result.ok) {
     return toFailure(result.status, { 400: 'botCheck' });
   }
 
   // On success startSession redirects; null (wrong password) means the address was taken
-  const session = await startSession({ email, password });
+  const session = await startSession({ email, password }, false, target);
   return session && !session.ok ? session : { ok: true, checkEmail: true };
 }
 
@@ -152,8 +147,8 @@ export async function updateProfileAction(
     return { ok: false, error: 'signInToConfirm' };
   }
 
-  // `gender` / `birthDate` are not in the API yet (it rejects unknown fields): dropped until it stores them
-  const { gender: _gender, birthDate: _birthDate, ...profile } = input.data;
+  // `birthDate` is not in the API yet (it rejects unknown fields): dropped until it stores it
+  const { birthDate: _birthDate, ...profile } = input.data;
   const result = await updateProfileRequest(profile, accessToken);
 
   return result.ok
@@ -272,5 +267,9 @@ export async function signOutAction(): Promise<void> {
   store.delete(ACCESS_TOKEN_COOKIE);
   store.delete(REFRESH_TOKEN_COOKIE);
 
-  redirect({ href: routes.home, locale: await getLocale() });
+  // Replace: "Back" must not reopen the account page of the ended session
+  redirect(
+    { href: routes.home, locale: await getLocale() },
+    RedirectType.replace,
+  );
 }

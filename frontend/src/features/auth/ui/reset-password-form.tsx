@@ -14,6 +14,7 @@ import { Label } from '@/shared/ui/label';
 import { Text } from '@/shared/ui/text';
 
 import { AuthPanel } from './auth-panel';
+import { AuthSwitchLink } from './auth-switch-link';
 import { resetPasswordAction } from '../api/auth-actions';
 import {
   newPasswordSchema,
@@ -63,9 +64,16 @@ export function ResetPasswordForm({ dict }: ResetPasswordFormProps) {
         }
       >
         <Button asChild>
-          <AppLink href={isDone ? routes.signIn : routes.forgotPassword}>
-            {isDone ? dict.resetPassword.toSignIn : dict.resetPassword.again}
-          </AppLink>
+          {isDone ? (
+            // A page, never the modal (see `AuthSwitchLink`)
+            <AuthSwitchLink href={routes.signIn} inDialog={false}>
+              {dict.resetPassword.toSignIn}
+            </AuthSwitchLink>
+          ) : (
+            <AppLink href={routes.forgotPassword}>
+              {dict.resetPassword.again}
+            </AppLink>
+          )}
         </Button>
       </AuthPanel>
     );
@@ -76,7 +84,12 @@ export function ResetPasswordForm({ dict }: ResetPasswordFormProps) {
       title={dict.resetPassword.title}
       description={dict.resetPassword.description}
     >
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      <form
+        method="post"
+        onSubmit={onSubmit}
+        noValidate
+        className="flex flex-col gap-4"
+      >
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${id}-password`}>{dict.fields.newPassword}</Label>
           <Input

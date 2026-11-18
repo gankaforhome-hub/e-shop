@@ -24,14 +24,13 @@ const toProfileValues = (customer: Customer) => ({
   firstName: customer.firstName ?? '',
   lastName: customer.lastName ?? '',
   phone: customer.phone ?? '',
-  gender: customer.gender ?? undefined,
   birthDate: toDisplayBirthDate(customer.birthDate),
   marketingConsent: customer.marketingConsent,
 });
 
 /**
  * The signed-in customer: email (with the confirmation state) and the editable profile.
- * Without a session → sign in (`requireCustomer`); without both names (Google gave none) →
+ * Without a session → sign in (`requireCustomer`); without a first name (Google gave none) →
  * complete the profile. Reads cookies: render in `<Suspense>`.
  */
 export async function AccountOverview({ dict }: AccountOverviewProps) {
@@ -108,7 +107,7 @@ export async function AccountOverview({ dict }: AccountOverviewProps) {
   );
 }
 
-/** One-time step after a Google sign-in without a full name; prefilled with what Google gave. */
+/** One-time step after a Google sign-in without a first name; prefilled with what Google gave. */
 export async function CompleteProfile({ dict }: AccountOverviewProps) {
   const customer = await requireCustomer();
   if (customer.isProfileComplete) {

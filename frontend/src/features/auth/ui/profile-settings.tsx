@@ -45,13 +45,6 @@ export function ProfileSettings({
           values.phone)
         : notSet,
     },
-    {
-      label: dict.fields.gender,
-      value:
-        values.gender && values.gender !== 'unspecified'
-          ? dict.profile.gender[values.gender]
-          : notSet,
-    },
     { label: dict.fields.birthDate, value: values.birthDate || notSet },
     {
       label: dict.profile.marketing,

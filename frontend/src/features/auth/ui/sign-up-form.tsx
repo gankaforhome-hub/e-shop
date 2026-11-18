@@ -11,13 +11,13 @@ import { AppLink } from '@/shared/ui/app-link';
 import { Button } from '@/shared/ui/button';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { ErrorMessage } from '@/shared/ui/error-message';
-import { Input } from '@/shared/ui/input';
+import { Input, PasswordInput } from '@/shared/ui/input';
 import { PhoneInputField } from '@/shared/ui/input/phone-input';
 import { Label } from '@/shared/ui/label';
 import { Text } from '@/shared/ui/text';
 
 import { AuthPanel } from './auth-panel';
-import { GenderBirthFields } from './gender-birth-fields';
+import { AuthSwitchLink } from './auth-switch-link';
 import { GoogleButton } from './google-button';
 import { TurnstileWidget } from './turnstile-widget';
 import { signUpAction } from '../api/auth-actions';
@@ -27,11 +27,14 @@ import {
   type SignUpInput,
   type SignUpValues,
 } from '../model/auth.schema';
+import { readReturnTarget } from '../model/return-target';
 
 interface SignUpFormProps {
   dict: AccountDict;
   /** Start URL of Google sign-in; undefined while it is not configured */
   googleHref?: string | undefined;
+  /** Rendered inside `AuthModal` */
+  inDialog?: boolean;
 }
 
 const linkClassName =
@@ -39,21 +42,23 @@ const linkClassName =
 
 const DEFAULT_VALUES: SignUpInput = {
   firstName: '',
-  lastName: '',
   email: '',
   phone: '',
-  birthDate: '',
   password: '',
-  passwordRepeat: '',
   acceptTerms: false,
   marketingConsent: false,
 };
 
 /**
- * Name, surname, email and phone are required, gender and date of birth optional; the terms must be accepted, news and
- * offers are a separate unticked opt-in. The account works at once (soft email verification).
+ * Kept short: first name, email, phone and one password (with "show"); the last name is asked at checkout and in
+ * the profile. The terms must be accepted, news and offers are a separate unticked opt-in. The account works at once
+ * (soft email verification).
  */
-export function SignUpForm({ dict, googleHref }: SignUpFormProps) {
+export function SignUpForm({
+  dict,
+  googleHref,
+  inDialog = false,
+}: SignUpFormProps) {
   const id = useId();
   const [serverError, setServerError] = useState<AccountErrorKey | null>(null);
   const [checkEmail, setCheckEmail] = useState(false);
@@ -75,8 +80,13 @@ export function SignUpForm({ dict, googleHref }: SignUpFormProps) {
 
   const onSubmit = handleSubmit(async values => {
     setServerError(null);
-    // A new account is signed in and redirected; a taken address gets "check your email"
-    const result = await signUpAction(values, turnstileToken);
+    // A new account is signed in, the pending favorite saved and the customer sent back to
+    // `?next=` (or the account page); a taken address gets "check your email"
+    const result = await signUpAction(
+      values,
+      turnstileToken,
+      readReturnTarget(),
+    );
     if (result.ok) {
       setCheckEmail(true);
     } else {
@@ -87,18 +97,21 @@ export function SignUpForm({ dict, googleHref }: SignUpFormProps) {
   if (checkEmail) {
     return (
       <AuthPanel
+        inDialog={inDialog}
         title={dict.signUp.checkEmailTitle}
         description={dict.signUp.checkEmailText}
       >
         <Button asChild>
-          <AppLink href={routes.signIn}>{dict.signUp.toSignIn}</AppLink>
+          <AuthSwitchLink href={routes.signIn} inDialog={inDialog}>
+            {dict.signUp.toSignIn}
+          </AuthSwitchLink>
         </Button>
       </AuthPanel>
     );
   }
 
   const textField = (
-    name: 'firstName' | 'lastName' | 'email' | 'password' | 'passwordRepeat',
+    name: 'firstName' | 'email',
     label: string,
     props: { type?: string; autoComplete: string; inputMode?: 'email' },
   ) => (
@@ -118,18 +131,24 @@ export function SignUpForm({ dict, googleHref }: SignUpFormProps) {
   );
 
   return (
-    <AuthPanel title={dict.signUp.title} description={dict.signUp.description}>
+    <AuthPanel
+      inDialog={inDialog}
+      title={dict.signUp.title}
+      description={
+        inDialog ? dict.signUp.favoriteDescription : dict.signUp.description
+      }
+    >
       <GoogleButton href={googleHref} dict={dict} />
       <FormProvider {...form}>
-        <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            {textField('firstName', dict.fields.firstName, {
-              autoComplete: 'given-name',
-            })}
-            {textField('lastName', dict.fields.lastName, {
-              autoComplete: 'family-name',
-            })}
-          </div>
+        <form
+          method="post"
+          onSubmit={onSubmit}
+          noValidate
+          className="flex flex-col gap-4"
+        >
+          {textField('firstName', dict.fields.firstName, {
+            autoComplete: 'given-name',
+          })}
           {textField('email', dict.fields.email, {
             type: 'email',
             autoComplete: 'email',
@@ -158,15 +177,19 @@ export function SignUpForm({ dict, googleHref }: SignUpFormProps) {
               {dict.signUp.phoneHint}
             </Text>
           </div>
-          <GenderBirthFields dict={dict} idPrefix={id} />
-          {textField('password', dict.fields.password, {
-            type: 'password',
-            autoComplete: 'new-password',
-          })}
-          {textField('passwordRepeat', dict.fields.passwordRepeat, {
-            type: 'password',
-            autoComplete: 'new-password',
-          })}
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${id}-password`} required>
+              {dict.fields.password}
+            </Label>
+            <PasswordInput
+              id={`${id}-password`}
+              autoComplete="new-password"
+              showLabel={dict.fields.showPassword}
+              hideLabel={dict.fields.hidePassword}
+              error={fieldError(errors.password?.message)}
+              {...register('password')}
+            />
+          </div>
           <Controller
             name="acceptTerms"
             control={control}
@@ -246,9 +269,13 @@ export function SignUpForm({ dict, googleHref }: SignUpFormProps) {
       </FormProvider>
       <Text size="small" variant="muted">
         {dict.signUp.hasAccount}{' '}
-        <AppLink href={routes.signIn} className="underline">
+        <AuthSwitchLink
+          href={routes.signIn}
+          inDialog={inDialog}
+          className="underline"
+        >
           {dict.signUp.toSignIn}
-        </AppLink>
+        </AuthSwitchLink>
       </Text>
     </AuthPanel>
   );

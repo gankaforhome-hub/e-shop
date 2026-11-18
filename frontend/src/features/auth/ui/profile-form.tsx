@@ -15,7 +15,7 @@ import { PhoneInputField } from '@/shared/ui/input/phone-input';
 import { Label } from '@/shared/ui/label';
 import { Text } from '@/shared/ui/text';
 
-import { GenderBirthFields } from './gender-birth-fields';
+import { BirthDateField } from './birth-date-field';
 import { updateProfileAction } from '../api/auth-actions';
 import {
   profileSchema,
@@ -35,7 +35,7 @@ interface ProfileFormProps {
   onCancel?: () => void;
 }
 
-/** Names and phone (required), gender and date of birth (optional) and the news-and-offers choice of the own account. */
+/** First name and phone (required), last name and date of birth (optional) and the news-and-offers choice of the own account. */
 export function ProfileForm({
   dict,
   defaultValues,
@@ -76,7 +76,12 @@ export function ProfileForm({
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      <form
+        method="post"
+        onSubmit={onSubmit}
+        noValidate
+        className="flex flex-col gap-4"
+      >
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-first`} required>
@@ -90,9 +95,7 @@ export function ProfileForm({
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`${id}-last`} required>
-              {dict.fields.lastName}
-            </Label>
+            <Label htmlFor={`${id}-last`}>{dict.fields.lastName}</Label>
             <Input
               id={`${id}-last`}
               autoComplete="family-name"
@@ -121,7 +124,7 @@ export function ProfileForm({
             )}
           />
         </div>
-        <GenderBirthFields dict={dict} idPrefix={id} />
+        <BirthDateField dict={dict} idPrefix={id} />
         <Controller
           name="marketingConsent"
           control={control}

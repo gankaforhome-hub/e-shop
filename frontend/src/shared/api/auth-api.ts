@@ -142,12 +142,10 @@ export async function signOutRequest(refreshToken: string): Promise<void> {
 /** 202 for new and existing emails alike, so it never tells which accounts exist. */
 export function signUpRequest(input: {
   firstName: string;
-  lastName: string;
   acceptTerms: boolean;
   marketingConsent: boolean;
   email: string;
   password: string;
-  passwordRepeat: string;
   phone?: string | undefined;
   turnstileToken?: string | undefined;
 }): Promise<ApiResult<unknown>> {
@@ -222,11 +220,26 @@ export async function customerRequest<T>(
   return result.ok ? { ok: true, data: result.data } : result;
 }
 
+/** Saves one SKU (`variant.id`) in the signed-in customer's favorites. */
+export function addFavoriteRequest(
+  variantId: string,
+  accessToken: string,
+): Promise<ApiResult<unknown>> {
+  return customerRequest(
+    `/user/me/favorites/${encodeURIComponent(variantId)}`,
+    {
+      method: 'POST',
+      accessToken,
+    },
+  );
+}
+
 /** The own profile: names, phone (null removes it), news-and-offers consent. 409: phone taken. */
 export function updateProfileRequest(
   input: {
     firstName: string;
-    lastName: string;
+    /** undefined keeps the stored one */
+    lastName?: string | undefined;
     phone: string | null;
     marketingConsent: boolean;
   },

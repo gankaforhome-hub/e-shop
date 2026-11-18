@@ -5,10 +5,14 @@ import { type NextRequest, NextResponse } from 'next/server';
 import 'server-only';
 
 import { googleSignInRequest } from '@/shared/api/auth-api';
-import { apiRoutes, routes } from '@/shared/config/routes';
+import { apiRoutes, routes, toReturnPath } from '@/shared/config/routes';
 import { getPathname } from '@/shared/i18n/navigation';
 import { defaultLocale, locales, type Locale } from '@/shared/i18n/routing';
 import { getSessionCookies } from '@/shared/lib/session';
+
+import { completeReturn } from './return-target';
+import { pendingFavoriteSchema } from '../model/auth.schema';
+import { type ReturnTarget } from '../model/return-target';
 
 //INFO Google sign-in (authorization code flow). The storefront owns the redirect: the browser
 //INFO goes to Google and back to our callback, and the code is exchanged by the API.
@@ -28,10 +32,29 @@ const getRedirectUri = () => `${getSiteOrigin()}${apiRoutes.googleCallback}`;
 const toLocale = (value: string | null | undefined): Locale =>
   locales.find(locale => locale === value) ?? defaultLocale;
 
-const pageUrl = (
-  href: typeof routes.signIn | typeof routes.account,
-  locale: Locale,
-) => new URL(getPathname({ href, locale }), getSiteOrigin());
+const pageUrl = (href: string, locale: Locale) =>
+  new URL(getPathname({ href, locale }), getSiteOrigin());
+
+/** `?next=` / `?favorite=` of the start request, checked, as one base64url cookie segment. */
+const encodeTarget = (params: URLSearchParams) => {
+  const favorite = pendingFavoriteSchema.safeParse(params.get('favorite'));
+  const target: ReturnTarget = {
+    next: toReturnPath(params.get('next')),
+    favorite: favorite.success ? favorite.data : undefined,
+  };
+  return Buffer.from(JSON.stringify(target)).toString('base64url');
+};
+
+const decodeTarget = (value: string | undefined): ReturnTarget => {
+  try {
+    const target: unknown = JSON.parse(
+      Buffer.from(value ?? '', 'base64url').toString(),
+    );
+    return typeof target === 'object' && target !== null ? target : {};
+  } catch {
+    return {};
+  }
+};
 
 /** `GET /api/auth/google/start?lang=` → Google consent screen; the state cookie stops CSRF. */
 export function startGoogleSignIn(request: Request): NextResponse {
@@ -40,7 +63,8 @@ export function startGoogleSignIn(request: Request): NextResponse {
     return new NextResponse(null, { status: 404 });
   }
 
-  const locale = toLocale(new URL(request.url).searchParams.get('lang'));
+  const params = new URL(request.url).searchParams;
+  const locale = toLocale(params.get('lang'));
   const state = randomBytes(32).toString('base64url');
   const url = new URL(AUTHORIZE_URL);
   url.search = new URLSearchParams({
@@ -55,7 +79,8 @@ export function startGoogleSignIn(request: Request): NextResponse {
   const response = NextResponse.redirect(url);
   response.cookies.set({
     name: STATE_COOKIE,
-    value: `${state}.${locale}`,
+    // state and base64url never contain dots
+    value: `${state}.${locale}.${encodeTarget(params)}`,
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
@@ -65,12 +90,15 @@ export function startGoogleSignIn(request: Request): NextResponse {
   return response;
 }
 
-/** `GET /api/auth/google/callback` → session cookies → the account page (or back to sign-in). */
+/**
+ * `GET /api/auth/google/callback` → session cookies → the pending favorite is saved and the
+ * page the customer started from (`next`) or the account page opens; on failure, sign-in.
+ */
 export async function finishGoogleSignIn(
   request: NextRequest,
 ): Promise<NextResponse> {
   const params = new URL(request.url).searchParams;
-  const [savedState, savedLocale] =
+  const [savedState, savedLocale, savedTarget] =
     request.cookies.get(STATE_COOKIE)?.value.split('.') ?? [];
   const locale = toLocale(savedLocale);
   const code = params.get('code');
@@ -96,7 +124,11 @@ export async function finishGoogleSignIn(
     return fail();
   }
 
-  const response = NextResponse.redirect(pageUrl(routes.account, locale));
+  const returnPath = await completeReturn(
+    decodeTarget(savedTarget),
+    result.data.accessToken,
+  );
+  const response = NextResponse.redirect(pageUrl(returnPath, locale));
   getSessionCookies(result.data).forEach(cookie =>
     response.cookies.set(cookie),
   );
