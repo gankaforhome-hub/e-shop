@@ -28,6 +28,8 @@ export type IconName =
   | 'play'
   | 'volume'
   | 'ellipsis'
+  | 'eye'
+  | 'eye-off'
   | 'home'
   | 'breadcrumb-separator'
   | 'delete-cart'
