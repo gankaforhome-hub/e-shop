@@ -26,9 +26,13 @@ export function GoogleButton({ href, dict }: GoogleButtonProps) {
       <Text size="small" variant="muted">
         {dict.google.notice}
       </Text>
-      <Text size="small" variant="muted" position="center">
-        {dict.google.or}
-      </Text>
+      <div className="flex items-center gap-3">
+        <span className="bg-border h-px flex-1" aria-hidden />
+        <Text as="span" size="small" variant="muted">
+          {dict.google.or}
+        </Text>
+        <span className="bg-border h-px flex-1" aria-hidden />
+      </div>
     </div>
   );
 }

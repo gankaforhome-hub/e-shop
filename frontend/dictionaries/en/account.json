@@ -6,7 +6,11 @@
     "password": "Password",
     "newPassword": "New password",
     "passwordRepeat": "Repeat the password",
-    "phone": "Phone (optional)"
+    "phone": "Phone",
+    "gender": "Gender",
+    "birthDate": "Date of birth",
+    "birthDatePlaceholder": "dd.mm.yyyy",
+    "birthDatePicker": "Pick a date in the calendar"
   },
   "signIn": {
     "title": "Sign in",
@@ -66,7 +70,73 @@
     "notVerified": "Not confirmed",
     "resend": "Send the confirmation link again",
     "resent": "The link is sent. Check your email.",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "greeting": "Welcome back"
+  },
+  "changePassword": {
+    "title": "Password",
+    "description": "Enter your current password and a new one. You stay signed in here; other devices will be signed out.",
+    "hint": "Used to sign in with your email. Change it if you think someone else may know it.",
+    "open": "Change password",
+    "cancel": "Cancel",
+    "current": "Current password",
+    "submit": "Save new password",
+    "done": "Password changed. Other devices have been signed out.",
+    "googleOnly": "You sign in with Google. To also sign in with a password, set one via an email link.",
+    "setPassword": "Set a password"
+  },
+  "nav": {
+    "label": "Account sections",
+    "currentPage": "Section",
+    "profile": "Profile",
+    "orders": "Orders",
+    "returns": "Returns",
+    "favorites": "Favorites",
+    "addresses": "Addresses",
+    "paymentMethods": "Payment methods"
+  },
+  "orders": {
+    "emptyTitle": "You haven't placed any orders yet",
+    "emptyText": "Your orders and their statuses will appear here.",
+    "toCatalog": "Browse the catalog",
+    "orderNumber": "Order",
+    "status": {
+      "pending": "Awaiting payment",
+      "paid": "Paid",
+      "processing": "Processing",
+      "shipped": "Shipped",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled"
+    }
+  },
+  "returns": {
+    "emptyTitle": "You haven't requested any returns yet",
+    "emptyText": "Return requests for your orders will appear here. Read the conditions on the returns and exchanges page.",
+    "conditions": "Returns and exchanges",
+    "forOrder": "Order",
+    "status": {
+      "requested": "Requested",
+      "approved": "Approved",
+      "received": "Received",
+      "refunded": "Refunded",
+      "rejected": "Rejected"
+    }
+  },
+  "paymentMethods": {
+    "emptyTitle": "No saved payment methods",
+    "emptyText": "Cards you choose to save at checkout will appear here.",
+    "expires": "Expires",
+    "default": "Default"
+  },
+  "addresses": {
+    "emptyTitle": "No saved addresses",
+    "emptyText": "Save a delivery address to fill in the checkout faster.",
+    "add": "Add address",
+    "cancel": "Cancel",
+    "save": "Save address",
+    "default": "Default",
+    "makeDefault": "Use as the default address",
+    "saved": "Address saved."
   },
   "errors": {
     "required": "This field is required.",
@@ -83,7 +153,10 @@
     "signInToConfirm": "Sign in to the account this link was sent for to confirm the email.",
     "acceptTerms": "Accept the terms of use and the privacy policy to create an account.",
     "nameTooLong": "This name is too long.",
-    "phoneTaken": "This phone number can not be used."
+    "phoneTaken": "This phone number can not be used.",
+    "invalidBirthDate": "Enter a valid date of birth.",
+    "tooYoung": "You must be at least 16 years old to have an account.",
+    "wrongPassword": "The current password is incorrect."
   },
   "google": {
     "button": "Continue with Google",
@@ -93,7 +166,18 @@
   "profile": {
     "completeTitle": "Complete your profile",
     "completeDescription": "Google did not share your full name. Add it once to finish your account.",
-    "editTitle": "Profile",
+    "editTitle": "Personal details",
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "notSet": "Not specified",
+    "marketing": "News and offers",
+    "marketingOn": "Subscribed",
+    "marketingOff": "Not subscribed",
+    "gender": {
+      "female": "Female",
+      "male": "Male",
+      "unspecified": "Prefer not to say"
+    },
     "save": "Save",
     "saved": "Saved."
   }

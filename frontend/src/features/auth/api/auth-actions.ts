@@ -5,6 +5,7 @@ import { cookies } from 'next/headers';
 import { getLocale } from 'next-intl/server';
 
 import {
+  changePasswordRequest,
   forgotPasswordRequest,
   resendVerificationRequest,
   resetPasswordRequest,
@@ -14,7 +15,7 @@ import {
   updateProfileRequest,
   verifyEmailRequest,
 } from '@/shared/api/auth-api';
-import { routes } from '@/shared/config/routes';
+import { routes, toReturnPath } from '@/shared/config/routes';
 import { redirect } from '@/shared/i18n/navigation';
 import {
   ACCESS_TOKEN_COOKIE,
@@ -23,6 +24,7 @@ import {
 } from '@/shared/lib/session';
 
 import {
+  changePasswordSchema,
   forgotPasswordSchema,
   linkTokenSchema,
   newPasswordSchema,
@@ -30,6 +32,7 @@ import {
   signInSchema,
   signUpSchema,
   type AccountErrorKey,
+  type ChangePasswordInput,
   type ForgotPasswordInput,
   type NewPasswordInput,
   type ProfileInput,
@@ -53,12 +56,14 @@ function toFailure(
 }
 
 /**
- * Stores the session cookies; `null` when the password is wrong. Opens the account page,
- * or with `stay` returns `ok` so the current page (e.g. the email confirmation) can go on.
+ * Stores the session cookies; `null` when the password is wrong. Opens `next` (an own path,
+ * see `toReturnPath`) or the account page, or with `stay` returns `ok` so the current page
+ * (e.g. the email confirmation) can go on.
  */
 async function startSession(
   credentials: { email: string; password: string },
   stay = false,
+  next?: unknown,
 ): Promise<AuthActionResult | null> {
   const result = await signInRequest(credentials);
   if (!result.ok) {
@@ -71,12 +76,16 @@ async function startSession(
   if (stay) {
     return { ok: true };
   }
-  return redirect({ href: routes.account, locale: await getLocale() });
+  return redirect({
+    href: toReturnPath(next) ?? routes.account,
+    locale: await getLocale(),
+  });
 }
 
+/** `next`: the page that sent a guest here (`?next=`), opened after signing in. */
 export async function signInAction(
   values: SignInInput,
-  { stay = false }: { stay?: boolean } = {},
+  { stay = false, next }: { stay?: boolean; next?: string | null } = {},
 ): Promise<AuthActionResult> {
   const input = signInSchema.safeParse(values);
   if (!input.success) {
@@ -84,7 +93,7 @@ export async function signInAction(
   }
 
   return (
-    (await startSession(input.data, stay)) ?? {
+    (await startSession(input.data, stay, next)) ?? {
       ok: false,
       error: 'invalidCredentials',
     }
@@ -104,7 +113,15 @@ export async function signUpAction(
     return { ok: false, error: 'serverError' };
   }
 
-  const { email, password, passwordRepeat, ...profile } = input.data;
+  // `gender` / `birthDate` are not in the API yet (it rejects unknown fields): dropped until it stores them
+  const {
+    email,
+    password,
+    passwordRepeat,
+    gender: _gender,
+    birthDate: _birthDate,
+    ...profile
+  } = input.data;
   const result = await signUpRequest({
     ...profile,
     email,
@@ -135,11 +152,9 @@ export async function updateProfileAction(
     return { ok: false, error: 'signInToConfirm' };
   }
 
-  const { phone, ...rest } = input.data;
-  const result = await updateProfileRequest(
-    { ...rest, phone: phone ?? null },
-    accessToken,
-  );
+  // `gender` / `birthDate` are not in the API yet (it rejects unknown fields): dropped until it stores them
+  const { gender: _gender, birthDate: _birthDate, ...profile } = input.data;
+  const result = await updateProfileRequest(profile, accessToken);
 
   return result.ok
     ? { ok: true }
@@ -185,6 +200,33 @@ export async function resetPasswordAction(
   return result.ok
     ? { ok: true }
     : toFailure(result.status, { 400: 'invalidToken' });
+}
+
+/** Needs the current password; the API keeps this session and ends the others. */
+export async function changePasswordAction(
+  values: ChangePasswordInput,
+): Promise<AuthActionResult> {
+  const input = changePasswordSchema.safeParse(values);
+  if (!input.success) {
+    return { ok: false, error: 'serverError' };
+  }
+
+  const accessToken = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
+  if (!accessToken) {
+    return { ok: false, error: 'signInToConfirm' };
+  }
+
+  const result = await changePasswordRequest(
+    {
+      currentPassword: input.data.currentPassword,
+      newPassword: input.data.password,
+    },
+    accessToken,
+  );
+
+  return result.ok
+    ? { ok: true }
+    : toFailure(result.status, { 401: 'wrongPassword' });
 }
 
 export async function verifyEmailAction(

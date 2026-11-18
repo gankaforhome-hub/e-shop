@@ -41,7 +41,7 @@ export default async function ResetPasswordPage({
   const { account } = await getDictionary(['account'], lang);
 
   return (
-    <Section>
+    <Section spacing="compact">
       <Container>
         <ResetPasswordForm dict={account} />
       </Container>

@@ -40,7 +40,7 @@ export default async function SignUpPage({ params }: SignUpPageProps) {
   const { account } = await getDictionary(['account'], lang);
 
   return (
-    <Section>
+    <Section spacing="compact">
       <Container>
         <SignUpForm
           dict={account}

@@ -16,3 +16,4 @@ export {
   type OrderStatus,
   type PaymentMethod,
 } from './model/types';
+export type { OrderSummary } from './model/summary';

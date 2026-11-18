@@ -40,7 +40,7 @@ export default async function SignInPage({ params }: SignInPageProps) {
   const { account } = await getDictionary(['account'], lang);
 
   return (
-    <Section>
+    <Section spacing="compact">
       <Container>
         <SignInForm
           dict={account}

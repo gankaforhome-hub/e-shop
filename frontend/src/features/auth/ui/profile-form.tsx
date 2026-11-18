@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, FormProvider, useForm } from 'react-hook-form';
 
 import { routes } from '@/shared/config/routes';
 import { useRouter } from '@/shared/i18n/navigation';
@@ -15,6 +15,7 @@ import { PhoneInputField } from '@/shared/ui/input/phone-input';
 import { Label } from '@/shared/ui/label';
 import { Text } from '@/shared/ui/text';
 
+import { GenderBirthFields } from './gender-birth-fields';
 import { updateProfileAction } from '../api/auth-actions';
 import {
   profileSchema,
@@ -28,121 +29,142 @@ interface ProfileFormProps {
   defaultValues: ProfileInput;
   /** `complete`: the one-time step after Google sign-in, then the account page */
   mode: 'complete' | 'edit';
+  /** `edit`: called after a successful save (the page data is refreshed too) */
+  onSaved?: () => void;
+  /** `edit`: shows "Cancel" next to "Save" */
+  onCancel?: () => void;
 }
 
-/** Names (required), phone (optional) and the news-and-offers choice of the own account. */
-export function ProfileForm({ dict, defaultValues, mode }: ProfileFormProps) {
+/** Names and phone (required), gender and date of birth (optional) and the news-and-offers choice of the own account. */
+export function ProfileForm({
+  dict,
+  defaultValues,
+  mode,
+  onSaved,
+  onCancel,
+}: ProfileFormProps) {
   const id = useId();
   const router = useRouter();
   const [serverError, setServerError] = useState<AccountErrorKey | null>(null);
-  const [isSaved, setIsSaved] = useState(false);
+  const form = useForm<ProfileInput, unknown, ProfileValues>({
+    resolver: zodResolver(profileSchema),
+    mode: 'onTouched',
+    defaultValues,
+  });
   const {
     register,
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<ProfileInput, unknown, ProfileValues>({
-    resolver: zodResolver(profileSchema),
-    mode: 'onTouched',
-    defaultValues,
-  });
+  } = form;
 
   const fieldError = (message?: string) =>
     message ? dict.errors[message as AccountErrorKey] : undefined;
 
   const onSubmit = handleSubmit(async values => {
     setServerError(null);
-    setIsSaved(false);
     const result = await updateProfileAction(values);
     if (!result.ok) {
       setServerError(result.error);
     } else if (mode === 'complete') {
       router.replace(routes.account);
     } else {
-      setIsSaved(true);
       router.refresh();
+      onSaved?.();
     }
   });
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${id}-first`} required>
-            {dict.fields.firstName}
-          </Label>
-          <Input
-            id={`${id}-first`}
-            autoComplete="given-name"
-            error={fieldError(errors.firstName?.message)}
-            {...register('firstName')}
-          />
+    <FormProvider {...form}>
+      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${id}-first`} required>
+              {dict.fields.firstName}
+            </Label>
+            <Input
+              id={`${id}-first`}
+              autoComplete="given-name"
+              error={fieldError(errors.firstName?.message)}
+              {...register('firstName')}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${id}-last`} required>
+              {dict.fields.lastName}
+            </Label>
+            <Input
+              id={`${id}-last`}
+              autoComplete="family-name"
+              error={fieldError(errors.lastName?.message)}
+              {...register('lastName')}
+            />
+          </div>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${id}-last`} required>
-            {dict.fields.lastName}
+          <Label htmlFor={`${id}-phone`} required>
+            {dict.fields.phone}
           </Label>
-          <Input
-            id={`${id}-last`}
-            autoComplete="family-name"
-            error={fieldError(errors.lastName?.message)}
-            {...register('lastName')}
+          <Controller
+            name="phone"
+            control={control}
+            render={({ field }) => (
+              <PhoneInputField
+                name="phone"
+                id={`${id}-phone`}
+                disabled={isSubmitting}
+                value={field.value ?? ''}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                error={fieldError(errors.phone?.message)}
+              />
+            )}
           />
         </div>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-phone`}>{dict.fields.phone}</Label>
+        <GenderBirthFields dict={dict} idPrefix={id} />
         <Controller
-          name="phone"
+          name="marketingConsent"
           control={control}
           render={({ field }) => (
-            <PhoneInputField
-              name="phone"
-              id={`${id}-phone`}
-              disabled={isSubmitting}
-              value={field.value ?? ''}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              error={fieldError(errors.phone?.message)}
-            />
+            <div className="flex items-start gap-3">
+              <Checkbox
+                ref={field.ref}
+                id={`${id}-marketing`}
+                checked={field.value}
+                onCheckedChange={checked => field.onChange(checked === true)}
+                onBlur={field.onBlur}
+                className="mt-0.5"
+              />
+              <label
+                htmlFor={`${id}-marketing`}
+                className="font-caption text-foreground cursor-pointer text-sm leading-snug"
+              >
+                {dict.signUp.marketing}
+              </label>
+            </div>
           )}
         />
-      </div>
-      <Controller
-        name="marketingConsent"
-        control={control}
-        render={({ field }) => (
-          <div className="flex items-start gap-3">
-            <Checkbox
-              ref={field.ref}
-              id={`${id}-marketing`}
-              checked={field.value}
-              onCheckedChange={checked => field.onChange(checked === true)}
-              onBlur={field.onBlur}
-              className="mt-0.5"
-            />
-            <label
-              htmlFor={`${id}-marketing`}
-              className="font-caption text-foreground cursor-pointer text-sm leading-snug"
+        {serverError ? (
+          <Text role="alert" size="small" variant="error">
+            {dict.errors[serverError]}
+          </Text>
+        ) : null}
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Button type="submit" disabled={isSubmitting}>
+            {dict.profile.save}
+          </Button>
+          {onCancel ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={onCancel}
             >
-              {dict.signUp.marketing}
-            </label>
-          </div>
-        )}
-      />
-      {serverError ? (
-        <Text role="alert" size="small" variant="error">
-          {dict.errors[serverError]}
-        </Text>
-      ) : null}
-      {isSaved ? (
-        <Text role="status" size="small" variant="success">
-          {dict.profile.saved}
-        </Text>
-      ) : null}
-      <Button type="submit" disabled={isSubmitting} className="sm:self-start">
-        {dict.profile.save}
-      </Button>
-    </form>
+              {dict.profile.cancel}
+            </Button>
+          ) : null}
+        </div>
+      </form>
+    </FormProvider>
   );
 }

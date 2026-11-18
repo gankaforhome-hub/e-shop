@@ -10,9 +10,7 @@ import {
 } from '@/features/auth/server';
 import { getDictionary } from '@/shared/i18n/get-dictionary';
 import { isValidLocale } from '@/shared/i18n/helpers';
-import { Container } from '@/shared/ui/container';
-import { Heading } from '@/shared/ui/heading';
-import { Section } from '@/shared/ui/section';
+import { AccountShell } from '@/widgets/account';
 
 interface AccountPageProps {
   params: Promise<{ lang: string }>;
@@ -45,15 +43,10 @@ export default async function AccountPage({ params }: AccountPageProps) {
   const { account } = await getDictionary(['account'], lang);
 
   return (
-    <Section>
-      <Container className="flex max-w-2xl flex-col gap-8">
-        <Heading headingLevel="h1" variant="document" tone="emphasis">
-          {account.account.title}
-        </Heading>
-        <Suspense fallback={<AccountOverviewSkeleton />}>
-          <AccountOverview dict={account} />
-        </Suspense>
-      </Container>
-    </Section>
+    <AccountShell lang={lang} currentId="profile">
+      <Suspense fallback={<AccountOverviewSkeleton />}>
+        <AccountOverview dict={account} />
+      </Suspense>
+    </AccountShell>
   );
 }

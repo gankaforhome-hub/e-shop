@@ -1,7 +1,10 @@
 import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import { z } from 'zod';
 
+import { genders } from '@/entities/customer';
 import { type AccountDict } from '@/shared/i18n/types';
+
+import { getBirthDateIssue, toIsoBirthDate } from '../lib/birth-date';
 
 export type AccountErrorKey = keyof AccountDict['errors'];
 
@@ -46,19 +49,38 @@ const parsePhone = (value: string) =>
   parsePhoneNumberFromString(value.startsWith('+') ? value : `+${value}`);
 const isBlankPhone = (value: string) => value.replace(/\D/g, '').length <= 4;
 
-/** Optional: blank (only the country code) → undefined, otherwise a valid number as E.164. */
-const optionalPhone = z
+/** Required: blank (only the country code) → "required", otherwise a valid number, output as E.164. */
+const requiredPhone = z
+  .string()
+  .superRefine((value, ctx) => {
+    if (isBlankPhone(value)) {
+      ctx.addIssue({ code: 'custom', message: message('required') });
+    } else if (!parsePhone(value)?.isValid()) {
+      ctx.addIssue({ code: 'custom', message: message('invalidPhone') });
+    }
+  })
+  .transform(value => parsePhone(value)?.number ?? value);
+
+const optionalGender = z.enum(genders).optional();
+
+/**
+ * Optional, typed as `ДД.ММ.РРРР` (ISO is accepted too, for the server re-check): blank →
+ * undefined; otherwise a real date, no future, at least `MIN_AGE_YEARS` old. Output: ISO.
+ */
+const optionalBirthDate = z
   .string()
   .optional()
-  .refine(
-    value => !value || isBlankPhone(value) || !!parsePhone(value)?.isValid(),
-    {
-      message: message('invalidPhone'),
-    },
-  )
-  .transform(value =>
-    !value || isBlankPhone(value) ? undefined : parsePhone(value)?.number,
-  );
+  .superRefine((value, ctx) => {
+    if (!value) {
+      return;
+    }
+    const iso = toIsoBirthDate(value);
+    const issue = iso ? getBirthDateIssue(iso) : 'invalidBirthDate';
+    if (issue) {
+      ctx.addIssue({ code: 'custom', message: message(issue) });
+    }
+  })
+  .transform(value => (value ? (toIsoBirthDate(value) ?? value) : undefined));
 
 const personName = z
   .string()
@@ -73,7 +95,9 @@ export const signUpSchema = z
     firstName: personName,
     lastName: personName,
     email,
-    phone: optionalPhone,
+    phone: requiredPhone,
+    gender: optionalGender,
+    birthDate: optionalBirthDate,
     password: newPassword,
     passwordRepeat,
     // The terms and the privacy policy must be accepted; the API stores the version
@@ -82,11 +106,13 @@ export const signUpSchema = z
   })
   .refine(passwordsMatch, mismatch);
 
-/** Profile completion and editing (names, phone, news and offers). */
+/** Profile completion and editing (names, phone, gender, date of birth, news and offers). */
 export const profileSchema = z.object({
   firstName: personName,
   lastName: personName,
-  phone: optionalPhone,
+  phone: requiredPhone,
+  gender: optionalGender,
+  birthDate: optionalBirthDate,
   marketingConsent: z.boolean(),
 });
 
@@ -94,6 +120,10 @@ export const forgotPasswordSchema = z.object({ email });
 
 export const newPasswordSchema = z
   .object({ password: newPassword, passwordRepeat })
+  .refine(passwordsMatch, mismatch);
+
+export const changePasswordSchema = z
+  .object({ currentPassword, password: newPassword, passwordRepeat })
   .refine(passwordsMatch, mismatch);
 
 export const linkTokenSchema = z.string().min(1).max(128);
@@ -105,3 +135,4 @@ export type ProfileInput = z.input<typeof profileSchema>;
 export type ProfileValues = z.output<typeof profileSchema>;
 export type ForgotPasswordInput = z.input<typeof forgotPasswordSchema>;
 export type NewPasswordInput = z.input<typeof newPasswordSchema>;
+export type ChangePasswordInput = z.input<typeof changePasswordSchema>;

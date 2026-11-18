@@ -53,8 +53,10 @@ export function SignInForm({
 
   const onSubmit = handleSubmit(async values => {
     setServerError(null);
-    // On success the action redirects to the account page, or with `stay` returns ok
-    const result = await signInAction(values, { stay });
+    // On success the action redirects to `?next=` (checked on the server) or the account
+    // page, or with `stay` returns ok. Read on submit, so the page stays static
+    const next = new URLSearchParams(window.location.search).get('next');
+    const result = await signInAction(values, { stay, next });
     if (!result.ok) {
       setServerError(result.error);
     } else if (stay) {
@@ -83,7 +85,17 @@ export function SignInForm({
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${id}-password`}>{dict.fields.password}</Label>
+          <div className="flex items-baseline justify-between gap-4">
+            <Label htmlFor={`${id}-password`}>{dict.fields.password}</Label>
+            <Text as="span" size="small">
+              <AppLink
+                href={routes.forgotPassword}
+                className="hover:text-foreground-emphasis underline underline-offset-4"
+              >
+                {dict.signIn.forgotPassword}
+              </AppLink>
+            </Text>
+          </div>
           <Input
             id={`${id}-password`}
             type="password"
@@ -97,23 +109,23 @@ export function SignInForm({
             {dict.errors[serverError]}
           </Text>
         ) : null}
-        <Button type="submit" disabled={isSubmitting}>
+        <Button type="submit" disabled={isSubmitting} className="mt-2">
           {dict.signIn.submit}
         </Button>
       </form>
-      <div className="flex flex-col gap-2">
-        <Text size="small">
-          <AppLink href={routes.forgotPassword} className="underline">
-            {dict.signIn.forgotPassword}
-          </AppLink>
-        </Text>
-        <Text size="small" variant="muted">
-          {dict.signIn.noAccount}{' '}
-          <AppLink href={routes.signUp} className="underline">
-            {dict.signIn.toSignUp}
-          </AppLink>
-        </Text>
-      </div>
+      <Text
+        size="small"
+        variant="muted"
+        className="border-border border-t pt-6 text-center"
+      >
+        {dict.signIn.noAccount}{' '}
+        <AppLink
+          href={routes.signUp}
+          className="text-foreground hover:text-foreground-emphasis underline underline-offset-4"
+        >
+          {dict.signIn.toSignUp}
+        </AppLink>
+      </Text>
     </AuthPanel>
   );
 }
