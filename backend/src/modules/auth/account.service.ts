@@ -76,15 +76,15 @@ export class AccountService {
     await this.turnstile.assertHuman(turnstileToken, ip);
 
     const existing = await this.customerService.findByEmail(email);
+    //COMMENT a taken phone is dropped, not refused: the account is created (and signs in) either
+    //COMMENT way, so sign-up still reveals nothing; the customer adds a number in the profile (409 there)
     const isPhoneTaken =
       !!phone && (await this.customerService.isPhoneTaken(phone));
 
     const passwordHash = await this.passwordService.getHashPassword(password);
     //COMMENT the hash above is computed either way, so the timing does not reveal it
-    if (existing || isPhoneTaken) {
-      if (existing) {
-        this.mailService.sendAccountExists(existing.email);
-      }
+    if (existing) {
+      this.mailService.sendAccountExists(existing.email);
       return;
     }
 
@@ -94,7 +94,7 @@ export class AccountService {
         passwordHash,
         firstName,
         lastName,
-        phone,
+        phone: isPhoneTaken ? undefined : phone,
         marketingEmail: marketingConsent === true,
       },
       { source: E_ConsentSource.SIGN_UP, ip, userAgent },

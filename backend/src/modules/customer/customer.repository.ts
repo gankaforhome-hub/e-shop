@@ -12,7 +12,7 @@ export type NewCustomer = {
   email: string;
   passwordHash: string;
   firstName: string;
-  lastName: string;
+  lastName?: string;
   phone?: string;
   marketingEmail: boolean;
 };

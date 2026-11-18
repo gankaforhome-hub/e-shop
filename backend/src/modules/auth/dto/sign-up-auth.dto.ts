@@ -1,4 +1,3 @@
-import { IsPasswordsMatchingConstraint } from '@common/decorators';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
@@ -13,7 +12,6 @@ import {
   Matches,
   MaxLength,
   MinLength,
-  Validate,
 } from 'class-validator';
 
 const trim = ({ value }: { value: unknown }) =>
@@ -27,12 +25,14 @@ export class SignUpDto {
   @ApiProperty({ example: 'Olena' })
   firstName: string;
 
+  //COMMENT optional at sign-up; checkout and the profile ask for it
+  @IsOptional()
   @Transform(trim)
   @IsString()
-  @IsNotEmpty({ message: 'Field "lastName" is required' })
+  @IsNotEmpty({ message: 'Field "lastName" must not be empty' })
   @MaxLength(100)
-  @ApiProperty({ example: 'Kovalenko' })
-  lastName: string;
+  @ApiPropertyOptional({ example: 'Kovalenko' })
+  lastName?: string;
 
   @IsEmail(
     { allow_utf8_local_part: false },
@@ -55,12 +55,6 @@ export class SignUpDto {
   @IsNotEmpty({ message: 'Field "password" is required' })
   @ApiProperty({ example: 'password' })
   password: string;
-
-  @IsString({ message: 'repeatPassword must be a string' })
-  @Validate(IsPasswordsMatchingConstraint)
-  @IsNotEmpty({ message: 'Field "passwordRepeat" is required' })
-  @ApiProperty({ example: 'password' })
-  passwordRepeat: string;
 
   //COMMENT optional; E.164 as the storefront's phone input sends it
   @IsOptional()
