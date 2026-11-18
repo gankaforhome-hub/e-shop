@@ -12,6 +12,20 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   async headers() {
     return [
+      // Baseline hardening for every response: no framing (clickjacking of the sign-in and
+      // account forms), no MIME sniffing, no full URLs leaking to other sites in `Referer`
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin',
+          },
+        ],
+      },
       // Logo sprite drawn on every page (`LOGO_SPRITE_URL`): reused for a day,
       // then served stale while revalidating, so the logo never waits on a
       // revalidation request (public files default to `max-age=0`)
