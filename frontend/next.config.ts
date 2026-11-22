@@ -98,6 +98,9 @@ const nextConfig: NextConfig = {
 
   logging: {
     browserToTerminal: true,
+    // Dev logs every Server Action call with its arguments, i.e. passwords in plain text, in
+    // the terminal and in .next/dev/logs: never
+    serverFunctions: false,
   },
 
   turbopack: {
