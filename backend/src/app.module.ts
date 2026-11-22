@@ -5,8 +5,11 @@ import { ConfigModule } from '@nestjs/config';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 import { DatabaseModule } from '@database/database.module';
+import { AdminCustomerModule } from '@modules/admin-customer/admin-customer.module';
 import { AuthModule } from '@modules/auth/auth.module';
 import { BannerModule } from '@modules/banner/banner.module';
+import { CategoryModule } from '@modules/category/category.module';
+import { SlugRedirectModule } from '@modules/slug-redirect/slug-redirect.module';
 import { JwtAuthGuard } from '@modules/auth/guards/jwt-auth.guard';
 import { CollectionModule } from '@modules/collection/collection.module';
 import { CookieModule } from '@modules/cookie/cookie.module';
@@ -23,10 +26,13 @@ import { APP_GUARD } from '@nestjs/core';
     CookieModule,
     DatabaseModule,
     CustomerModule,
+    AdminCustomerModule,
     AuthModule,
     MediaModule,
     CollectionModule,
     BannerModule,
+    CategoryModule,
+    SlugRedirectModule,
   ],
   providers: [
     Logger,
