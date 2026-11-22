@@ -1,6 +1,6 @@
 import { getProducts, type GetProductsParams } from '@/entities/product';
 import {
-  getFavoriteIds,
+  getFavoriteSkus,
   withFavorites,
 } from '@/features/add-to-favorite/server';
 
@@ -21,7 +21,7 @@ export async function ProductGridLoader({
 }: ProductGridLoaderProps) {
   const [{ data }, favoriteIds] = await Promise.all([
     getProducts(query),
-    getFavoriteIds(),
+    getFavoriteSkus(),
   ]);
 
   return (

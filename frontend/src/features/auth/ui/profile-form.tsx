@@ -7,12 +7,14 @@ import { Controller, FormProvider, useForm } from 'react-hook-form';
 
 import { routes } from '@/shared/config/routes';
 import { useRouter } from '@/shared/i18n/navigation';
+import { locales } from '@/shared/i18n/routing';
 import { type AccountDict } from '@/shared/i18n/types';
 import { Button } from '@/shared/ui/button';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { Input } from '@/shared/ui/input';
 import { PhoneInputField } from '@/shared/ui/input/phone-input';
 import { Label } from '@/shared/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
 import { Text } from '@/shared/ui/text';
 
 import { BirthDateField } from './birth-date-field';
@@ -125,6 +127,37 @@ export function ProfileForm({
           />
         </div>
         <BirthDateField dict={dict} idPrefix={id} />
+        <Controller
+          name="locale"
+          control={control}
+          render={({ field }) => (
+            <div className="flex flex-col gap-1.5">
+              <Text
+                as="span"
+                id={`${id}-locale`}
+                className="font-caption ml-1 text-base xl:text-lg"
+              >
+                {dict.fields.emailLanguage}
+              </Text>
+              <RadioGroup
+                value={field.value}
+                onValueChange={field.onChange}
+                aria-labelledby={`${id}-locale`}
+                className="flex flex-wrap gap-x-5 gap-y-3 py-2"
+              >
+                {locales.map(locale => (
+                  <label
+                    key={locale}
+                    className="font-caption text-foreground flex cursor-pointer items-center gap-2 text-sm md:text-base"
+                  >
+                    <RadioGroupItem value={locale} />
+                    {dict.profile.locale[locale]}
+                  </label>
+                ))}
+              </RadioGroup>
+            </div>
+          )}
+        />
         <Controller
           name="marketingConsent"
           control={control}

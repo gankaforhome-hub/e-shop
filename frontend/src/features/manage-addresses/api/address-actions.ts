@@ -1,27 +1,62 @@
 'use server';
 
-import { createAddress } from '@/entities/address/server';
+import { z } from 'zod';
+
+import {
+  createAddress,
+  deleteAddress,
+  setDefaultAddress,
+  updateAddress,
+} from '@/entities/address/server';
 
 import {
   getAddressFormSchema,
   type AddressFormFields,
 } from '../model/address.schema';
 
-export type CreateAddressResult = { ok: true } | { ok: false };
+export type AddressActionResult = { ok: true } | { ok: false };
+
+const addressIdSchema = z.string().uuid();
 
 /**
- * Validates again on the server (the client check is not trusted) and posts the address to
- * `POST /user/me/addresses`. Any failure, including a missing endpoint, is a plain `{ ok: false }`.
+ * Validates again on the server (the client check is not trusted) and saves the address:
+ * `POST /user/me/addresses` without `id`, `PUT /user/me/addresses/:id` with one. Any failure
+ * is a plain `{ ok: false }`.
  */
-export async function createAddressAction(
+export async function saveAddressAction(
   values: AddressFormFields,
-): Promise<CreateAddressResult> {
+  id?: string,
+): Promise<AddressActionResult> {
   // Messages are irrelevant here: only the verdict is used
   const input = getAddressFormSchema(key => key).safeParse(values);
-  if (!input.success) {
+  const addressId =
+    id === undefined ? undefined : addressIdSchema.safeParse(id);
+  if (!input.success || (addressId && !addressId.success)) {
     return { ok: false };
   }
 
-  const result = await createAddress(input.data);
-  return result.ok ? { ok: true } : { ok: false };
+  const result = addressId?.success
+    ? await updateAddress(addressId.data, input.data)
+    : await createAddress(input.data);
+  return { ok: result.ok };
+}
+
+export async function setDefaultAddressAction(
+  id: string,
+): Promise<AddressActionResult> {
+  const addressId = addressIdSchema.safeParse(id);
+  if (!addressId.success) {
+    return { ok: false };
+  }
+  return { ok: (await setDefaultAddress(addressId.data)).ok };
+}
+
+export async function deleteAddressAction(
+  id: string,
+): Promise<AddressActionResult> {
+  const addressId = addressIdSchema.safeParse(id);
+  if (!addressId.success) {
+    return { ok: false };
+  }
+  return { ok: (await deleteAddress(addressId.data)).ok };
 }

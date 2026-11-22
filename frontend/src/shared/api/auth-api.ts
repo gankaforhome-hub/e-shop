@@ -1,3 +1,4 @@
+import { type Locale } from '@/shared/i18n/routing';
 import { type SessionTokens } from '@/shared/lib/session';
 
 //INFO Server side only (Server Actions, proxy, DAL); the browser never calls the API, so the
@@ -12,7 +13,7 @@ export type ApiFailure = { ok: false; status: number };
 export type ApiResult<T> = { ok: true; data: T } | ApiFailure;
 
 type RequestOptions = {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   accessToken?: string;
   refreshToken?: string;
@@ -113,6 +114,8 @@ export async function signInRequest(credentials: {
 export async function googleSignInRequest(input: {
   code: string;
   redirectUri: string;
+  /** Page language: a new account sends its emails in it */
+  locale: Locale;
 }): Promise<ApiResult<SessionTokens>> {
   const result = await request<{ accessToken: string }>('/auth/google', {
     body: input,
@@ -147,6 +150,8 @@ export function signUpRequest(input: {
   email: string;
   password: string;
   phone?: string | undefined;
+  /** Page language: the account's emails are sent in it */
+  locale: Locale;
   turnstileToken?: string | undefined;
 }): Promise<ApiResult<unknown>> {
   return request('/auth/sign-up', { body: input });
@@ -198,6 +203,10 @@ export type CustomerProfile = {
   phoneVerifiedAt: string | null;
   firstName: string | null;
   lastName: string | null;
+  /** `YYYY-MM-DD` */
+  birthDate: string | null;
+  /** Language of the emails */
+  locale: Locale;
   /** Current news-and-offers choice (the proof is the consent journal) */
   marketingEmail: boolean;
   /** false: the account only signs in with Google */
@@ -211,7 +220,7 @@ export type CustomerProfile = {
 export async function customerRequest<T>(
   path: string,
   options: {
-    method?: 'GET' | 'POST' | 'DELETE';
+    method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
     body?: unknown;
     accessToken: string;
   },
@@ -220,18 +229,15 @@ export async function customerRequest<T>(
   return result.ok ? { ok: true, data: result.data } : result;
 }
 
-/** Saves one SKU (`variant.id`) in the signed-in customer's favorites. */
+/** Saves one SKU (`variant.sku`) in the signed-in customer's favorites (idempotent). */
 export function addFavoriteRequest(
-  variantId: string,
+  sku: string,
   accessToken: string,
 ): Promise<ApiResult<unknown>> {
-  return customerRequest(
-    `/user/me/favorites/${encodeURIComponent(variantId)}`,
-    {
-      method: 'POST',
-      accessToken,
-    },
-  );
+  return customerRequest(`/user/me/favorites/${encodeURIComponent(sku)}`, {
+    method: 'PUT',
+    accessToken,
+  });
 }
 
 /** The own profile: names, phone (null removes it), news-and-offers consent. 409: phone taken. */
@@ -241,6 +247,9 @@ export function updateProfileRequest(
     /** undefined keeps the stored one */
     lastName?: string | undefined;
     phone: string | null;
+    /** `YYYY-MM-DD`; null removes it */
+    birthDate: string | null;
+    locale: Locale;
     marketingConsent: boolean;
   },
   accessToken: string,

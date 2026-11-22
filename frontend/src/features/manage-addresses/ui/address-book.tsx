@@ -1,17 +1,22 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 
 import { formatAddressLine, type SavedAddress } from '@/entities/address';
 import { useRouter } from '@/shared/i18n/navigation';
 import { type AccountDict } from '@/shared/i18n/types';
 import { cn } from '@/shared/lib/utils';
-import { buttonVariants } from '@/shared/ui/button';
+import { Button, buttonVariants } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icon';
 import { Panel } from '@/shared/ui/panel';
 import { Text } from '@/shared/ui/text';
 
 import { AddressForm } from './address-form';
+import {
+  deleteAddressAction,
+  setDefaultAddressAction,
+} from '../api/address-actions';
+import { toAddressFormFields } from '../model/address.schema';
 
 interface AddressBookProps {
   addresses: SavedAddress[];
@@ -20,27 +25,52 @@ interface AddressBookProps {
 
 const GRID_CLASS = 'grid gap-4 sm:grid-cols-2 md:gap-6';
 
-/** Saved addresses as tiles plus a centered "Add address" action tile that opens the form. */
+/**
+ * Saved addresses as tiles (edit, make default, delete with a confirmation) plus a centered
+ * "Add address" action tile that opens the form.
+ */
 export function AddressBook({ addresses, dict }: AddressBookProps) {
   const router = useRouter();
-  const [isAdding, setIsAdding] = useState(false);
+  // `null`: the list; 'new': the empty form; an address: its edit form
+  const [editing, setEditing] = useState<SavedAddress | 'new' | null>(null);
   const [isSaved, setIsSaved] = useState(false);
+  const [hasActionError, setHasActionError] = useState(false);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
   const isEmpty = addresses.length === 0;
 
-  const openForm = () => {
+  const openForm = (address: SavedAddress | 'new') => {
     setIsSaved(false);
-    setIsAdding(true);
+    setHasActionError(false);
+    setEditing(address);
   };
 
-  if (isAdding) {
+  const runAction = (action: () => Promise<{ ok: boolean }>) =>
+    startTransition(async () => {
+      setIsSaved(false);
+      const result = await action();
+      setHasActionError(!result.ok);
+      setConfirmingId(null);
+      router.refresh();
+    });
+
+  if (editing) {
+    const isNew = editing === 'new';
     return (
-      <Panel aria-label={dict.addresses.add}>
+      <Panel aria-label={isNew ? dict.addresses.add : dict.addresses.editTitle}>
         <AddressForm
+          // A fresh form for every address
+          key={isNew ? 'new' : editing.id}
           dict={dict.addresses}
+          address={
+            isNew
+              ? undefined
+              : { id: editing.id, values: toAddressFormFields(editing) }
+          }
           serverErrorText={dict.errors.serverError}
-          onCancel={() => setIsAdding(false)}
+          onCancel={() => setEditing(null)}
           onSaved={() => {
-            setIsAdding(false);
+            setEditing(null);
             setIsSaved(true);
             router.refresh();
           }}
@@ -56,13 +86,18 @@ export function AddressBook({ addresses, dict }: AddressBookProps) {
           {dict.addresses.saved}
         </Text>
       ) : null}
+      {hasActionError ? (
+        <Text role="alert" size="small" variant="error">
+          {dict.addresses.actionFailed}
+        </Text>
+      ) : null}
 
       {isEmpty ? (
         <AddAddressTile
           label={dict.addresses.add}
           title={dict.addresses.emptyTitle}
           description={dict.addresses.emptyText}
-          onClick={openForm}
+          onClick={() => openForm('new')}
           className="px-6 py-14 md:py-20"
         />
       ) : (
@@ -92,20 +127,74 @@ export function AddressBook({ addresses, dict }: AddressBookProps) {
                   </Text>
                   <Text size="small">{formatAddressLine(address)}</Text>
                 </div>
-                <Text
-                  size="small"
-                  variant="muted"
-                  className="border-border border-t pt-4 tabular-nums"
-                >
-                  {address.phone}
-                </Text>
+                <div className="border-border flex flex-col gap-3 border-t pt-4">
+                  <Text size="small" variant="muted" className="tabular-nums">
+                    {address.phone}
+                  </Text>
+                  {confirmingId === address.id ? (
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                      <Text as="span" size="small">
+                        {dict.addresses.deleteConfirm}
+                      </Text>
+                      <Button
+                        variant="link"
+                        className="text-status-error-fg h-auto p-0"
+                        disabled={isPending}
+                        onClick={() =>
+                          runAction(() => deleteAddressAction(address.id))
+                        }
+                      >
+                        {dict.addresses.deleteYes}
+                      </Button>
+                      <Button
+                        variant="link"
+                        className="h-auto p-0"
+                        disabled={isPending}
+                        onClick={() => setConfirmingId(null)}
+                      >
+                        {dict.addresses.cancel}
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-x-4 gap-y-2">
+                      <Button
+                        variant="link"
+                        className="h-auto p-0"
+                        disabled={isPending}
+                        onClick={() => openForm(address)}
+                      >
+                        {dict.addresses.edit}
+                      </Button>
+                      {address.isDefault ? null : (
+                        <Button
+                          variant="link"
+                          className="h-auto p-0"
+                          disabled={isPending}
+                          onClick={() =>
+                            runAction(() => setDefaultAddressAction(address.id))
+                          }
+                        >
+                          {dict.addresses.setDefault}
+                        </Button>
+                      )}
+                      <Button
+                        variant="link"
+                        className="h-auto p-0"
+                        disabled={isPending}
+                        onClick={() => setConfirmingId(address.id)}
+                      >
+                        {dict.addresses.delete}
+                      </Button>
+                    </div>
+                  )}
+                </div>
               </Panel>
             </li>
           ))}
           <li>
             <AddAddressTile
               label={dict.addresses.add}
-              onClick={openForm}
+              onClick={() => openForm('new')}
               className="h-full min-h-48"
             />
           </li>

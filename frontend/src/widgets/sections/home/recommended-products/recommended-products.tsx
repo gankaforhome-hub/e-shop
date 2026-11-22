@@ -1,7 +1,7 @@
 import { getProducts, ProductCard } from '@/entities/product';
 import { FavoriteButton } from '@/features/add-to-favorite';
 import {
-  getFavoriteIds,
+  getFavoriteSkus,
   withFavorites,
 } from '@/features/add-to-favorite/server';
 import { routes } from '@/shared/config/routes';
@@ -30,7 +30,7 @@ export async function RecommendedProductsSection({
 }: IRecommendedProductsSectionProps) {
   const [{ data }, favoriteIds] = await Promise.all([
     getProducts({ lang, limit }),
-    getFavoriteIds(),
+    getFavoriteSkus(),
   ]);
   const products = withFavorites(data, favoriteIds);
 
@@ -71,7 +71,7 @@ export async function RecommendedProductsSection({
                 sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, (min-width: 640px) 67vw, 100vw"
                 favoriteButton={
                   <FavoriteButton
-                    variantId={product.variant.id}
+                    sku={product.variant.sku}
                     initialFavorite={product.isFavorite}
                   />
                 }

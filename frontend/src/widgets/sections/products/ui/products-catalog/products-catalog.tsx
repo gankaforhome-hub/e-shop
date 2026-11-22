@@ -13,7 +13,7 @@ import {
   serializeCatalogQuery,
 } from '@/entities/product/catalog';
 import {
-  getFavoriteIds,
+  getFavoriteSkus,
   withFavorites,
 } from '@/features/add-to-favorite/server';
 import {
@@ -78,7 +78,7 @@ export async function ProductsCatalog({
   }
   const limit = CATALOG_PAGE_SIZE;
 
-  const favoriteIds = await getFavoriteIds();
+  const favoriteIds = await getFavoriteSkus();
 
   // The search results page (`?search=`) has no filter panel or sort: it
   // skips the facets. Otherwise the panel switches categories in its draft,

@@ -15,9 +15,9 @@ export async function completeReturn(
   { next, favorite }: ReturnTarget,
   accessToken: string,
 ) {
-  const variantId = pendingFavoriteSchema.safeParse(favorite);
-  if (variantId.success) {
-    await addFavoriteRequest(variantId.data, accessToken).catch(() => null);
+  const sku = pendingFavoriteSchema.safeParse(favorite);
+  if (sku.success) {
+    await addFavoriteRequest(sku.data, accessToken).catch(() => null);
   }
   return toReturnPath(next) ?? routes.account;
 }

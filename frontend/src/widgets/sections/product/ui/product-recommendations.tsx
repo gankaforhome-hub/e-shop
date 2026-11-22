@@ -5,7 +5,7 @@ import {
   type ProductCardDTO,
 } from '@/entities/product';
 import {
-  getFavoriteIds,
+  getFavoriteSkus,
   withFavorites,
 } from '@/features/add-to-favorite/server';
 import { getDictionary } from '@/shared/i18n/get-dictionary';
@@ -35,7 +35,7 @@ interface RecommendationGridProps {
 
 /** Merges the visitor's favorites (cookie) into cached cards. */
 async function RecommendationGrid({ products, lang }: RecommendationGridProps) {
-  const favoriteIds = await getFavoriteIds();
+  const favoriteIds = await getFavoriteSkus();
 
   return (
     <ProductGrid

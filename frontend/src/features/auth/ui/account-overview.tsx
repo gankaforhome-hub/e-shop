@@ -25,6 +25,7 @@ const toProfileValues = (customer: Customer) => ({
   lastName: customer.lastName ?? '',
   phone: customer.phone ?? '',
   birthDate: toDisplayBirthDate(customer.birthDate),
+  locale: customer.locale,
   marketingConsent: customer.marketingConsent,
 });
 

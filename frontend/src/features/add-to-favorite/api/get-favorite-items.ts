@@ -10,7 +10,7 @@ import {
 } from '@/entities/product';
 import { type Locale } from '@/shared/i18n/routing';
 
-import { getFavoriteIds } from './get-favorite-ids';
+import { getFavoriteSkus } from './get-favorite-ids';
 import { type FavoriteItem } from '../model/types';
 
 const PLACEHOLDER_IMAGE = '/images/placeholder.jpg';
@@ -20,25 +20,22 @@ const PLACEHOLDER_IMAGE = '/images/placeholder.jpg';
  * are skipped. Reads cookies: call it inside `<Suspense>`.
  */
 export async function getFavoriteItems(lang: Locale): Promise<FavoriteItem[]> {
-  const favoriteIds = await getFavoriteIds();
-  if (favoriteIds.size === 0) {
+  const favoriteSkus = await getFavoriteSkus();
+  if (favoriteSkus.size === 0) {
     return [];
   }
 
   const products = await getLocalizedProducts(lang);
-  const byVariantId = new Map<
-    string,
-    [LocalizedProduct, ProductVariantTranslation]
-  >(
+  const bySku = new Map<string, [LocalizedProduct, ProductVariantTranslation]>(
     products.flatMap(product =>
       product.variants.map(
-        variant => [variant.id, [product, variant]] as const,
+        variant => [variant.sku, [product, variant]] as const,
       ),
     ),
   );
 
-  return [...favoriteIds].flatMap((variantId): FavoriteItem[] => {
-    const match = byVariantId.get(variantId);
+  return [...favoriteSkus].flatMap((sku): FavoriteItem[] => {
+    const match = bySku.get(sku);
     if (!match) {
       return [];
     }

@@ -6,7 +6,7 @@ import { cookies } from 'next/headers';
 import { customerRequest } from '@/shared/api/auth-api';
 import { ACCESS_TOKEN_COOKIE } from '@/shared/lib/session';
 
-import { favoriteVariantIdSchema } from '../model/favorite.schema';
+import { favoriteSkuSchema } from '../model/favorite.schema';
 
 /** `unauthenticated`: a guest (or an ended session): the button sends them to sign in. */
 export type ToggleFavoriteResult =
@@ -14,10 +14,10 @@ export type ToggleFavoriteResult =
 
 /** Saves (`favorite: true`) or removes one SKU in the signed-in customer's favorites. */
 export async function toggleFavorite(
-  variantId: string,
+  sku: string,
   favorite: boolean,
 ): Promise<ToggleFavoriteResult> {
-  const id = favoriteVariantIdSchema.safeParse(variantId);
+  const id = favoriteSkuSchema.safeParse(sku);
   if (!id.success) {
     return { ok: false, reason: 'failed' };
   }
@@ -29,7 +29,7 @@ export async function toggleFavorite(
 
   const result = await customerRequest(
     `/user/me/favorites/${encodeURIComponent(id.data)}`,
-    { method: favorite ? 'POST' : 'DELETE', accessToken },
+    { method: favorite ? 'PUT' : 'DELETE', accessToken },
   );
   if (!result.ok) {
     return {

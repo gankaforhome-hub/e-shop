@@ -9,8 +9,8 @@ import { Icon } from '@/shared/ui/icon';
 import { useFavorite } from '../../model';
 
 interface FavoriteButtonProps {
-  /** The SKU being saved (`variant.id`), not the product. */
-  variantId: string;
+  /** The SKU being saved (`variant.sku`), not the product. */
+  sku: string;
   initialFavorite: boolean;
   /** `overlay`: small glass button on a card image; `action`: outlined
    *  square beside a purchase button, as tall as it. */
@@ -19,14 +19,14 @@ interface FavoriteButtonProps {
 }
 
 export function FavoriteButton({
-  variantId,
+  sku,
   initialFavorite,
   appearance = 'overlay',
   className,
 }: FavoriteButtonProps) {
   const t = useTranslations('common.common.aria');
   const { isFavorite, isPending, toggle } = useFavorite({
-    variantId,
+    sku,
     initialValue: initialFavorite,
   });
   const isAction = appearance === 'action';

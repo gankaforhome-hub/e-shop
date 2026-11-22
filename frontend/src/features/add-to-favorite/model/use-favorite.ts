@@ -8,7 +8,7 @@ import { usePathname, useRouter } from '@/shared/i18n/navigation';
 import { toggleFavorite } from '../api';
 
 type UseFavoriteParams = {
-  variantId: string;
+  sku: string;
   initialValue: boolean;
 };
 
@@ -18,7 +18,7 @@ type UseFavoriteParams = {
  * the sign-in modal over this page (intercepted `/sign-in`); after signing in or up the SKU is
  * saved (`?favorite=`) and this page reopens (`?next=`). Closing the modal just goes back.
  */
-export function useFavorite({ variantId, initialValue }: UseFavoriteParams) {
+export function useFavorite({ sku, initialValue }: UseFavoriteParams) {
   const router = useRouter();
   const pathname = usePathname();
   const [isFavorite, setOptimisticFavorite] = useOptimistic(initialValue);
@@ -28,13 +28,10 @@ export function useFavorite({ variantId, initialValue }: UseFavoriteParams) {
     startTransition(async () => {
       const next = !isFavorite;
       setOptimisticFavorite(next);
-      const result = await toggleFavorite(variantId, next).catch(() => null);
+      const result = await toggleFavorite(sku, next).catch(() => null);
       if (result?.ok === false && result.reason === 'unauthenticated') {
         router.push(
-          routes.signInReturn(
-            `${pathname}${window.location.search}`,
-            variantId,
-          ),
+          routes.signInReturn(`${pathname}${window.location.search}`, sku),
           { scroll: false },
         );
       }

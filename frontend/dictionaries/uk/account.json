@@ -11,7 +11,8 @@
     "phone": "Телефон",
     "birthDate": "Дата народження",
     "birthDatePlaceholder": "Оберіть дату",
-    "birthDateClear": "Очистити дату"
+    "birthDateClear": "Очистити дату",
+    "emailLanguage": "Мова листів"
   },
   "signIn": {
     "title": "Вхід",
@@ -140,7 +141,14 @@
     "save": "Зберегти адресу",
     "default": "Основна",
     "makeDefault": "Використовувати як основну адресу",
-    "saved": "Адресу збережено."
+    "saved": "Адресу збережено.",
+    "edit": "Редагувати",
+    "editTitle": "Редагування адреси",
+    "setDefault": "Зробити основною",
+    "delete": "Видалити",
+    "deleteConfirm": "Видалити цю адресу?",
+    "deleteYes": "Так, видалити",
+    "actionFailed": "Не вдалося зберегти зміни. Спробуйте ще раз."
   },
   "errors": {
     "required": "Це поле обов'язкове.",
@@ -177,6 +185,10 @@
     "marketing": "Новини та акції",
     "marketingOn": "Отримую",
     "marketingOff": "Не отримую",
+    "locale": {
+      "uk": "Українська",
+      "en": "English"
+    },
     "save": "Зберегти",
     "saved": "Збережено."
   },

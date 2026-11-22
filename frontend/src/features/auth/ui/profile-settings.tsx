@@ -47,6 +47,10 @@ export function ProfileSettings({
     },
     { label: dict.fields.birthDate, value: values.birthDate || notSet },
     {
+      label: dict.fields.emailLanguage,
+      value: dict.profile.locale[values.locale],
+    },
+    {
       label: dict.profile.marketing,
       value: values.marketingConsent
         ? dict.profile.marketingOn

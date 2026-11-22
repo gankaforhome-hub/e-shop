@@ -11,7 +11,8 @@
     "phone": "Phone",
     "birthDate": "Date of birth",
     "birthDatePlaceholder": "Select a date",
-    "birthDateClear": "Clear the date"
+    "birthDateClear": "Clear the date",
+    "emailLanguage": "Email language"
   },
   "signIn": {
     "title": "Sign in",
@@ -140,7 +141,14 @@
     "save": "Save address",
     "default": "Default",
     "makeDefault": "Use as the default address",
-    "saved": "Address saved."
+    "saved": "Address saved.",
+    "edit": "Edit",
+    "editTitle": "Edit address",
+    "setDefault": "Make default",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this address?",
+    "deleteYes": "Yes, delete",
+    "actionFailed": "Could not save the change. Please try again."
   },
   "errors": {
     "required": "This field is required.",
@@ -177,6 +185,10 @@
     "marketing": "News and offers",
     "marketingOn": "Subscribed",
     "marketingOff": "Not subscribed",
+    "locale": {
+      "uk": "Українська",
+      "en": "English"
+    },
     "save": "Save",
     "saved": "Saved."
   },

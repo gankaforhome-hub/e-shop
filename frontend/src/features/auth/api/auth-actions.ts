@@ -17,7 +17,9 @@ import {
   verifyEmailRequest,
 } from '@/shared/api/auth-api';
 import { routes } from '@/shared/config/routes';
+import { isValidLocale } from '@/shared/i18n/helpers';
 import { redirect } from '@/shared/i18n/navigation';
+import { defaultLocale, type Locale } from '@/shared/i18n/routing';
 import {
   ACCESS_TOKEN_COOKIE,
   getSessionCookies,
@@ -47,6 +49,12 @@ type Failure = { ok: false; error: AccountErrorKey };
 export type AuthActionResult = { ok: true } | Failure;
 /** `checkEmail`: the address already has an account; the email tells the owner. */
 export type SignUpResult = { ok: true; checkEmail: true } | Failure;
+
+/** The language of the page the action runs on. */
+async function getRequestLocale(): Promise<Locale> {
+  const locale = await getLocale();
+  return isValidLocale(locale) ? locale : defaultLocale;
+}
 
 function toFailure(
   status: number,
@@ -123,7 +131,12 @@ export async function signUpAction(
   }
 
   const { email, password } = input.data;
-  const result = await signUpRequest({ ...input.data, turnstileToken });
+  // The page language becomes the language of the account's emails
+  const result = await signUpRequest({
+    ...input.data,
+    locale: await getRequestLocale(),
+    turnstileToken,
+  });
   if (!result.ok) {
     return toFailure(result.status, { 400: 'botCheck' });
   }
@@ -147,9 +160,11 @@ export async function updateProfileAction(
     return { ok: false, error: 'signInToConfirm' };
   }
 
-  // `birthDate` is not in the API yet (it rejects unknown fields): dropped until it stores it
-  const { birthDate: _birthDate, ...profile } = input.data;
-  const result = await updateProfileRequest(profile, accessToken);
+  // A blank date clears the stored one
+  const result = await updateProfileRequest(
+    { ...input.data, birthDate: input.data.birthDate ?? null },
+    accessToken,
+  );
 
   return result.ok
     ? { ok: true }

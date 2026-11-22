@@ -24,8 +24,16 @@ export const getCurrentCustomer = cache(async (): Promise<Customer | null> => {
     return null;
   }
 
-  const { id, email, phone, emailVerifiedAt, firstName, lastName } =
-    result.data;
+  const {
+    id,
+    email,
+    phone,
+    emailVerifiedAt,
+    firstName,
+    lastName,
+    birthDate,
+    locale,
+  } = result.data;
   return {
     id,
     email,
@@ -33,7 +41,8 @@ export const getCurrentCustomer = cache(async (): Promise<Customer | null> => {
     emailVerified: emailVerifiedAt !== null,
     firstName,
     lastName,
-    birthDate: null,
+    birthDate,
+    locale,
     marketingConsent: result.data.marketingEmail,
     hasPassword: result.data.hasPassword,
     isProfileComplete: !!firstName,

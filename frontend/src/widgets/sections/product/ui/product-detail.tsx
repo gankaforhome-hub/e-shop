@@ -6,7 +6,7 @@ import {
   type ProductVariantTranslation,
 } from '@/entities/product';
 import { FavoriteButton } from '@/features/add-to-favorite';
-import { getFavoriteIds } from '@/features/add-to-favorite/server';
+import { getFavoriteSkus } from '@/features/add-to-favorite/server';
 import { AddToCartButton } from '@/features/cart';
 import { getDictionary } from '@/shared/i18n/get-dictionary';
 import { type Locale } from '@/shared/i18n/routing';
@@ -47,7 +47,7 @@ export async function ProductDetailSection({
   const [{ variant }, { product: dict }, favoriteIds] = await Promise.all([
     searchParams,
     getDictionary(['product'], lang),
-    getFavoriteIds(),
+    getFavoriteSkus(),
   ]);
 
   return (
@@ -73,8 +73,8 @@ export async function ProductDetailSection({
                 {selected ? (
                   <FavoriteButton
                     key={selected.id}
-                    variantId={selected.id}
-                    initialFavorite={favoriteIds.has(selected.id)}
+                    sku={selected.sku}
+                    initialFavorite={favoriteIds.has(selected.sku)}
                     appearance="action"
                   />
                 ) : null}

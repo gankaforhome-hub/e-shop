@@ -1,7 +1,7 @@
 import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import { z } from 'zod';
 
-import { type AddressInput } from '@/entities/address';
+import { type AddressInput, type SavedAddress } from '@/entities/address';
 import {
   deliveryMethods,
   deliveryRegions,
@@ -172,6 +172,21 @@ export const getAddressFormSchema = (t: TranslateFn) => {
     })
     .transform(toAddressInput);
 };
+
+/** A saved address as form values ("" for the fields its method doesn't use). */
+export const toAddressFormFields = ({
+  id: _id,
+  ...address
+}: SavedAddress): AddressFormFields => ({
+  ...address,
+  npPoint: address.npPoint ?? '',
+  street: address.street ?? '',
+  house: address.house ?? '',
+  flat: address.flat ?? '',
+  country: address.country ?? '',
+  postalCode: address.postalCode ?? '',
+  address: address.address ?? '',
+});
 
 export const ADDRESS_FORM_DEFAULTS: AddressFormFields = {
   region: 'ua',

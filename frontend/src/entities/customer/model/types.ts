@@ -1,3 +1,5 @@
+import { type Locale } from '@/shared/i18n/routing';
+
 /** The signed-in storefront customer, as the account page shows it. */
 export type Customer = {
   id: string;
@@ -8,8 +10,10 @@ export type Customer = {
   emailVerified: boolean;
   firstName: string | null;
   lastName: string | null;
-  /** `YYYY-MM-DD`; `null` until the API stores it (`GET /user/me` has no such field yet) */
+  /** `YYYY-MM-DD` */
   birthDate: string | null;
+  /** Language of the customer's emails */
+  locale: Locale;
   /** Opted in to news and offers */
   marketingConsent: boolean;
   /** false: the account only signs in with Google (a password is set via "forgot password") */

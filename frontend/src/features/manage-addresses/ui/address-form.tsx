@@ -21,7 +21,7 @@ import { Label } from '@/shared/ui/label';
 import { RadioGroupItem, RadioGroupSegments } from '@/shared/ui/radio-group';
 import { Text } from '@/shared/ui/text';
 
-import { createAddressAction } from '../api/address-actions';
+import { saveAddressAction } from '../api/address-actions';
 import {
   ADDRESS_FORM_DEFAULTS,
   getAddressFormSchema,
@@ -32,6 +32,8 @@ import {
 
 interface AddressFormProps {
   dict: AccountDict['addresses'];
+  /** Editing: the saved address (its id and values); none = a new address */
+  address?: { id: string; values: AddressFormFields } | undefined;
   serverErrorText: string;
   onSaved: () => void;
   onCancel: () => void;
@@ -50,11 +52,12 @@ type TextFieldName =
   | 'address';
 
 /**
- * "Add address" form with the same structure as the checkout delivery step: region tabs, recipient,
+ * "Add address" / edit form with the same structure as the checkout delivery step: region tabs, recipient,
  * then the fields of the chosen delivery method. Labels and validation wording come from `common.checkout`.
  */
 export function AddressForm({
   dict,
+  address,
   serverErrorText,
   onSaved,
   onCancel,
@@ -76,7 +79,7 @@ export function AddressForm({
   } = useForm<AddressFormFields, unknown, AddressInput>({
     resolver: zodResolver(schema),
     mode: 'onTouched',
-    defaultValues: ADDRESS_FORM_DEFAULTS,
+    defaultValues: address?.values ?? ADDRESS_FORM_DEFAULTS,
   });
   const region = useWatch({ control, name: 'region' });
   const method = useWatch({ control, name: 'deliveryMethod' });
@@ -95,7 +98,7 @@ export function AddressForm({
   const onSubmit = handleSubmit(async () => {
     setHasServerError(false);
     // The action takes the raw values and validates them again on the server
-    const result = await createAddressAction(getValues());
+    const result = await saveAddressAction(getValues(), address?.id);
     if (result.ok) {
       onSaved();
     } else {

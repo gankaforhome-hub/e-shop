@@ -1,6 +1,7 @@
 import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import { z } from 'zod';
 
+import { locales } from '@/shared/i18n/routing';
 import { type AccountDict } from '@/shared/i18n/types';
 
 import { getBirthDateIssue, toIsoBirthDate } from '../lib/birth-date';
@@ -106,12 +107,13 @@ export const signUpSchema = z.object({
   marketingConsent: z.boolean(),
 });
 
-/** Profile completion and editing (names, phone, date of birth, news and offers). */
+/** Profile completion and editing (names, phone, date of birth, email language, news and offers). */
 export const profileSchema = z.object({
   firstName: personName,
   lastName: optionalName,
   phone: requiredPhone,
   birthDate: optionalBirthDate,
+  locale: z.enum(locales),
   marketingConsent: z.boolean(),
 });
 
@@ -127,8 +129,10 @@ export const changePasswordSchema = z
 
 export const linkTokenSchema = z.string().min(1).max(128);
 
-/** `?favorite=`: the SKU (`variant.id`) a guest tried to save; same limits as the favorites API. */
-export const pendingFavoriteSchema = z.string().min(1).max(64);
+/** `?favorite=`: the SKU (`variant.sku`) a guest tried to save; same pattern as the favorites API. */
+export const pendingFavoriteSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/);
 
 export type SignInInput = z.input<typeof signInSchema>;
 export type SignUpInput = z.input<typeof signUpSchema>;

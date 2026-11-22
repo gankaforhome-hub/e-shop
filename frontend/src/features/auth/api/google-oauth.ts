@@ -119,6 +119,7 @@ export async function finishGoogleSignIn(
   const result = await googleSignInRequest({
     code,
     redirectUri: getRedirectUri(),
+    locale,
   });
   if (!result.ok) {
     return fail();

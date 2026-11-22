@@ -57,7 +57,7 @@ export async function WishlistGrid({ lang }: WishlistGridProps) {
               sizes="(min-width: 1024px) 25vw, (min-width: 340px) 50vw, 100vw"
               className="flex-1"
               favoriteButton={
-                <FavoriteButton variantId={card.variant.id} initialFavorite />
+                <FavoriteButton sku={card.variant.sku} initialFavorite />
               }
             />
             <AddToCartButton
