@@ -15,11 +15,13 @@ import { mediaKey } from '../src/modules/media/lib/media.util';
 import { processImage } from '../src/modules/media/lib/process-image';
 import { createSupabaseMediaStorage } from '../src/modules/media/storage/supabase-media.storage';
 import { SEED_BANNERS } from './seed-data/banners';
+import { SEED_CATEGORIES } from './seed-data/categories';
 import { SEED_COLLECTIONS, SEED_SEASONS } from './seed-data/collections';
 import { SEED_USERS } from './seed-data/users';
 
 /**
- * Development data: seasons, collections with their covers, home hero banners and test accounts.
+ * Development data: seasons, collections with their covers, home hero banners, site categories with
+ * their images and test accounts.
  * Idempotent: rows are matched by slug / checksum / email, nothing missing from
  * seed-data is deleted. Seasons and collections are reset to the seed values;
  * media keeps its alt and focal point, existing accounts are left as they are.
@@ -51,6 +53,7 @@ async function seedMedia() {
     ...new Set([
       ...SEED_COLLECTIONS.map(c => c.coverImage),
       ...SEED_BANNERS.map(b => b.image),
+      ...SEED_CATEGORIES.map(c => c.image),
     ]),
   ];
   const mediaIdByFile = new Map<string, string>();
@@ -128,6 +131,30 @@ async function seedCollections(mediaIdByFile: Map<string, string>) {
       await prisma.collectionTranslation.upsert({
         where: { collectionId_languageCode: { collectionId, languageCode } },
         create: { collectionId, languageCode, ...translation },
+        update: translation,
+      });
+    }
+  }
+}
+
+// Matched by slug; the seed values win, a CRM link set in the CMS is kept
+async function seedCategories(mediaIdByFile: Map<string, string>) {
+  for (const [index, category] of SEED_CATEGORIES.entries()) {
+    const data = {
+      sortOrder: index + 1,
+      isActive: true,
+      imageId: mediaIdByFile.get(category.image),
+    };
+    const { id: categoryId } = await prisma.category.upsert({
+      where: { slug: category.slug },
+      create: { slug: category.slug, ...data },
+      update: data,
+    });
+    for (const languageCode of LOCALES) {
+      const translation = category.translations[languageCode];
+      await prisma.categoryTranslation.upsert({
+        where: { categoryId_languageCode: { categoryId, languageCode } },
+        create: { categoryId, languageCode, ...translation },
         update: translation,
       });
     }
@@ -235,14 +262,16 @@ async function main() {
   await seedSeasons();
   await seedCollections(mediaIdByFile);
   await seedBanners(mediaIdByFile);
+  await seedCategories(mediaIdByFile);
   const users = await seedUsers();
 
-  const [seasons, collections, translations, banners, media] =
+  const [seasons, collections, translations, banners, categories, media] =
     await Promise.all([
       prisma.season.count(),
       prisma.collection.count(),
       prisma.collectionTranslation.count(),
       prisma.banner.count(),
+      prisma.category.count(),
       prisma.media.count(),
     ]);
   console.log(`
@@ -251,6 +280,7 @@ Seed finished.
   Collections              ${collections}
   Collection translations  ${translations}
   Banners                  ${banners}
+  Categories               ${categories}
   Media                    ${media}
   Files uploaded           ${uploadedFiles}
   Dev accounts             ${users}

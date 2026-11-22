@@ -88,6 +88,21 @@ class EnvironmentVariables {
   @IsString()
   REVALIDATE_SECRET?: string;
 
+  //COMMENT the CRM behind the catalog; empty or unset means none (the CRM import is off)
+  @IsOptional()
+  @IsIn(['', 'keycrm'])
+  COMMERCE_PROVIDER?: string;
+
+  //COMMENT KeyCRM API key; dev and preview use a test account, never the client's live one
+  @ValidateIf((env: EnvironmentVariables) => env.COMMERCE_PROVIDER === 'keycrm')
+  @IsString()
+  @IsNotEmpty()
+  KEYCRM_API_KEY?: string;
+
+  @IsOptional()
+  @IsUrl({ require_tld: false })
+  KEYCRM_API_URL?: string;
+
   //COMMENT mail provider; empty or unset means console output (refused in production)
   @IsOptional()
   @IsString()
