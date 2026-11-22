@@ -28,7 +28,7 @@ import {
 } from '@nestjs/swagger';
 import { E_StaffRole } from '@prisma/client';
 import { AdminSeasonService } from './admin-season.service';
-import { CreateSeasonDto, UpdateSeasonDto } from './dto';
+import { CreateSeasonDto, SeasonOrderDto, UpdateSeasonDto } from './dto';
 import { AdminSeasonResponse } from './responses';
 import { AuthAudience } from '@common/constants';
 
@@ -63,6 +63,26 @@ export class AdminSeasonController {
     @Ip() ip: string,
   ): Promise<AdminSeasonResponse> {
     return this.service.create(dto, { actorId, ip });
+  }
+
+  //COMMENT declared before :slug, so "order" is not parsed as a slug
+  @Patch('order')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Reorder seasons',
+    description:
+      'Every season slug in the new order; sortOrder becomes the 1-based position',
+  })
+  @ApiNoContentResponse({ description: 'Saved' })
+  @ApiBadRequestResponse({
+    description: 'The list misses, repeats or adds a season',
+  })
+  setOrder(
+    @Body() dto: SeasonOrderDto,
+    @CurrentUser('id') actorId: string,
+    @Ip() ip: string,
+  ): Promise<void> {
+    return this.service.setOrder(dto, { actorId, ip });
   }
 
   @Patch(':slug')

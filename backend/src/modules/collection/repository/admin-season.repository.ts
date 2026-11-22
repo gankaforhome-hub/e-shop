@@ -70,6 +70,27 @@ export class AdminSeasonRepository {
     ]);
   }
 
+  countAll(): Promise<number> {
+    return this.db.season.count();
+  }
+
+  countBySlugs(slugs: string[]): Promise<number> {
+    return this.db.season.count({ where: { slug: { in: slugs } } });
+  }
+
+  // sortOrder = position in the list, 1-based
+  async setOrder(slugs: string[], audit: IAuditEntry): Promise<void> {
+    await this.db.$transaction([
+      ...slugs.map((slug, index) =>
+        this.db.season.update({
+          where: { slug },
+          data: { sortOrder: index + 1 },
+        }),
+      ),
+      this.db.auditLog.create({ data: audit }),
+    ]);
+  }
+
   async delete(slug: string, audit: IAuditEntry): Promise<void> {
     await this.db.$transaction([
       this.db.season.delete({ where: { slug } }),

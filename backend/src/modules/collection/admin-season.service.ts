@@ -2,12 +2,13 @@ import { isPrismaError } from '@common/utils';
 import { storefrontTags } from '@modules/revalidation/revalidation.constants';
 import { RevalidationService } from '@modules/revalidation/revalidation.service';
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { ICollectionActor } from './admin-collection.service';
-import { CreateSeasonDto, UpdateSeasonDto } from './dto';
+import { CreateSeasonDto, SeasonOrderDto, UpdateSeasonDto } from './dto';
 import {
   AdminSeason,
   AdminSeasonRepository,
@@ -61,6 +62,30 @@ export class AdminSeasonService {
       .catch(error => this.rethrow(error));
     this.notifyStorefront();
     return this.toResponse(await this.getOrThrow(slug));
+  }
+
+  //COMMENT the whole list in its new order: a stale list (a season added or removed
+  //COMMENT meanwhile) is refused instead of leaving gaps
+  async setOrder(
+    { slugs }: SeasonOrderDto,
+    { actorId, ip }: ICollectionActor,
+  ): Promise<void> {
+    const total = await this.repository.countAll();
+    if (
+      slugs.length !== total ||
+      (await this.repository.countBySlugs(slugs)) !== total
+    ) {
+      throw new BadRequestException(
+        'slugs must list every season exactly once',
+      );
+    }
+    await this.repository.setOrder(slugs, {
+      actorId,
+      ip,
+      action: 'season.reorder',
+      meta: { slugs },
+    });
+    this.notifyStorefront();
   }
 
   //COMMENT a season in use is not removed: its collections would silently lose it

@@ -1,5 +1,10 @@
 import { PrismaService } from '@database/prisma/prisma.service';
 import { IAuditEntry } from '@modules/staff/repository/staff.repository';
+import {
+  claimSlug,
+  dropRedirects,
+  recordSlugChange,
+} from '@modules/slug-redirect/slug-redirect.writes';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
@@ -81,6 +86,7 @@ export class AdminCollectionRepository {
     audit: Omit<IAuditEntry, 'targetId'>,
   ): Promise<string> {
     return this.db.$transaction(async tx => {
+      await claimSlug(tx, 'collection', data.slug);
       const { id } = await tx.collection.create({
         data: { ...data, translations: { create: translations } },
         select: { id: true },
@@ -97,7 +103,14 @@ export class AdminCollectionRepository {
     audit: IAuditEntry,
   ): Promise<void> {
     await this.db.$transaction(async tx => {
+      const before = await tx.collection.findUniqueOrThrow({
+        where: { id },
+        select: { slug: true },
+      });
       await tx.collection.update({ where: { id }, data });
+      if (typeof data.slug === 'string') {
+        await recordSlugChange(tx, 'collection', id, before.slug, data.slug);
+      }
       for (const translation of translations) {
         const { languageCode, ...fields } = translation;
         await tx.collectionTranslation.upsert({
@@ -126,9 +139,10 @@ export class AdminCollectionRepository {
   }
 
   async delete(id: string, audit: IAuditEntry): Promise<void> {
-    await this.db.$transaction([
-      this.db.collection.delete({ where: { id } }),
-      this.db.auditLog.create({ data: audit }),
-    ]);
+    await this.db.$transaction(async tx => {
+      await tx.collection.delete({ where: { id } });
+      await dropRedirects(tx, 'collection', id);
+      await tx.auditLog.create({ data: audit });
+    });
   }
 }
