@@ -79,6 +79,22 @@ enum E_Locale {
   @@map("locale")
 }
 
+enum E_DeliveryRegion {
+  UA
+  INTERNATIONAL
+
+  @@map("delivery_region")
+}
+
+enum E_DeliveryMethod {
+  NOVA_POSHTA_BRANCH
+  NOVA_POSHTA_LOCKER
+  NOVA_POSHTA_COURIER
+  SCHEDULED_COURIER
+  UKRPOSHTA_INTERNATIONAL
+
+  @@map("delivery_method")
+}
 
 //! MODELS
 // ─── Staff (CMS) ────────────────────────────────────────────────────────────
@@ -127,13 +143,13 @@ model StaffSession {
 
 model StaffToken {
   // SHA-256 of the token; the raw value is only sent by mail or printed by the CLI
-  hash       String                @id
+  hash       String              @id
   purpose    E_StaffTokenPurpose
-  expires    DateTime              @db.Timestamptz()
-  consumedAt DateTime?             @map("consumed_at") @db.Timestamptz()
-  createdAt  DateTime              @default(now()) @map("created_at") @db.Timestamptz()
-  user       StaffUser             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId     String                @map("staff_user_id")
+  expires    DateTime            @db.Timestamptz()
+  consumedAt DateTime?           @map("consumed_at") @db.Timestamptz()
+  createdAt  DateTime            @default(now()) @map("created_at") @db.Timestamptz()
+  user       StaffUser           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String              @map("staff_user_id")
 
   @@index([userId])
   @@map("staff_tokens")
@@ -183,6 +199,9 @@ model Customer {
   phone           String?            @unique @db.VarChar(20)
   emailVerifiedAt DateTime?          @map("email_verified_at") @db.Timestamptz()
   phoneVerifiedAt DateTime?          @map("phone_verified_at") @db.Timestamptz()
+  // Optional; 16–120 years (checked by the service)
+  birthDate       DateTime?          @map("birth_date") @db.Date
+  // Language of the customer's emails: the sign-up page's, then the profile setting
   locale          E_Locale           @default(uk)
   // Cached current state; the proof is the customer_consents journal
   marketingEmail  Boolean            @default(false) @map("marketing_email")
@@ -194,22 +213,71 @@ model Customer {
   tokens          CustomerToken[]
   identities      CustomerIdentity[]
   consents        CustomerConsent[]
+  favorites       CustomerFavorite[]
+  addresses       CustomerAddress[]
 
   @@map("customers")
 }
 
+// One saved SKU per row. The SKU is the CRM-owned business key; the FK to product_variants
+// comes with the catalog tables (P5)
+model CustomerFavorite {
+  sku        String   @db.VarChar(64)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId String   @map("customer_id")
+
+  @@id([customerId, sku])
+  @@index([customerId, createdAt])
+  @@index([sku])
+  @@map("customer_favorites")
+}
+
+// Saved delivery addresses; soft-deleted, because orders will point at them (P3).
+// One default per customer: partial unique index in the migration (Prisma can't express it)
+model CustomerAddress {
+  id                 String           @id @default(uuid())
+  region             E_DeliveryRegion
+  deliveryMethod     E_DeliveryMethod @map("delivery_method")
+  recipientFirstName String           @map("recipient_first_name") @db.VarChar(100)
+  recipientLastName  String           @map("recipient_last_name") @db.VarChar(100)
+  // E.164
+  recipientPhone     String           @map("recipient_phone") @db.VarChar(20)
+  city               String           @db.VarChar(100)
+  // Nova Poshta branch / locker as shown to the customer; the API Ref comes later
+  warehouseLabel     String?          @map("warehouse_label") @db.VarChar(200)
+  warehouseRef       String?          @map("warehouse_ref") @db.VarChar(64)
+  street             String?          @db.VarChar(100)
+  house              String?          @db.VarChar(20)
+  flat               String?          @db.VarChar(20)
+  // International only: the country name as typed (Latin); an ISO code comes with the checkout (P3)
+  country            String?          @db.VarChar(100)
+  postalCode         String?          @map("postal_code") @db.VarChar(20)
+  // International: the free-form address line, in Latin letters
+  addressLine        String?          @map("address_line") @db.VarChar(200)
+  isDefault          Boolean          @default(false) @map("is_default")
+  deletedAt          DateTime?        @map("deleted_at") @db.Timestamptz()
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz()
+  customer           Customer         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId         String           @map("customer_id")
+
+  @@index([customerId, deletedAt])
+  @@map("customer_addresses")
+}
+
 // Sign-in with an external provider; one row per linked account
 model CustomerIdentity {
-  id             String               @id @default(uuid())
+  id             String             @id @default(uuid())
   provider       E_IdentityProvider
   // The provider's stable user id (Google "sub")
-  providerUserId String               @map("provider_user_id") @db.VarChar(255)
+  providerUserId String             @map("provider_user_id") @db.VarChar(255)
   // The provider's email at link time
-  email          String               @db.VarChar()
-  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz()
-  lastUsedAt     DateTime?            @map("last_used_at") @db.Timestamptz()
-  customer       Customer             @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  customerId     String               @map("customer_id")
+  email          String             @db.VarChar()
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz()
+  lastUsedAt     DateTime?          @map("last_used_at") @db.Timestamptz()
+  customer       Customer           @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId     String             @map("customer_id")
 
   @@unique([provider, providerUserId])
   @@index([customerId])
@@ -254,18 +322,18 @@ model CustomerToken {
 
 // Append only: the legal proof of what was accepted or withdrawn, and when
 model CustomerConsent {
-  id         String            @id @default(uuid())
+  id         String          @id @default(uuid())
   type       E_ConsentType
   // true: granted, false: withdrawn
   granted    Boolean
   // Text version (TERMS_VERSION) for TERMS / PRIVACY
-  version    String?           @db.VarChar(32)
+  version    String?         @db.VarChar(32)
   source     E_ConsentSource
-  ip         String?           @db.VarChar(64)
-  userAgent  String?           @map("user_agent")
-  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz()
-  customer   Customer          @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  customerId String            @map("customer_id")
+  ip         String?         @db.VarChar(64)
+  userAgent  String?         @map("user_agent")
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz()
+  customer   Customer        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId String          @map("customer_id")
 
   @@index([customerId, type, createdAt])
   @@map("customer_consents")
@@ -350,6 +418,78 @@ model CollectionTranslation {
   @@map("collection_translations")
 }
 
+// Categories of the commerce provider (CRM), written by the import only. Provider-neutral: another
+// CRM is another adapter and another `provider` value, never a new table
+model ExternalCategory {
+  id         String    @id @default(uuid())
+  provider   String    @db.VarChar(32)
+  // The CRM's id, as text
+  externalId String    @map("external_id") @db.VarChar(64)
+  // The CRM's name; read-only in the CMS, a starting point for the site texts
+  name       String    @db.VarChar(255)
+  lastSeenAt DateTime  @map("last_seen_at") @db.Timestamptz()
+  // Not in the last complete import; the linked site category stays
+  missingAt  DateTime? @map("missing_at") @db.Timestamptz()
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+  category   Category?
+
+  @@unique([provider, externalId])
+  @@map("external_categories")
+}
+
+// Site categories: content owned by the CMS, linked 1:1 to a CRM category (optional)
+model Category {
+  id                 String                @id @default(uuid())
+  // CHECK on the format lives in the migration
+  slug               String                @unique @db.VarChar(100)
+  sortOrder          Int                   @default(0) @map("sort_order")
+  isActive           Boolean               @default(false) @map("is_active")
+  // Card image; media in use can't be deleted (Restrict)
+  imageId            String?               @map("image_id")
+  externalCategoryId String?               @unique @map("external_category_id")
+  createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt          DateTime              @updatedAt @map("updated_at") @db.Timestamptz()
+  image              Media?                @relation("CategoryImage", fields: [imageId], references: [id], onDelete: Restrict)
+  externalCategory   ExternalCategory?     @relation(fields: [externalCategoryId], references: [id], onDelete: SetNull)
+  translations       CategoryTranslation[]
+
+  @@index([isActive, sortOrder])
+  @@map("categories")
+}
+
+// SEO and the image alt are per language; the API falls back to title / description
+model CategoryTranslation {
+  categoryId      String   @map("category_id")
+  languageCode    E_Locale @map("language_code")
+  title           String   @db.VarChar(100)
+  description     String   @db.Text
+  imageAlt        String?  @map("image_alt") @db.VarChar(250)
+  metaTitle       String?  @map("meta_title") @db.VarChar(120)
+  metaDescription String?  @map("meta_description") @db.VarChar(320)
+  category        Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([categoryId, languageCode])
+  @@map("category_translations")
+}
+
+// Old slug -> entity, so changed addresses keep working (301 on the storefront). Written in the
+// same transaction as the slug change; no FK (several entity types), rows go with the entity.
+// One row per language: slugs are shared by both languages today, a per-language slug later
+// needs no change here. `entity_type` values are checked in the migration.
+model SlugRedirect {
+  id           String   @id @default(uuid())
+  entityType   String   @map("entity_type") @db.VarChar(32)
+  languageCode E_Locale @map("language_code")
+  oldSlug      String   @map("old_slug") @db.VarChar(100)
+  entityId     String   @map("entity_id")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([entityType, languageCode, oldSlug])
+  @@index([entityType, entityId])
+  @@map("slug_redirects")
+}
+
 // Where a home hero slide leads
 enum E_BannerLinkType {
   COLLECTION
@@ -427,6 +567,7 @@ model Media {
   updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz()
   coverFor     Collection[] @relation("CollectionCover")
   bannerFor    Banner[]
+  categoryFor  Category[]   @relation("CategoryImage")
 
   @@map("media")
 }
