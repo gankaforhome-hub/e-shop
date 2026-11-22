@@ -12,6 +12,7 @@ export type SeasonErrorKey =
   | 'invalidSlug'
   | 'invalidNumber'
   | 'slugTaken'
+  | 'staleOrder'
   | 'inUse'
   | 'forbidden'
   | 'notFound'

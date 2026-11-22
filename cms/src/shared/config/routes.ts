@@ -21,6 +21,10 @@ export const routes = {
     dashboard: '/marketing/dashboard',
     analytics: '/marketing/analytics',
     orders: '/marketing/orders',
+    customers: '/marketing/customers',
+    /** The list with its search, filters and page (`URLSearchParams` string, no "?"). */
+    customersQuery: (query: string) => `/marketing/customers?${query}` as const,
+    customer: (id: string) => `/marketing/customers/${id}` as const,
     inventory: '/marketing/inventory',
     reports: '/marketing/reports',
   },
@@ -30,6 +34,11 @@ export const routes = {
     collection: (id: string) => `/catalog/collections/${id}` as const,
     seasons: '/catalog/seasons',
     categories: '/catalog/categories',
+    newCategory: '/catalog/categories/new',
+    /** A new site category prefilled from a CRM category (mirror row id). */
+    newCategoryFrom: (externalId: string) =>
+      `/catalog/categories/new?external=${encodeURIComponent(externalId)}` as const,
+    category: (id: string) => `/catalog/categories/${id}` as const,
     products: '/catalog/products',
     attributes: '/catalog/attributes',
   },

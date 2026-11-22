@@ -26,6 +26,8 @@ interface CollectionRowProps {
 }
 
 export const ROW_CELL = 'px-3 py-2.5 align-middle';
+/** Detail columns show only when the list's container is wide enough; below it they move under the title. */
+export const WIDE_CELL = 'hidden @3xl:table-cell';
 
 /** One collection in the list; draggable by its handle in the saved order. */
 export function CollectionRow({
@@ -46,6 +48,11 @@ export function CollectionRow({
   } = useSortable({ id: collection.id, disabled: !draggable });
   const thumbnail = getCoverThumbnail(collection);
   const title = getCollectionTitle(collection);
+  const status = collection.isActive ? t('table.active') : t('table.hidden');
+  const banners =
+    collection.bannerCount > 0
+      ? t('table.inBanners', { count: collection.bannerCount })
+      : null;
 
   return (
     <tr
@@ -76,7 +83,7 @@ export function CollectionRow({
       <td
         className={cn(
           ROW_CELL,
-          'w-10 text-right text-xs text-muted-foreground tabular-nums',
+          'hidden w-10 text-right text-xs text-muted-foreground tabular-nums @sm:table-cell',
         )}
       >
         {position}
@@ -108,27 +115,33 @@ export function CollectionRow({
           <Text as="span" size="xs" variant="muted" className="font-mono">
             {collection.slug}
           </Text>
+          <Text
+            as="span"
+            size="xs"
+            variant="muted"
+            className="flex flex-wrap gap-x-3 @3xl:hidden"
+          >
+            <span>{status}</span>
+            {seasonLabel ? <span>{seasonLabel}</span> : null}
+            {banners ? <span>{banners}</span> : null}
+          </Text>
         </div>
       </td>
-      <td className={cn(ROW_CELL, 'font-mono text-xs tabular-nums')}>
+      <td className={cn(ROW_CELL, WIDE_CELL, 'font-mono text-xs tabular-nums')}>
         {collection.skuPrefix}
       </td>
-      <td className={ROW_CELL}>
+      <td className={cn(ROW_CELL, WIDE_CELL)}>
         <Text
           as="span"
           size="xs"
           weight="medium"
           variant={collection.isActive ? 'default' : 'muted'}
         >
-          {collection.isActive ? t('table.active') : t('table.hidden')}
+          {status}
         </Text>
       </td>
-      <td className={ROW_CELL}>{seasonLabel ?? '—'}</td>
-      <td className={ROW_CELL}>
-        {collection.bannerCount > 0
-          ? t('table.inBanners', { count: collection.bannerCount })
-          : '—'}
-      </td>
+      <td className={cn(ROW_CELL, WIDE_CELL)}>{seasonLabel ?? '—'}</td>
+      <td className={cn(ROW_CELL, WIDE_CELL)}>{banners ?? '—'}</td>
       <td className={cn(ROW_CELL, 'text-right')}>
         <Button asChild variant="ghost">
           <AppLink
@@ -136,7 +149,7 @@ export function CollectionRow({
             aria-label={t('board.editAria', { title })}
           >
             <Icon name="edit" />
-            {t('board.edit')}
+            <span className="sr-only @3xl:not-sr-only">{t('board.edit')}</span>
           </AppLink>
         </Button>
       </td>

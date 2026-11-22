@@ -33,7 +33,7 @@ import {
 interface SeasonDialogProps {
   /** Absent: a new season. */
   season?: AdminSeason;
-  /** Position a new season starts with (after the existing ones). */
+  /** Position a new season starts with (after the existing ones); later it is changed by dragging. */
   nextSortOrder?: number;
   /** The button that opens the dialog. */
   trigger: ReactNode;
@@ -127,35 +127,20 @@ export function SeasonDialog({
           >
             <Input maxLength={50} lang="en" {...register('labels.en')} />
           </FormField>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField
-              id={fieldId('slug')}
-              label={t('form.slug')}
-              hint={season ? t('form.slugFixed') : t('form.slugHint')}
-              error={errorText(errors.slug?.message)}
-            >
-              <Input
-                autoComplete="off"
-                spellCheck={false}
-                readOnly={Boolean(season)}
-                className="font-mono read-only:bg-muted"
-                {...register('slug')}
-              />
-            </FormField>
-            <FormField
-              id={fieldId('sort-order')}
-              label={t('form.sortOrder')}
-              error={errorText(errors.sortOrder?.message)}
-            >
-              <Input
-                type="number"
-                min={0}
-                step={1}
-                inputMode="numeric"
-                {...register('sortOrder', { valueAsNumber: true })}
-              />
-            </FormField>
-          </div>
+          <FormField
+            id={fieldId('slug')}
+            label={t('form.slug')}
+            hint={season ? t('form.slugFixed') : t('form.slugHint')}
+            error={errorText(errors.slug?.message)}
+          >
+            <Input
+              autoComplete="off"
+              spellCheck={false}
+              readOnly={Boolean(season)}
+              className="font-mono read-only:bg-muted"
+              {...register('slug')}
+            />
+          </FormField>
           {formError ? (
             <Text role="alert" size="sm" variant="destructive">
               {t(`errors.${formError}`)}

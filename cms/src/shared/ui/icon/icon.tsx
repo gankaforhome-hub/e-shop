@@ -41,6 +41,7 @@ import {
   UserCheck,
   UserPlus,
   Users,
+  UsersRound,
   UserX,
   Warehouse,
   X,
@@ -81,6 +82,7 @@ export const ICON_MAP = {
   dashboard: LayoutDashboard,
   analytics: ChartLine,
   orders: ShoppingBag,
+  customers: UsersRound,
   reports: FileChartColumn,
 
   // System

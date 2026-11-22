@@ -5,9 +5,14 @@ import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { getCollectionTitle } from '@/entities/collection';
-import { getAdminCollection, getSeasons } from '@/entities/collection/server';
+import {
+  getAdminCollection,
+  getAdminCollections,
+  getSeasons,
+} from '@/entities/collection/server';
 import { routes } from '@/shared/config';
 import { getPageTitle } from '@/shared/i18n/get-section-metadata';
+import { toSlugSiblings } from '@/shared/lib/slug';
 import { AppLink } from '@/shared/ui/app-link';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Icon } from '@/shared/ui/icon';
@@ -84,7 +89,10 @@ export default async function EditCollectionPage({
     );
   }
 
-  const seasons = await getSeasons(locale);
+  const [seasons, collections] = await Promise.all([
+    getSeasons(locale),
+    getAdminCollections(),
+  ]);
 
   return (
     <div className={layout}>
@@ -102,6 +110,9 @@ export default async function EditCollectionPage({
         key={result.data.id}
         collection={result.data}
         seasons={seasons}
+        siblings={
+          collections.ok ? toSlugSiblings(collections.data, result.data.id) : []
+        }
       />
     </div>
   );

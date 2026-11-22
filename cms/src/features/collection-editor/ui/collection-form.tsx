@@ -5,7 +5,7 @@ import { type ComponentType, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import { useTranslations } from 'next-intl';
 
@@ -17,6 +17,13 @@ import {
 } from '@/entities/collection';
 import { type Media } from '@/entities/media';
 import { routes } from '@/shared/config';
+import {
+  freeSlug,
+  hasSameTitle,
+  proposeSlug,
+  toSlug,
+  type SlugSibling,
+} from '@/shared/lib/slug';
 import { cn } from '@/shared/lib/utils';
 import { AppLink } from '@/shared/ui/app-link';
 import { Button } from '@/shared/ui/button';
@@ -26,6 +33,7 @@ import { Heading } from '@/shared/ui/heading';
 import { Input } from '@/shared/ui/input';
 import { Segmented, segmentedItemVariants } from '@/shared/ui/segmented';
 import { Select } from '@/shared/ui/select';
+import { SlugField } from '@/shared/ui/slug-field';
 import { Text } from '@/shared/ui/text';
 import { Textarea } from '@/shared/ui/textarea';
 
@@ -64,6 +72,8 @@ export interface SeasonCreatorProps {
 export interface CollectionFormProps {
   /** Absent: a new collection. */
   collection?: AdminCollection;
+  /** The other collections: a free slug proposal and the repeated-title warning. */
+  siblings: SlugSibling[];
   seasons: Season[];
   ImageField: ComponentType<ImageFieldProps>;
   SeasonCreator?: ComponentType<SeasonCreatorProps>;
@@ -73,6 +83,7 @@ const SERVER_FIELDS: readonly CollectionErrorField[] = ['slug', 'seasonSlug'];
 
 export function CollectionForm({
   collection,
+  siblings,
   seasons,
   ImageField,
   SeasonCreator,
@@ -90,12 +101,49 @@ export function CollectionForm({
     reset,
     setError,
     setValue,
-    formState: { errors, isSubmitting, isDirty },
+    getValues,
+    getFieldState,
+    formState: { errors, isSubmitting, isDirty, defaultValues },
   } = useForm<CollectionFormInput, unknown, CollectionFormValues>({
     resolver: zodResolver(collectionFormSchema),
     defaultValues: toFormValues(collection),
     mode: 'onTouched',
   });
+
+  // A new collection's slug follows its titles until it is typed by hand
+  const [slugEdited, setSlugEdited] = useState(Boolean(collection));
+  const [slug, translations] = useWatch({
+    control,
+    name: ['slug', 'translations'],
+  });
+  const savedSlug = defaultValues?.slug ?? '';
+  const syncSlug = () => {
+    if (slugEdited) {
+      return;
+    }
+    setValue(
+      'slug',
+      proposeSlug(
+        {
+          uk: getValues('translations.uk.title'),
+          en: getValues('translations.en.title'),
+        },
+        siblings,
+      ),
+      {
+        shouldDirty: true,
+        shouldValidate: Boolean(getFieldState('slug').error),
+      },
+    );
+  };
+  const slugChanged = Boolean(collection && savedSlug && slug !== savedSlug);
+  const slugHint = slugChanged
+    ? t('form.slugRedirect', { slug: savedSlug })
+    : !collection
+      ? t(slugEdited ? 'form.slugHint' : 'form.slugAuto')
+      : undefined;
+  const setSlug = (value: string) =>
+    setValue('slug', value, { shouldDirty: true, shouldValidate: true });
 
   const errorText = (message?: string) =>
     message ? t(`errors.${message as CollectionErrorKey}`) : undefined;
@@ -148,19 +196,45 @@ export function CollectionForm({
             {t('form.main')}
           </Heading>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField
-              id={fieldId('slug')}
-              label={t('form.slug')}
-              hint={t('form.slugHint')}
-              error={errorText(errors.slug?.message)}
-            >
-              <Input
-                autoComplete="off"
-                spellCheck={false}
-                className="font-mono"
-                {...register('slug')}
+            <div className="sm:col-span-2">
+              <SlugField
+                id={fieldId('slug')}
+                value={slug}
+                pathPrefix="/collection/"
+                saved={Boolean(collection)}
+                hint={slugHint}
+                error={errorText(errors.slug?.message)}
+                input={register('slug', {
+                  // A cleared slug follows the titles again
+                  onChange: event => {
+                    if (!collection) {
+                      setSlugEdited(event.target.value !== '');
+                    }
+                  },
+                })}
+                generators={COLLECTION_LOCALES.map(item => ({
+                  label: t(`form.slugFrom.${item}`),
+                  disabled: !translations[item].title.trim(),
+                  onClick: () => {
+                    setSlugEdited(true);
+                    setSlug(
+                      freeSlug(toSlug(translations[item].title), siblings),
+                    );
+                  },
+                }))}
+                {...(slugChanged && { onRevert: () => setSlug(savedSlug) })}
+                texts={{
+                  label: t('form.address'),
+                  empty: t('form.addressEmpty'),
+                  change: t('form.addressChange'),
+                  confirmTitle: t('form.addressConfirmTitle'),
+                  confirmDescription: t('form.addressConfirmDescription'),
+                  confirm: t('form.addressConfirm'),
+                  cancel: t('form.addressCancel'),
+                  revert: t('form.addressRevert'),
+                }}
               />
-            </FormField>
+            </div>
             <FormField
               id={fieldId('sku-prefix')}
               label={t('form.skuPrefix')}
@@ -289,9 +363,18 @@ export function CollectionForm({
                 <FormField
                   id={id('title')}
                   label={t('form.title')}
+                  hint={
+                    hasSameTitle(translations[item].title, item, siblings)
+                      ? t('form.titleTaken')
+                      : undefined
+                  }
                   error={errorText(fieldErrors?.title?.message)}
                 >
-                  <Input {...register(`translations.${item}.title`)} />
+                  <Input
+                    {...register(`translations.${item}.title`, {
+                      onChange: syncSlug,
+                    })}
+                  />
                 </FormField>
                 <FormField
                   id={id('short-description')}

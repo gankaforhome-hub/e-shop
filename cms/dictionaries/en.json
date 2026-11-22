@@ -154,6 +154,10 @@
         "title": "Orders",
         "description": "Order processing, statuses and delivery."
       },
+      "customers": {
+        "title": "Customers",
+        "description": "Storefront customer accounts: profile, addresses, favorites and consents."
+      },
       "inventory": {
         "title": "Inventory",
         "description": "Stock levels and availability of every SKU."
@@ -310,8 +314,7 @@
     },
     "form": {
       "main": "Main",
-      "slug": "Slug",
-      "slugHint": "Part of the address: lowercase Latin letters, digits and hyphens.",
+      "slugHint": "Latin letters, digits and hyphens.",
       "skuPrefix": "SKU prefix",
       "skuPrefixHint": "Assigned automatically in creation order and never changes. The first part of product codes.",
       "season": "Season",
@@ -348,7 +351,22 @@
       "skuPrefixAuto": "auto",
       "createSeason": "Create a season",
       "inBanners": "{count, plural, =0 {No home hero banner links to this collection.} one {# home hero banner links to this collection.} other {# home hero banners link to this collection.}}",
-      "toBanners": "Go to Banners"
+      "toBanners": "Go to Banners",
+      "slugAuto": "Made from the title (the English one if set, else the Ukrainian one). Nothing to type.",
+      "slugRedirect": "After saving, the old address \"{slug}\" will lead to the new one.",
+      "titleTaken": "This title is already used. Check that it is not a duplicate.",
+      "address": "Site address",
+      "addressEmpty": "made from the title",
+      "addressChange": "Change the address",
+      "addressConfirmTitle": "Change the site address?",
+      "addressConfirmDescription": "Change it only when you really must: links in Google, social media and newsletters point to the old one. After saving, the old address will lead to the new one, but it is better not to change addresses often.",
+      "addressConfirm": "Change",
+      "addressCancel": "Cancel",
+      "addressRevert": "Restore the saved one",
+      "slugFrom": {
+        "uk": "From the Ukrainian title",
+        "en": "From the English title"
+      }
     },
     "delete": {
       "button": "Delete collection",
@@ -438,13 +456,17 @@
       "title": "No access to seasons",
       "description": "Seasons are edited by catalog managers and administrators."
     },
-    "table": {
-      "labelUk": "Name (Ukrainian)",
-      "labelEn": "Name (English)",
-      "slug": "Slug",
-      "collections": "Collections",
-      "order": "Order",
-      "actions": "Actions"
+    "list": {
+      "hint": "Drag a row by the handle to change the order in the catalog season filter: it is saved at once.",
+      "dragHandle": "Move \"{title}\"",
+      "collections": "{count, plural, =0 {not used} one {# collection} other {# collections}}",
+      "a11y": {
+        "instructions": "To pick up a season, press Space or Enter. Move it with the arrow keys, press Space or Enter again to drop it, or Escape to cancel.",
+        "picked": "Picked up \"{title}\".",
+        "over": "\"{title}\" moved to position {position}.",
+        "dropped": "\"{title}\" dropped at position {position}.",
+        "cancelled": "Moving \"{title}\" was cancelled."
+      }
     },
     "dialog": {
       "newTitle": "New season",
@@ -462,8 +484,7 @@
       "labelEnHint": "Optional: without it the Ukrainian name is shown.",
       "slug": "Slug",
       "slugHint": "The filter value in the address: lowercase Latin words joined by - or _ (new_year). It can’t be changed later.",
-      "slugFixed": "Collections and links use it, so it can’t be changed.",
-      "sortOrder": "Order in the filter"
+      "slugFixed": "Collections and links use it, so it can’t be changed."
     },
     "delete": {
       "button": "Delete the season “{title}”",
@@ -482,7 +503,8 @@
       "forbidden": "You do not have access to change seasons.",
       "notFound": "This season no longer exists.",
       "tooManyRequests": "Too many requests. Wait a minute and try again.",
-      "serverError": "Something went wrong. Try again later."
+      "serverError": "Something went wrong. Try again later.",
+      "staleOrder": "The season list changed meanwhile: reload the page and try again."
     }
   },
   "banners": {
@@ -660,6 +682,250 @@
       "confirm": "Reset",
       "cancel": "Cancel",
       "done": "Keys of {email} reset."
+    }
+  },
+  "customers": {
+    "description": "Storefront customer accounts. Every opened card is written to the audit log.",
+    "search": {
+      "label": "Search",
+      "placeholder": "Email, name or phone",
+      "submit": "Search",
+      "reset": "Reset"
+    },
+    "filters": {
+      "verified": "Email",
+      "marketing": "News",
+      "google": "Google",
+      "any": "All",
+      "yes": "Yes",
+      "no": "No",
+      "verifiedYes": "Confirmed",
+      "verifiedNo": "Not confirmed"
+    },
+    "table": {
+      "name": "Customer",
+      "email": "Email",
+      "status": "Status",
+      "favorites": "Favorites",
+      "created": "Signed up",
+      "open": "Open"
+    },
+    "badges": {
+      "verified": "Email confirmed",
+      "unverified": "Email not confirmed",
+      "marketing": "News",
+      "google": "Google"
+    },
+    "noName": "No name",
+    "total": "Found: {count}",
+    "pagination": {
+      "label": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {page} of {pages}"
+    },
+    "empty": {
+      "title": "No customers found",
+      "description": "Change the search or the filters."
+    },
+    "forbidden": {
+      "title": "No access",
+      "description": "The Customers section is for admins and order managers."
+    },
+    "detail": {
+      "back": "Back to customers",
+      "audited": "Opening this card was written to the audit log.",
+      "profile": "Profile",
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "birthDate": "Date of birth",
+      "locale": "Email language",
+      "password": "Password",
+      "passwordSet": "Set",
+      "passwordNone": "Google sign-in only",
+      "created": "Signed up",
+      "updated": "Updated",
+      "notSet": "Not specified",
+      "locales": {
+        "uk": "Українська",
+        "en": "English"
+      },
+      "google": "Google sign-in",
+      "googleLinked": "Linked {date}",
+      "googleNone": "Not linked",
+      "addresses": "Addresses",
+      "addressesEmpty": "No addresses.",
+      "default": "Default",
+      "favorites": "Favorites",
+      "favoritesEmpty": "No favorites.",
+      "favoritesHint": "SKUs; product names appear once the catalog moves to the database.",
+      "consents": "Consents",
+      "consentHistory": "Consent history",
+      "granted": "Granted",
+      "withdrawn": "Withdrawn",
+      "version": "Version",
+      "source": "Source",
+      "ip": "IP",
+      "date": "Date",
+      "consentTypes": {
+        "TERMS": "Terms of use",
+        "PRIVACY": "Privacy policy",
+        "MARKETING_EMAIL": "News by email",
+        "MARKETING_SMS": "News by SMS"
+      },
+      "consentSources": {
+        "SIGN_UP": "Sign-up",
+        "GOOGLE": "Google",
+        "ACCOUNT": "Account",
+        "CHECKOUT": "Checkout",
+        "UNSUBSCRIBE_LINK": "Unsubscribe link"
+      },
+      "methods": {
+        "nova_poshta_branch": "Nova Poshta, branch",
+        "nova_poshta_locker": "Nova Poshta, locker",
+        "nova_poshta_courier": "Nova Poshta, courier",
+        "scheduled_courier": "Courier at a set time",
+        "international": "Ukrposhta, abroad"
+      }
+    },
+    "top": {
+      "title": "Popular in favorites",
+      "description": "SKUs customers save most often (no personal data).",
+      "sku": "SKU",
+      "count": "Customers",
+      "empty": "Nobody has saved anything yet."
+    }
+  },
+  "categories": {
+    "description": "Site categories: image, uk/en names and descriptions, SEO and order. Categories come from the CRM; here they are completed for the site.",
+    "new": "New category",
+    "back": "Back to categories",
+    "newTitle": "New category",
+    "newDescription": "A site category. Link it to a CRM category so CRM products land here.",
+    "newFromDescription": "Site category for \"{name}\" from the CRM: the name is filled in, add the image and texts.",
+    "editTitle": "Category",
+    "editPageTitle": "Category \"{title}\"",
+    "editEyebrow": "Editing a category",
+    "editDescription": "Site address: /products?category={slug}",
+    "empty": {
+      "title": "No categories yet",
+      "description": "Create the first category or import the CRM categories."
+    },
+    "forbidden": {
+      "title": "No access",
+      "description": "Categories are edited by catalog managers and admins."
+    },
+    "form": {
+      "main": "Main",
+      "slugHint": "Latin letters, digits and hyphens.",
+      "external": "CRM category",
+      "externalHint": "Products of this CRM category will land here. One CRM category feeds one site category.",
+      "externalOff": "No CRM connected: the link appears once it is configured.",
+      "externalNone": "Not linked to the CRM",
+      "externalMissingShort": "gone from the CRM",
+      "externalMissing": "\"{name}\" is no longer in the CRM. The site category stays; pick another CRM category or unlink it.",
+      "isActive": "Show on the site",
+      "isActiveHint": "A hidden category is kept, but visitors do not see it.",
+      "texts": "Texts",
+      "language": "Language",
+      "locales": {
+        "uk": "Українська",
+        "en": "English"
+      },
+      "ukHint": "Ukrainian is required: the site shows it when a translation is missing.",
+      "enHint": "English is optional: fill in the name and description or leave the language empty.",
+      "title": "Name",
+      "description": "Description",
+      "descriptionHint": "Short, for the category card.",
+      "imageAlt": "Image description (alt)",
+      "imageAltHint": "What the image shows, in this language. Empty: the media library text (\"Alternative text\" on the right), else the name.",
+      "metaTitle": "SEO title",
+      "metaTitleHint": "Up to 120 characters. Empty: the name.",
+      "metaDescription": "SEO description",
+      "metaDescriptionHint": "Up to 320 characters. Empty: the description.",
+      "image": "Image",
+      "imageLabel": "Category card image",
+      "saved": "Saved.",
+      "saving": "Saving…",
+      "save": "Save",
+      "create": "Create category",
+      "slugAuto": "Made from the title (the English one if set, else the Ukrainian one). Nothing to type.",
+      "slugRedirect": "After saving, the old address \"{slug}\" will lead to the new one.",
+      "titleTaken": "This title is already used. Check that it is not a duplicate.",
+      "address": "Site address",
+      "addressEmpty": "made from the title",
+      "addressChange": "Change the address",
+      "addressConfirmTitle": "Change the site address?",
+      "addressConfirmDescription": "Change it only when you really must: links in Google, social media and newsletters point to the old one. After saving, the old address will lead to the new one, but it is better not to change addresses often.",
+      "addressConfirm": "Change",
+      "addressCancel": "Cancel",
+      "addressRevert": "Restore the saved one",
+      "slugFrom": {
+        "uk": "From the Ukrainian title",
+        "en": "From the English title"
+      }
+    },
+    "errors": {
+      "required": "Required",
+      "tooLong": "Too long",
+      "invalidSlug": "Only lowercase Latin letters, digits and hyphens",
+      "translationIncomplete": "Fill in both the name and the description, or leave the language empty",
+      "slugTaken": "This slug is taken",
+      "externalTaken": "This CRM category feeds another site category",
+      "externalNotFound": "CRM category not found. Reload the page.",
+      "mediaNotFound": "The image is not in the media library",
+      "forbidden": "No access",
+      "notFound": "Category not found",
+      "tooManyRequests": "Too many requests, try again in a minute",
+      "serverError": "Could not save. Please try again."
+    },
+    "delete": {
+      "button": "Delete",
+      "title": "Delete \"{title}\"?",
+      "description": "The category disappears from the site. The image stays in the media library, the CRM category in the CRM list.",
+      "cancel": "Cancel",
+      "deleting": "Deleting…",
+      "confirm": "Delete"
+    },
+    "list": {
+      "active": "on the site",
+      "hidden": "hidden",
+      "crmLinked": "CRM: {name}",
+      "crmMissing": "gone from the CRM: {name}",
+      "crmNone": "not linked to the CRM",
+      "edit": "Edit \"{title}\"",
+      "hint": "Drag a row by the handle to change the order on the site: it is saved at once.",
+      "dragHandle": "Move \"{title}\"",
+      "a11y": {
+        "instructions": "To pick up a category, press Space or Enter. Move it with the arrow keys, press Space or Enter again to drop it, or Escape to cancel.",
+        "picked": "Picked up \"{title}\".",
+        "over": "\"{title}\" moved to position {position}.",
+        "dropped": "\"{title}\" dropped at position {position}.",
+        "cancelled": "Moving \"{title}\" was cancelled."
+      }
+    },
+    "manageErrors": {
+      "forbidden": "No access",
+      "staleList": "The list changed. Reload the page.",
+      "crmOff": "No CRM connected.",
+      "crmFailed": "The CRM did not answer. Nothing changed, try again later.",
+      "tooManyRequests": "Too many requests, try again in a minute",
+      "serverError": "Failed. Please try again."
+    },
+    "crm": {
+      "title": "CRM categories",
+      "description": "The import updates only the CRM list; site categories do not change.",
+      "off": "No CRM connected (COMMERCE_PROVIDER on the backend). Categories can be created here without a link.",
+      "import": "Update from the CRM",
+      "importing": "Updating…",
+      "imported": "The CRM has {total} categories: {added} new, {missing} gone.",
+      "missingTitle": "Gone from the CRM",
+      "missingItem": "\"{name}\" → site category \"{category}\"",
+      "missingHint": "The site categories stay. Relink them to another CRM category in the editor.",
+      "unlinkedTitle": "Without a site category: {count}",
+      "unlinkedEmpty": "Every CRM category is linked.",
+      "createFrom": "Create a site category"
     }
   }
 }

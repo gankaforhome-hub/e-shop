@@ -32,7 +32,7 @@ import { EmptyState } from '@/shared/ui/empty-state';
 import { Segmented, segmentedItemVariants } from '@/shared/ui/segmented';
 import { Text } from '@/shared/ui/text';
 
-import { CollectionRow } from './collection-row';
+import { CollectionRow, WIDE_CELL } from './collection-row';
 import {
   type OrderErrorKey,
   saveCollectionOrderAction,
@@ -162,10 +162,11 @@ export function CollectionsBoard({
                 aria-pressed={view.sort === sort}
                 onClick={() => setFilter('sort', sort)}
                 className={cn(
-                  'whitespace-nowrap',
                   segmentedItemVariants({
                     active: view.sort === sort,
                   }),
+                  // After the variants, so it wins: each option is as wide as its text
+                  'flex-none whitespace-nowrap',
                 )}
               >
                 {t(`sort.${sort}`)}
@@ -185,10 +186,11 @@ export function CollectionsBoard({
                 aria-pressed={view.visibility === value}
                 onClick={() => setFilter('visibility', value)}
                 className={cn(
-                  'whitespace-nowrap',
                   segmentedItemVariants({
                     active: view.visibility === value,
                   }),
+                  // After the variants, so it wins: each option is as wide as its text
+                  'flex-none whitespace-nowrap',
                 )}
               >
                 {t(`visibility.${value}`)}
@@ -208,10 +210,11 @@ export function CollectionsBoard({
                 aria-pressed={view.banner === value}
                 onClick={() => setFilter('banner', value)}
                 className={cn(
-                  'whitespace-nowrap',
                   segmentedItemVariants({
                     active: view.banner === value,
                   }),
+                  // After the variants, so it wins: each option is as wide as its text
+                  'flex-none whitespace-nowrap',
                 )}
               >
                 {t(`banner.${value}`)}
@@ -245,7 +248,7 @@ export function CollectionsBoard({
           description={t('noMatches.description')}
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-card">
+        <div className="@container overflow-x-auto rounded-xl border border-border bg-card shadow-card">
           <DndContext
             id={dndId}
             sensors={sensors}
@@ -275,7 +278,7 @@ export function CollectionsBoard({
               },
             }}
           >
-            <table className="w-full min-w-3xl border-collapse text-sm">
+            <table className="w-full border-collapse text-sm">
               <thead className="border-b border-border">
                 <tr>
                   {draggable ? (
@@ -283,7 +286,13 @@ export function CollectionsBoard({
                       <span className="sr-only">{t('dragColumn')}</span>
                     </th>
                   ) : null}
-                  <th scope="col" className={cn(head, 'w-10 text-right')}>
+                  <th
+                    scope="col"
+                    className={cn(
+                      head,
+                      'hidden w-10 text-right @sm:table-cell',
+                    )}
+                  >
                     #
                   </th>
                   <th scope="col" className={cn(head, 'w-16')}>
@@ -292,16 +301,16 @@ export function CollectionsBoard({
                   <th scope="col" className={head}>
                     {tTable('title')}
                   </th>
-                  <th scope="col" className={head}>
+                  <th scope="col" className={cn(head, WIDE_CELL)}>
                     {tTable('sku')}
                   </th>
-                  <th scope="col" className={head}>
+                  <th scope="col" className={cn(head, WIDE_CELL)}>
                     {tTable('status')}
                   </th>
-                  <th scope="col" className={head}>
+                  <th scope="col" className={cn(head, WIDE_CELL)}>
                     {tTable('season')}
                   </th>
-                  <th scope="col" className={head}>
+                  <th scope="col" className={cn(head, WIDE_CELL)}>
                     {tTable('banner')}
                   </th>
                   <th scope="col" className={head}>

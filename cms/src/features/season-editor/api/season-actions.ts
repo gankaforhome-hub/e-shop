@@ -57,7 +57,7 @@ export async function createSeasonAction(
     : toFailure(result.status);
 }
 
-/** Labels and position only: the slug is the key collections refer to. */
+/** Labels only: the slug is the key collections refer to, the position is set by dragging. */
 export async function updateSeasonAction(
   slug: string,
   input: SeasonFormInput,
@@ -71,15 +71,35 @@ export async function updateSeasonAction(
     `/admin/seasons/${encodeURIComponent(slug)}`,
     {
       method: 'PATCH',
-      json: {
-        sortOrder: parsed.data.sortOrder,
-        translations: toTranslations(parsed.data),
-      },
+      json: { translations: toTranslations(parsed.data) },
     },
   );
 
   return result.ok
     ? { ok: true, season: result.data }
+    : toFailure(result.status);
+}
+
+/** Every season slug in the new order; a stale list (a season added or removed meanwhile) is 400. */
+export async function reorderSeasonsAction(
+  slugs: string[],
+): Promise<{ ok: true } | Failure> {
+  if (
+    slugs.length === 0 ||
+    slugs.length > 200 ||
+    slugs.some(slug => !seasonFormSchema.shape.slug.safeParse(slug).success)
+  ) {
+    return { ok: false, error: 'serverError' };
+  }
+  const result = await apiRequest<void>('/admin/seasons/order', {
+    method: 'PATCH',
+    json: { slugs },
+  });
+  if (result.ok) {
+    return { ok: true };
+  }
+  return result.status === 400
+    ? { ok: false, error: 'staleOrder' }
     : toFailure(result.status);
 }
 

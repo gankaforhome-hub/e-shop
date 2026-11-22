@@ -2,9 +2,10 @@ import { type Metadata } from 'next';
 
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { getSeasons } from '@/entities/collection/server';
+import { getAdminCollections, getSeasons } from '@/entities/collection/server';
 import { routes } from '@/shared/config';
 import { getPageTitle } from '@/shared/i18n/get-section-metadata';
+import { toSlugSiblings } from '@/shared/lib/slug';
 import { AppLink } from '@/shared/ui/app-link';
 import { Icon } from '@/shared/ui/icon';
 import { PageHeader } from '@/shared/ui/page-header';
@@ -21,7 +22,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function NewCollectionPage() {
   const [t, locale] = await Promise.all([getTranslations(), getLocale()]);
-  const seasons = await getSeasons(locale);
+  const [seasons, collections] = await Promise.all([
+    getSeasons(locale),
+    getAdminCollections(),
+  ]);
 
   return (
     <div className="flex animate-in flex-col gap-6 duration-(--dur-normal) ease-subtle fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none">
@@ -37,7 +41,11 @@ export default async function NewCollectionPage() {
         title={t('collections.newTitle')}
         description={t('collections.newDescription')}
       />
-      <CollectionEditor seasons={seasons} />
+      <CollectionEditor
+        seasons={seasons}
+        // Without the list (no access) the API still refuses a taken slug
+        siblings={collections.ok ? toSlugSiblings(collections.data) : []}
+      />
     </div>
   );
 }

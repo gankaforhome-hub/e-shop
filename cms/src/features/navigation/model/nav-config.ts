@@ -65,6 +65,11 @@ export const NAV_BLOCKS = [
         icon: 'orders',
       },
       {
+        section: 'marketing.customers',
+        href: routes.marketing.customers,
+        icon: 'customers',
+      },
+      {
         section: 'marketing.inventory',
         href: routes.marketing.inventory,
         icon: 'inventory',
