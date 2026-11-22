@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
   },
   logging: {
     browserToTerminal: true,
+    // Dev logs every Server Action call with its arguments, i.e. passwords in plain text, in
+    // the terminal and in .next/dev/logs: never
+    serverFunctions: false,
   },
   // Image uploads go through Server Actions: the default 1 MB would reject most photos
   // (the client compresses first, the API itself accepts up to 10 MB)
