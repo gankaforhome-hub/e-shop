@@ -247,14 +247,19 @@ export class AuthController {
       'Merges with the account of the same email (Google wins: an unverified account loses its password and sessions) and verifies the email. 404 while GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are not set.',
   })
   async signInWithGoogle(
-    @Body() { code, redirectUri }: GoogleSignInDto,
+    @Body() { code, redirectUri, locale }: GoogleSignInDto,
     @UserAgent() userAgent: string,
     @Res({ passthrough: true }) res: Response,
   ): Promise<SignInResponse> {
     const {
       accessToken,
       refreshToken: { token, expires },
-    } = await this.googleAuthService.signIn(code, redirectUri, userAgent);
+    } = await this.googleAuthService.signIn(
+      code,
+      redirectUri,
+      userAgent,
+      locale,
+    );
     await this.cookiesService.setToCookies(
       { name: REFRESH_TOKEN, value: token, expires },
       res,

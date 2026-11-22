@@ -1,8 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { E_Locale } from '@prisma/client';
 import { Transform } from 'class-transformer';
 import {
   Equals,
   IsBoolean,
+  IsEnum,
   IsByteLength,
   IsEmail,
   IsNotEmpty,
@@ -73,6 +75,12 @@ export class SignUpDto {
   @IsBoolean()
   @ApiPropertyOptional({ example: false })
   marketingConsent?: boolean;
+
+  //COMMENT the storefront page's language: the account's emails are sent in it
+  @IsOptional()
+  @IsEnum(E_Locale)
+  @ApiPropertyOptional({ enum: E_Locale, example: E_Locale.uk })
+  locale?: E_Locale;
 
   //COMMENT Cloudflare Turnstile token; checked only when TURNSTILE_SECRET_KEY is set
   @IsOptional()

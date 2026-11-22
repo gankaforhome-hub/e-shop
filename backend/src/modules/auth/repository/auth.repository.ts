@@ -19,6 +19,7 @@ import {
   E_ConsentType,
   E_CustomerTokenPurpose,
   E_IdentityProvider,
+  E_Locale,
   Prisma,
   StaffSession,
 } from '@prisma/client';
@@ -435,6 +436,8 @@ export class AuthRepository {
     googleSub: string,
     rawEmail: string,
     names: { firstName?: string; lastName?: string },
+    //COMMENT the language of the storefront page; only a new account takes it
+    locale?: E_Locale,
   ): Promise<Customer> {
     const email = normalizeEmail(rawEmail);
     const now = new Date();
@@ -483,6 +486,7 @@ export class AuthRepository {
             password: null,
             firstName: names.firstName,
             lastName: names.lastName,
+            ...(locale && { locale }),
             identities: { create: { ...identity, email, lastUsedAt: now } },
           },
         });
@@ -509,6 +513,13 @@ export class AuthRepository {
 
       await tx.customerSession.deleteMany({ where: { userId: existing.id } });
       await tx.customerToken.deleteMany({ where: { userId: existing.id } });
+      //COMMENT the possible squatter's addresses and favorites are theirs, not the owner's
+      await tx.customerAddress.deleteMany({
+        where: { customerId: existing.id },
+      });
+      await tx.customerFavorite.deleteMany({
+        where: { customerId: existing.id },
+      });
       await tx.customerIdentity.create({
         data: { ...identity, email, lastUsedAt: now, customerId: existing.id },
       });
@@ -536,6 +547,7 @@ export class AuthRepository {
           password: null,
           phone: null,
           phoneVerifiedAt: null,
+          birthDate: null,
           firstName: names.firstName ?? null,
           lastName: names.lastName ?? null,
           marketingEmail: false,

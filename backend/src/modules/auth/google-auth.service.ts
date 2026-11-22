@@ -12,6 +12,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { E_Locale } from '@prisma/client';
 import { AuthService } from './auth.service';
 import { ITokens } from './interfaces';
 import { AuthRepository } from './repository/auth.repository';
@@ -145,6 +146,7 @@ export class GoogleAuthService {
     code: string,
     redirectUri: string,
     userAgent?: string,
+    locale?: E_Locale,
   ): Promise<ITokens> {
     this.getCredentials();
     this.assertRedirectUri(redirectUri);
@@ -153,10 +155,12 @@ export class GoogleAuthService {
       code,
       redirectUri,
     );
-    const user = await this.authRepository.linkGoogleAccount(sub, email, {
-      firstName,
-      lastName,
-    });
+    const user = await this.authRepository.linkGoogleAccount(
+      sub,
+      email,
+      { firstName, lastName },
+      locale,
+    );
 
     return this.authService.signInVerifiedCustomer(user.id, userAgent);
   }

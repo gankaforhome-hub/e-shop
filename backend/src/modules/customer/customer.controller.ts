@@ -34,7 +34,7 @@ export class CustomerController {
   @ApiOperation({
     summary: 'update the own profile',
     description:
-      'Names, phone (null removes it) and the news-and-offers consent (journaled). Email, password and rights have their own flows.',
+      'Names, phone (null removes it), birth date (YYYY-MM-DD, null removes it), email language and the news-and-offers consent (journaled). Email, password and rights have their own flows.',
   })
   async updateMe(
     @CurrentUser() actor: IAuthUser,

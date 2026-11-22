@@ -5,6 +5,7 @@ import {
   Customer,
   E_ConsentSource,
   E_ConsentType,
+  E_Locale,
   Prisma,
 } from '@prisma/client';
 
@@ -14,6 +15,7 @@ export type NewCustomer = {
   firstName: string;
   lastName?: string;
   phone?: string;
+  locale?: E_Locale;
   marketingEmail: boolean;
 };
 
@@ -28,6 +30,8 @@ export type ProfileChange = {
   firstName?: string;
   lastName?: string;
   phone?: string | null;
+  birthDate?: Date | null;
+  locale?: E_Locale;
   marketingEmail?: boolean;
 };
 
@@ -100,7 +104,7 @@ export class CustomerRepository {
    */
   async updateProfile(
     current: Customer,
-    { marketingEmail, phone, ...names }: ProfileChange,
+    { marketingEmail, phone, ...fields }: ProfileChange,
     context: ConsentContext,
   ): Promise<Customer> {
     const isNewPhone = phone !== undefined && phone !== current.phone;
@@ -123,7 +127,7 @@ export class CustomerRepository {
       return tx.customer.update({
         where: { id: current.id },
         data: {
-          ...names,
+          ...fields,
           ...(isNewPhone && { phone, phoneVerifiedAt: null }),
           ...(isNewMarketing && { marketingEmail }),
         },

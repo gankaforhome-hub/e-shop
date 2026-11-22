@@ -1,7 +1,9 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { E_Locale } from '@prisma/client';
 import { Transform } from 'class-transformer';
 import {
   IsBoolean,
+  IsEnum,
   IsNotEmpty,
   IsOptional,
   IsPhoneNumber,
@@ -38,6 +40,18 @@ export class UpdateProfileDto {
   @IsPhoneNumber(undefined, { message: 'phone is not a valid number' })
   @ApiPropertyOptional({ example: '+380671234567', nullable: true })
   phone?: string | null;
+
+  //COMMENT YYYY-MM-DD, or null to remove it; 16–120 years (checked by the service)
+  @ValidateIf((_, value) => value !== undefined && value !== null)
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'birthDate must be YYYY-MM-DD' })
+  @ApiPropertyOptional({ example: '1990-05-15', nullable: true })
+  birthDate?: string | null;
+
+  //COMMENT language of the customer's emails
+  @IsOptional()
+  @IsEnum(E_Locale)
+  @ApiPropertyOptional({ enum: E_Locale })
+  locale?: E_Locale;
 
   //COMMENT news and offers: true gives the consent now, false withdraws it
   @IsOptional()

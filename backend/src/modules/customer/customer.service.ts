@@ -1,6 +1,7 @@
 import { normalizeEmail } from '@common/utils';
 import { IAuthUser } from '@modules/auth/interfaces';
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -11,6 +12,7 @@ import {
   CustomerRepository,
   type NewCustomer,
 } from './customer.repository';
+import { isAcceptedBirthDate } from './birth-date.util';
 import { UpdateProfileDto } from './dto';
 
 @Injectable()
@@ -36,12 +38,23 @@ export class CustomerService {
     return this.customerRepository.isPhoneTaken(phone);
   }
 
-  //COMMENT the signed-in customer's own profile (names, phone, news and offers)
+  //COMMENT the signed-in customer's own profile (names, phone, birth date, email language, news and offers)
   async updateProfile(
     actor: IAuthUser,
-    { firstName, lastName, phone, marketingConsent }: UpdateProfileDto,
+    {
+      firstName,
+      lastName,
+      phone,
+      birthDate,
+      locale,
+      marketingConsent,
+    }: UpdateProfileDto,
     { ip, userAgent }: Omit<ConsentContext, 'source'>,
   ): Promise<Customer> {
+    if (birthDate && !isAcceptedBirthDate(birthDate)) {
+      throw new BadRequestException('birthDate is out of the accepted range');
+    }
+
     const current = await this.customerRepository.findById(actor.id);
     if (!current) {
       throw new NotFoundException();
@@ -55,7 +68,19 @@ export class CustomerService {
 
     return this.customerRepository.updateProfile(
       current,
-      { firstName, lastName, phone, marketingEmail: marketingConsent },
+      {
+        firstName,
+        lastName,
+        phone,
+        birthDate:
+          birthDate === undefined
+            ? undefined
+            : birthDate
+              ? new Date(`${birthDate}T00:00:00Z`)
+              : null,
+        locale,
+        marketingEmail: marketingConsent,
+      },
       { source: E_ConsentSource.ACCOUNT, ip, userAgent },
     );
   }

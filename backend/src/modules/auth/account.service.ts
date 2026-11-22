@@ -46,13 +46,17 @@ export class AccountService {
     private readonly turnstile: TurnstileService,
   ) {}
 
-  private async sendEmailVerification({ id, email }: Customer): Promise<void> {
+  private async sendEmailVerification({
+    id,
+    email,
+    locale,
+  }: Customer): Promise<void> {
     const token = await this.authRepository.createOneTimeToken(
       id,
       E_CustomerTokenPurpose.EMAIL_VERIFICATION,
       EMAIL_VERIFICATION_LIFETIME_MS,
     );
-    this.mailService.sendEmailVerification(email, token);
+    this.mailService.sendEmailVerification(email, token, locale);
   }
 
   /**
@@ -70,6 +74,7 @@ export class AccountService {
       phone,
       marketingConsent,
       turnstileToken,
+      locale,
     }: SignUpDto,
     { ip, userAgent }: RequestContext,
   ): Promise<void> {
@@ -84,7 +89,7 @@ export class AccountService {
     const passwordHash = await this.passwordService.getHashPassword(password);
     //COMMENT the hash above is computed either way, so the timing does not reveal it
     if (existing) {
-      this.mailService.sendAccountExists(existing.email);
+      this.mailService.sendAccountExists(existing.email, existing.locale);
       return;
     }
 
@@ -95,6 +100,7 @@ export class AccountService {
         firstName,
         lastName,
         phone: isPhoneTaken ? undefined : phone,
+        locale,
         marketingEmail: marketingConsent === true,
       },
       { source: E_ConsentSource.SIGN_UP, ip, userAgent },
@@ -154,7 +160,12 @@ export class AccountService {
       E_CustomerTokenPurpose.PASSWORD_RESET,
       PASSWORD_RESET_LIFETIME_MS,
     );
-    this.mailService.sendPasswordReset(customer.email, token, 'storefront');
+    this.mailService.sendPasswordReset(
+      customer.email,
+      token,
+      'storefront',
+      customer.locale,
+    );
   }
 
   async resetPassword({ token, password }: ResetPasswordDto): Promise<void> {
@@ -178,21 +189,21 @@ export class AccountService {
       throw new BadRequestException(INVALID_TOKEN_MESSAGE);
     }
 
-    this.mailService.sendPasswordChanged(customer.email);
+    this.mailService.sendPasswordChanged(customer.email, customer.locale);
   }
 
   async changePassword(
     actor: IAuthUser,
     { currentPassword, newPassword }: ChangePasswordDto,
   ): Promise<void> {
-    await this.assertPassword(actor.id, currentPassword);
+    const customer = await this.assertPassword(actor.id, currentPassword);
 
     await this.authRepository.changePassword(
       actor.id,
       await this.passwordService.getHashPassword(newPassword),
       actor.sid,
     );
-    this.mailService.sendPasswordChanged(actor.email);
+    this.mailService.sendPasswordChanged(actor.email, customer.locale);
   }
 
   /**
@@ -203,7 +214,7 @@ export class AccountService {
     actor: IAuthUser,
     { newEmail, password }: ChangeEmailDto,
   ): Promise<void> {
-    await this.assertPassword(actor.id, password);
+    const customer = await this.assertPassword(actor.id, password);
 
     const email = normalizeEmail(newEmail);
     if (email === actor.email) {
@@ -218,10 +229,15 @@ export class AccountService {
       EMAIL_CHANGE_LIFETIME_MS,
       email,
     );
-    this.mailService.sendEmailChangeConfirmation(actor.email, oldAddressToken);
+    this.mailService.sendEmailChangeConfirmation(
+      actor.email,
+      oldAddressToken,
+      customer.locale,
+    );
 
-    if (await this.customerService.findByEmail(email)) {
-      this.mailService.sendEmailChangeRefused(email);
+    const owner = await this.customerService.findByEmail(email);
+    if (owner) {
+      this.mailService.sendEmailChangeRefused(email, owner.locale);
       return;
     }
 
@@ -231,7 +247,11 @@ export class AccountService {
       EMAIL_CHANGE_LIFETIME_MS,
       email,
     );
-    this.mailService.sendEmailChangeConfirmation(email, newAddressToken);
+    this.mailService.sendEmailChangeConfirmation(
+      email,
+      newAddressToken,
+      customer.locale,
+    );
   }
 
   //COMMENT true when the email was changed, false while the other address has not confirmed
@@ -262,6 +282,7 @@ export class AccountService {
         this.mailService.sendEmailChanged(
           customer.email,
           oneTimeToken.newEmail,
+          customer.locale,
         );
         return true;
       case 'conflict':
@@ -271,14 +292,19 @@ export class AccountService {
     }
   }
 
-  private async assertPassword(customerId: string, password: string) {
+  //COMMENT the customer, once the password matches
+  private async assertPassword(
+    customerId: string,
+    password: string,
+  ): Promise<Customer> {
     const customer = await this.customerService.findById(customerId);
     const isPasswordValid = await this.passwordService.isPasswordValid(
       password,
       customer?.password,
     );
-    if (!isPasswordValid) {
+    if (!customer || !isPasswordValid) {
       throw new UnauthorizedException('Password is invalid');
     }
+    return customer;
   }
 }
