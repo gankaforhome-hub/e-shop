@@ -24,6 +24,7 @@ export type CollectionErrorKey =
   | 'forbidden'
   | 'notFound'
   | 'usedInBanners'
+  | 'hasProducts'
   | 'tooManyRequests'
   | 'serverError';
 

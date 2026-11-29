@@ -390,7 +390,8 @@
       "tooManyRequests": "Too many requests. Wait a minute and try again.",
       "serverError": "Something went wrong. Try again later.",
       "skuPrefixExhausted": "All SKU prefixes from 001 to 999 are used. A new collection can’t get one.",
-      "usedInBanners": "Banners link to this collection. Change or delete them on the Banners page first."
+      "usedInBanners": "Banners link to this collection. Change or delete them on the Banners page first.",
+      "hasProducts": "The collection has products: move them to another collection"
     },
     "editEyebrow": "Editing a collection",
     "editPageTitle": "Editing: {title}",
@@ -820,9 +821,14 @@
       "main": "Main",
       "slugHint": "Latin letters, digits and hyphens.",
       "external": "CRM category",
-      "externalHint": "Products of this CRM category will land here. One CRM category feeds one site category.",
+      "externalHint": "The CMS is the source: once an active category is saved, it appears in the CRM by itself. Pick an existing CRM category only to link it instead of creating a new one.",
       "externalOff": "No CRM connected: the link appears once it is configured.",
-      "externalNone": "Not linked to the CRM",
+      "externalNone": "Automatic: find in the CRM by name or create",
+      "externalPending": "The category is not in the CRM yet: sending failed. Try again.",
+      "externalPendingInactive": "A hidden category goes to the CRM once it is switched on. You can send it now too.",
+      "externalPush": "Send to the CRM",
+      "externalPushing": "Sending…",
+      "externalRename": "In the CRM the category is called \"{name}\". KeyCRM can't rename it through the API: change the name by hand in KeyCRM if needed, the site is not affected.",
       "externalMissingShort": "gone from the CRM",
       "externalMissing": "\"{name}\" is no longer in the CRM. The site category stays; pick another CRM category or unlink it.",
       "isActive": "Show on the site",
@@ -864,7 +870,10 @@
       "slugFrom": {
         "uk": "From the Ukrainian title",
         "en": "From the English title"
-      }
+      },
+      "skuCode": "SKU code",
+      "skuCodeHint": "2–3 Latin letters, e.g. PL. Part of the product SKUs: 001-PL-007-01. Fixed once the category has products.",
+      "skuCodeFixed": "The category has {count, plural, one {# product} other {# products}}: the code is in their SKUs and can’t change."
     },
     "errors": {
       "required": "Required",
@@ -878,7 +887,13 @@
       "forbidden": "No access",
       "notFound": "Category not found",
       "tooManyRequests": "Too many requests, try again in a minute",
-      "serverError": "Could not save. Please try again."
+      "serverError": "Could not save. Please try again.",
+      "crmFailed": "The CRM did not answer. The category is saved; send it to the CRM later.",
+      "crmOff": "No CRM connected",
+      "invalidSkuCode": "2–3 Latin capitals",
+      "skuCodeTaken": "Another category has this code",
+      "skuCodeFixed": "The code can’t change: the category has products",
+      "hasProducts": "The category has products: move them to another category"
     },
     "delete": {
       "button": "Delete",
@@ -926,6 +941,427 @@
       "unlinkedTitle": "Without a site category: {count}",
       "unlinkedEmpty": "Every CRM category is linked.",
       "createFrom": "Create a site category"
+    }
+  },
+  "products": {
+    "description": "Site products: uk/en texts, images, attributes and variants with SKUs and prices. The CMS is the source: KeyCRM will get products from here.",
+    "new": "New product",
+    "back": "Back to products",
+    "newTitle": "New product",
+    "newDescription": "Fill in the basics, the texts and at least one variant. A new product stays a draft until you choose “Published”.",
+    "editTitle": "Product",
+    "editPageTitle": "Product “{title}”",
+    "editEyebrow": "Editing a product",
+    "editDescription": "Site address: /product/{slug} · product number {number}",
+    "total": "{count, plural, one {# product} other {# products}}",
+    "empty": {
+      "title": "No products found",
+      "description": "Change the search or filters, or create a new product."
+    },
+    "forbidden": {
+      "title": "No access",
+      "description": "Products are edited by catalog managers and admins."
+    },
+    "search": {
+      "label": "Search",
+      "placeholder": "Title, address or SKU",
+      "submit": "Search",
+      "reset": "Reset"
+    },
+    "filters": {
+      "category": "Category",
+      "collection": "Collection",
+      "status": "Status",
+      "any": "All"
+    },
+    "table": {
+      "product": "Product",
+      "sku": "SKU",
+      "price": "Price",
+      "status": "Status",
+      "category": "Category",
+      "priceFrom": "from {price}",
+      "moreSkus": "+{count}"
+    },
+    "pagination": {
+      "label": "Product pages",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {page} of {pages}"
+    },
+    "statuses": {
+      "DRAFT": "Draft",
+      "PUBLISHED": "Published",
+      "ARCHIVED": "Archived"
+    },
+    "badges": {
+      "BESTSELLER": "Bestseller",
+      "LIMITED": "Limited",
+      "MOST_POPULAR": "Most popular"
+    },
+    "form": {
+      "main": "Basics",
+      "category": "Category",
+      "categoryNoSkuCode": "The category has no SKU code: set it in the category editor or type the SKUs by hand.",
+      "collection": "Collection",
+      "collectionMoved": "After saving, the product gets a new number in this collection. Saved SKUs stay.",
+      "choose": "Choose…",
+      "hidden": "hidden",
+      "status": "Status",
+      "statusHint": "Visitors don’t see drafts and archived products. Publishing needs uk texts, an image and an active variant.",
+      "badges": "Badges",
+      "badgesHint": "“New”, “Sale” and “Pre-order” appear by themselves.",
+      "address": "Site address",
+      "addressEmpty": "comes from the title",
+      "addressChange": "Change the address",
+      "addressConfirmTitle": "Change the site address?",
+      "addressConfirmDescription": "Change it only when you really must: links in Google, social media and newsletters point at the old one. After saving, the old address leads to the new one.",
+      "addressConfirm": "Change",
+      "addressCancel": "Cancel",
+      "addressRevert": "Restore the saved one",
+      "slugHint": "Latin letters, digits and hyphens.",
+      "slugAuto": "Made from the title by itself (English if there is one, else Ukrainian). Nothing to type.",
+      "slugRedirect": "The old address “{slug}” will lead to the new one after saving.",
+      "slugFrom": {
+        "uk": "From the Ukrainian title",
+        "en": "From the English title"
+      },
+      "texts": "Texts",
+      "language": "Language",
+      "locales": {
+        "uk": "Українська",
+        "en": "English"
+      },
+      "ukHint": "Ukrainian is required: the site shows it when there is no translation.",
+      "enHint": "English is optional: fill in the title and description, or leave it empty.",
+      "title": "Title",
+      "description": "Description",
+      "metaTitle": "SEO title",
+      "metaTitleHint": "Up to 120 characters. Empty: the title.",
+      "metaDescription": "SEO description",
+      "metaDescriptionHint": "Up to 320 characters. Empty: the description.",
+      "attributes": "Product attributes",
+      "attributesChooseCategory": "Choose a category: the attributes depend on it.",
+      "attributesDropped": "The new category has no attributes {names}. Their values go when you save.",
+      "variants": "Variants",
+      "variantsHint": "Each variant is a SKU with its own price and stock (size, colour…). The first active one is the default.",
+      "gallery": "Images",
+      "galleryHint": "The first image is the lead one. Reorder with the arrows.",
+      "saved": "Saved.",
+      "saving": "Saving…",
+      "save": "Save",
+      "create": "Create product"
+    },
+    "characteristics": {
+      "label": "Details",
+      "hint": "Free “name — value” rows for the product page, e.g. “Material — High temperature clay”.",
+      "name": "Name",
+      "value": "Value",
+      "add": "Add a row",
+      "remove": "Remove the row"
+    },
+    "attributes": {
+      "notSet": "Not set",
+      "yes": "Yes",
+      "no": "No",
+      "none": "This category has no product attributes.",
+      "units": {
+        "cm": "cm",
+        "ml": "ml",
+        "h": "h",
+        "pcs": "pcs",
+        "persons": "people",
+        "mm": "mm",
+        "l": "l",
+        "g": "g",
+        "other": "units"
+      }
+    },
+    "gallery": {
+      "empty": "No images yet.",
+      "lead": "Lead",
+      "position": "Image {n}",
+      "fit": "How to fit",
+      "fits": {
+        "COVER": "Fill the card",
+        "CONTAIN": "Show it whole"
+      },
+      "up": "Up",
+      "down": "Down",
+      "remove": "Remove the image",
+      "add": "Add an image"
+    },
+    "variants": {
+      "empty": "No variants yet. A product without an active variant can’t be published.",
+      "title": "Variant {n}",
+      "default": "default",
+      "up": "Up",
+      "down": "Down",
+      "duplicate": "Duplicate the variant",
+      "remove": "Delete the variant",
+      "removeLocked": "The variant is in the CRM: it can only be switched off",
+      "sku": "SKU",
+      "skuAuto": "Empty: {preview} after saving.",
+      "skuNoCode": "Type the SKU: the category has no code for an automatic one.",
+      "skuLocked": "The SKU is in the CRM and can’t change.",
+      "price": "Price, ₴",
+      "compareAtPrice": "Old price, ₴",
+      "compareAtHint": "Struck-through price, above the current one.",
+      "stock": "Stock",
+      "stockHint": "Entered here until the stock comes from KeyCRM.",
+      "weight": "Weight, g",
+      "preorderUntil": "Expected by",
+      "isActive": "On sale",
+      "allowPreorder": "Pre-order when out of stock",
+      "attributesHint": "What sets this variant apart.",
+      "attributesLocked": "The variant is in the CRM: its attributes can’t change.",
+      "images": "Variant images",
+      "imagesHint": "Pick images of the product gallery. None picked: all are shown.",
+      "image": "Image {n}",
+      "add": "Add a variant",
+      "stockFromCrm": "Stock comes from KeyCRM (received there); read-only here."
+    },
+    "delete": {
+      "button": "Delete the product",
+      "title": "Delete “{title}”?",
+      "description": "Only a product that was never published can be deleted. Archive a published one (status “Archived”). Images stay in the media library.",
+      "cancel": "Cancel",
+      "confirm": "Delete",
+      "deleting": "Deleting…"
+    },
+    "errors": {
+      "required": "Required",
+      "tooLong": "Too long",
+      "invalidSlug": "Lowercase Latin letters, digits and hyphens only",
+      "invalidSku": "Latin letters, digits and single hyphens only",
+      "invalidPrice": "An amount in hryvnias, e.g. 1200 or 1200.50",
+      "invalidNumber": "A whole number",
+      "compareAtTooLow": "The old price must be above the current one",
+      "translationIncomplete": "Fill in both the title and the description, or leave the language empty",
+      "slugTaken": "This address is taken",
+      "skuTaken": "A SKU is taken by another product: {detail}",
+      "skuRepeated": "Another variant has the same SKU",
+      "variantDuplicate": "Variant {detail} has the same attributes as another",
+      "variantLocked": "A variant sent to the CRM can’t be deleted, nor its SKU and attributes changed",
+      "noSkuCode": "The category has no SKU code: type the SKUs or set the code",
+      "noProductNumber": "The collection has no product numbers left (999)",
+      "noVariantNumber": "The product has no variant numbers left (99)",
+      "notPublishable": "The product can’t be published yet:",
+      "cannotDelete": "The product was published or is in the CRM: archive it",
+      "mediaNotFound": "Image not found: reload the page",
+      "forbidden": "No access",
+      "notFound": "Product not found",
+      "tooManyRequests": "Too many requests, try again in a minute",
+      "serverError": "Could not save, try again",
+      "publish": {
+        "noUk": "no Ukrainian texts",
+        "noImage": "no image",
+        "noVariant": "no active variant",
+        "categoryHidden": "the category is hidden",
+        "collectionHidden": "the collection is hidden"
+      }
+    },
+    "crm": {
+      "title": "KeyCRM",
+      "states": {
+        "none": "Not sent yet. Saving the product or \"Send to the CRM\" queues it (an archived product or one without an active variant is not sent).",
+        "pending": "Waiting to be sent: the product will be in the CRM within a minute or two.",
+        "synced": "In the CRM. Last sent: {date}.",
+        "failed": "Could not be sent after several attempts."
+      },
+      "hint": "Every save sends the title, description, photos, new variants and prices. SKUs and properties of sent variants never change in the CRM.",
+      "retrying": "The CRM answered with an error, we will try again:",
+      "error": "CRM error:",
+      "externalId": "CRM product no. {id}",
+      "send": "Send to the CRM",
+      "sendAgain": "Send again",
+      "sending": "Queueing…",
+      "refresh": "Refresh status",
+      "errors": {
+        "nothingToSend": "Nothing to send: the product is archived or has no active variant.",
+        "crmOff": "No CRM is connected.",
+        "forbidden": "Not enough rights.",
+        "serverError": "That did not work. Try again."
+      },
+      "sync": {
+        "title": "Stock from KeyCRM",
+        "hint": "Stock follows a KeyCRM change within a minute (webhook). Every night at 03:00 the reconciliation checks every offer: missed stock changes and prices changed in KeyCRM (set back to the CMS price).",
+        "never": "No reconciliation yet.",
+        "last": "Last reconciliation: {date}. Checked {checked}, stock fixed in {changed}, prices set back {repriced}.",
+        "running": "Reconciliation running (started {date}).",
+        "issues": "{count, plural, one {# issue} other {# issues}}",
+        "issue": {
+          "unknown": "in KeyCRM, not in the CMS",
+          "archived": "archived in KeyCRM",
+          "missing": "gone from KeyCRM"
+        },
+        "reconcile": "Reconcile now",
+        "queued": "Reconciliation started. Refresh the page in a minute.",
+        "error": "Could not start the reconciliation.",
+        "pushAll": "Send the whole catalog",
+        "pushed": "{count, plural, =0 {Every product is in KeyCRM already.} one {# product queued: sent in batches, ≈ 8 s per new card.} other {# products queued: sent in batches, ≈ 8 s per new card.}}",
+        "pushError": "Could not queue the catalog."
+      }
+    }
+  },
+  "attributes": {
+    "new": "New attribute",
+    "newTitle": "New attribute",
+    "newDescription": "Key, type and level never change once created: products store values by them. List values are added in the editor.",
+    "editTitle": "Attribute",
+    "editPageTitle": "Attribute “{title}”",
+    "editEyebrow": "Editing an attribute",
+    "editDescription": "Key {key}: the filter parameter on the site (?{key}=).",
+    "back": "Back to attributes",
+    "total": "{count, plural, one {# attribute} other {# attributes}}",
+    "empty": {
+      "title": "No attributes yet",
+      "description": "Create the first one with the button above."
+    },
+    "forbidden": {
+      "title": "No access to attributes",
+      "description": "Catalog managers and admins edit attributes."
+    },
+    "table": {
+      "attribute": "Attribute",
+      "type": "Type",
+      "values": "Values",
+      "categories": "Categories",
+      "usage": "Uses",
+      "filter": "site filter",
+      "valueCount": "{count, plural, =0 {none} one {# value} other {# values}}"
+    },
+    "types": {
+      "ENUM": "One from a list",
+      "MULTI_ENUM": "Several from a list",
+      "NUMBER": "Number",
+      "BOOLEAN": "Yes / no"
+    },
+    "levels": {
+      "PRODUCT": "Product",
+      "VARIANT": "Variant"
+    },
+    "units": {
+      "cm": "cm",
+      "mm": "mm",
+      "ml": "ml",
+      "l": "l",
+      "g": "g",
+      "h": "h",
+      "pcs": "pcs",
+      "persons": "people"
+    },
+    "form": {
+      "settings": "Settings",
+      "nameUk": "Name (Ukrainian)",
+      "nameEn": "Name (English)",
+      "enHint": "Optional: without it the site shows the Ukrainian one.",
+      "key": "Key",
+      "keyHint": "Latin camelCase, e.g. glazeFinish. Never changes once created.",
+      "keyFixed": "Never changes: products store values by it.",
+      "type": "Type",
+      "typeHint": "A list for filters with options, a number for sizes, yes / no for “Features”.",
+      "typeFixed": "Never changes once created.",
+      "level": "Level",
+      "levelHint": "Product: shared by every variant (material). Variant: what tells the SKUs apart (diameter, colour).",
+      "unit": "Unit",
+      "noUnit": "No unit",
+      "isFilterable": "Catalog filter",
+      "isFilterableHint": "A filter group in the categories that have this attribute. Yes / no shows under “Features”.",
+      "save": "Save",
+      "create": "Create",
+      "saving": "Saving…",
+      "saved": "Saved."
+    },
+    "values": {
+      "title": "Values",
+      "new": "Add a value",
+      "empty": "No values yet: products can’t pick this attribute.",
+      "hint": "Drag a row by its handle to change the order in the product form: it is saved at once. The site filter sorts values alphabetically.",
+      "newTitle": "New value",
+      "editTitle": "Editing a value",
+      "description": "Labels show on the site; the key goes into filter links.",
+      "labelUk": "Label (Ukrainian)",
+      "labelEn": "Label (English)",
+      "key": "Value key",
+      "keyHint": "Lowercase Latin, words joined by _ or -, e.g. forest_red.",
+      "keyFixed": "Never changes: products store values by it.",
+      "swatch": "Colour",
+      "swatchHint": "For a colour or glaze: the dot on the product page. Other values need none.",
+      "pickColor": "Pick a colour",
+      "noSwatch": "No colour",
+      "dragHandle": "Move “{title}”",
+      "edit": "Edit “{title}”",
+      "delete": "Delete “{title}”",
+      "deleteTitle": "Delete the value “{title}”?",
+      "deleteDescription": "The value leaves the product form and the filters. This can’t be undone.",
+      "deleteConfirm": "Delete",
+      "inUseHint": "{count, plural, one {Used by # product or variant} other {Used by # products or variants}}: remove it there first.",
+      "usage": "{count, plural, =0 {unused} one {# use} other {# uses}}"
+    },
+    "categories": {
+      "title": "Categories",
+      "hint": "The attribute shows in a category’s product form and filters once it is added in the category editor.",
+      "none": "No category has this attribute yet."
+    },
+    "category": {
+      "title": "Category attributes",
+      "hint": "Fields of this category’s product form; the ones marked as filters are the catalog filter groups, in this order.",
+      "empty": "The category has no attributes yet.",
+      "filter": "filter",
+      "up": "Up: “{title}”",
+      "down": "Down: “{title}”",
+      "remove": "Remove “{title}”",
+      "addLabel": "Attribute to add",
+      "addPlaceholder": "Choose an attribute…",
+      "add": "Add",
+      "reset": "Discard changes",
+      "save": "Save attributes",
+      "saving": "Saving…",
+      "saved": "Saved."
+    },
+    "delete": {
+      "button": "Delete the attribute",
+      "title": "Delete the attribute “{title}”?",
+      "description": "The attribute, its values and its category links go. This can’t be undone.",
+      "confirm": "Delete",
+      "inUseHint": "{count, plural, one {# product or variant stores} other {# products or variants store}} its values: it can’t be deleted."
+    },
+    "dialog": {
+      "close": "Close",
+      "cancel": "Cancel",
+      "save": "Save",
+      "create": "Add",
+      "saving": "Saving…"
+    },
+    "a11y": {
+      "instructions": "To pick up a value, press Space or Enter. Move it with the arrow keys, press Space or Enter again to drop it, Escape to cancel.",
+      "picked": "Picked up “{title}”.",
+      "over": "“{title}” is over position {position}.",
+      "dropped": "“{title}” is now at position {position}.",
+      "cancelled": "Moving “{title}” cancelled."
+    },
+    "errors": {
+      "required": "Fill in the field.",
+      "tooLong": "Too long.",
+      "invalidKey": "Latin letters and digits in camelCase, starting with a lowercase letter.",
+      "invalidValueKey": "Lowercase Latin letters and digits, words joined by _ or -.",
+      "invalidSwatch": "A colour as #rrggbb.",
+      "keyTaken": "An attribute with this key exists.",
+      "valueKeyTaken": "A value with this key exists.",
+      "unitNotNumber": "Only a number has a unit.",
+      "variantType": "A variant attribute is “One from a list” or “Number”.",
+      "inUse": "Products use it: it can’t be deleted.",
+      "categoryInUse": "Products of this category store values of a removed attribute: remove them in the products first.",
+      "staleOrder": "The list changed in another tab: reload the page.",
+      "forbidden": "No access.",
+      "notFound": "Attribute not found: it may have been deleted.",
+      "tooManyRequests": "Too many requests. Try again in a minute.",
+      "serverError": "Could not save. Try again."
+    },
+    "order": {
+      "title": "Attribute order",
+      "hint": "Specifications on the product page and variant options follow this order. Drag a row by its handle: the order is saved at once. Filter order is set per category."
     }
   }
 }

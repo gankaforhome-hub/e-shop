@@ -30,6 +30,8 @@ export type AdminCollection = {
   coverImage: Media | null;
   /** Home hero banners that link here; the collection can be deleted only at 0 */
   bannerCount: number;
+  /** Products of the collection, any status; it can be deleted only at 0 */
+  productCount: number;
   /** uk first */
   translations: AdminCollectionTranslation[];
   createdAt: string;

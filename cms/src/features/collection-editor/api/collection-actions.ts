@@ -41,6 +41,9 @@ function toFailure(status: number, message = ''): Failure {
     if (message.startsWith('The collection is used by')) {
       return { ok: false, formError: 'usedInBanners' };
     }
+    if (message === 'The collection has products') {
+      return { ok: false, formError: 'hasProducts' };
+    }
     return { ok: false, fieldErrors: { slug: 'slugTaken' } };
   }
   if (status === 400) {

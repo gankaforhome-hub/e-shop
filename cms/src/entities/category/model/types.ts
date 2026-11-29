@@ -35,6 +35,10 @@ export type AdminCategory = {
   slug: string;
   sortOrder: number;
   isActive: boolean;
+  /** SKU segment of its products (2-3 Latin capitals); fixed once it has products */
+  skuCode: string | null;
+  /** Products in it, any status */
+  productCount: number;
   image: Media | null;
   external: CategoryExternalLink | null;
   /** uk first */

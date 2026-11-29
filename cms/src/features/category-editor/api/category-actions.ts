@@ -16,7 +16,7 @@ import {
 } from '../model/category.schema';
 
 /** Fields a server answer can point at; everything else is a form-level error. */
-export type CategoryErrorField = 'slug' | 'externalCategoryId';
+export type CategoryErrorField = 'slug' | 'externalCategoryId' | 'skuCode';
 
 export type CategoryActionResult =
   | { ok: true; category: AdminCategory }
@@ -35,6 +35,15 @@ type Failure = Extract<CategoryActionResult, { ok: false }>;
  */
 function toFailure(status: number, message = ''): Failure {
   if (status === 409) {
+    if (message === 'skuCode is already taken') {
+      return { ok: false, fieldErrors: { skuCode: 'skuCodeTaken' } };
+    }
+    if (message.startsWith('skuCode is fixed')) {
+      return { ok: false, fieldErrors: { skuCode: 'skuCodeFixed' } };
+    }
+    if (message === 'The category has products') {
+      return { ok: false, formError: 'hasProducts' };
+    }
     return message.startsWith('This CRM category')
       ? { ok: false, fieldErrors: { externalCategoryId: 'externalTaken' } }
       : { ok: false, fieldErrors: { slug: 'slugTaken' } };
@@ -63,12 +72,14 @@ function toFailure(status: number, message = ''): Failure {
 function toRequestBody({
   translations,
   externalCategoryId,
+  skuCode,
   ...core
 }: ReturnType<typeof categoryInputSchema.parse>) {
   const orNull = (value: string) => value || null;
   return {
     ...core,
     externalCategoryId: orNull(externalCategoryId),
+    skuCode: orNull(skuCode),
     translations: CATEGORY_LOCALES.filter(
       locale => locale === 'uk' || !isTranslationEmpty(translations[locale]),
     ).map(languageCode => {
@@ -126,6 +137,29 @@ export async function updateCategoryAction(
   return result.ok
     ? { ok: true, category: result.data }
     : toFailure(result.status, result.message);
+}
+
+/**
+ * Sends the category to the CRM: saving an active one does it by itself, this retries after a CRM
+ * failure or sends a hidden one. 502: the CRM failed; 503: no CRM configured.
+ */
+export async function pushCategoryToCrmAction(
+  id: string,
+): Promise<CategoryActionResult> {
+  const result = await apiRequest<AdminCategory>(
+    `/admin/categories/${encodeURIComponent(id)}/crm`,
+    { method: 'POST' },
+  );
+  if (result.ok) {
+    return { ok: true, category: result.data };
+  }
+  if (result.status === 502) {
+    return { ok: false, formError: 'crmFailed' };
+  }
+  if (result.status === 503) {
+    return { ok: false, formError: 'crmOff' };
+  }
+  return toFailure(result.status, result.message);
 }
 
 /** Deletes a category (its image stays in the library) and returns to the list. */

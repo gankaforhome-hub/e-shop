@@ -19,7 +19,7 @@ export type ApiRequestResult<T> = { ok: true; data: T } | ApiRequestFailure;
 
 type ApiRequestOptions = (
   | { method?: 'GET' | 'DELETE' }
-  | { method: 'POST' | 'PATCH'; json?: unknown; formData?: never }
+  | { method: 'POST' | 'PATCH' | 'PUT'; json?: unknown; formData?: never }
   | { method: 'POST'; formData: FormData; json?: never }
 ) & {
   /** Extra request headers, e.g. a fresh key signature */

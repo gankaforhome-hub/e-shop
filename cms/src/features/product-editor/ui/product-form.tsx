@@ -1,0 +1,578 @@
+'use client';
+
+import { type ComponentType, useState } from 'react';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+
+import { useLocale, useTranslations } from 'next-intl';
+
+import { getCategoryTitle, type AdminCategory } from '@/entities/category';
+import {
+  getCollectionTitle,
+  type AdminCollection,
+} from '@/entities/collection';
+import {
+  getProductTitle,
+  pickText,
+  PRODUCT_BADGES,
+  PRODUCT_STATUSES,
+  type AdminProduct,
+  type Attribute,
+  type ProductLocale,
+} from '@/entities/product';
+import { useRouter } from '@/shared/i18n/navigation';
+import { freeSlug, proposeSlug, toSlug } from '@/shared/lib/slug';
+import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/ui/button';
+import { Card } from '@/shared/ui/card';
+import { FormField } from '@/shared/ui/form-field';
+import { Heading } from '@/shared/ui/heading';
+import { Input } from '@/shared/ui/input';
+import { Segmented, segmentedItemVariants } from '@/shared/ui/segmented';
+import { Select } from '@/shared/ui/select';
+import { SlugField } from '@/shared/ui/slug-field';
+import { Text } from '@/shared/ui/text';
+import { Textarea } from '@/shared/ui/textarea';
+
+import { AttributeInputs } from './attribute-inputs';
+import { CharacteristicsField } from './characteristics-field';
+import { DeleteProductButton } from './delete-product-button';
+import { GalleryField, type ProductImageFieldProps } from './gallery-field';
+import { VariantsEditor } from './variants-editor';
+import {
+  createProductAction,
+  updateProductAction,
+  type ProductActionFailure,
+} from '../api/product-actions';
+import {
+  getCategoryAttributes,
+  PRODUCT_LOCALES,
+  productFormSchema,
+  toFormValues,
+  toProductRequest,
+  type ProductErrorKey,
+  type ProductFormInput,
+  type ProductFormValues,
+} from '../model/product.schema';
+
+export interface ProductFormProps {
+  /** Absent: a new product. */
+  product?: AdminProduct;
+  categories: AdminCategory[];
+  collections: AdminCollection[];
+  /** The attribute dictionary (`GET /admin/attributes`) */
+  attributes: Attribute[];
+  /** A CRM is connected: stock comes from it and is read-only here */
+  crmConnected: boolean;
+  ImageField: ComponentType<ProductImageFieldProps>;
+}
+
+type FormFailure = Omit<ProductActionFailure, 'ok' | 'fieldErrors'>;
+
+export function ProductForm({
+  product,
+  categories,
+  collections,
+  attributes,
+  crmConnected,
+  ImageField,
+}: ProductFormProps) {
+  const t = useTranslations('products');
+  const pageLocale = useLocale();
+  const router = useRouter();
+  const [locale, setLocale] = useState<ProductLocale>('uk');
+  const [failure, setFailure] = useState<FormFailure | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    setError,
+    setValue,
+    getValues,
+    formState: { errors, isSubmitting, isDirty, defaultValues },
+  } = useForm<ProductFormInput, unknown, ProductFormValues>({
+    resolver: zodResolver(productFormSchema),
+    defaultValues: toFormValues(product),
+    mode: 'onTouched',
+  });
+
+  const [slug, translations, categoryId, collectionId, media, ownValues] =
+    useWatch({
+      control,
+      name: [
+        'slug',
+        'translations',
+        'categoryId',
+        'collectionId',
+        'media',
+        'attributes',
+      ],
+    });
+
+  // A new product's slug follows its titles until it is typed by hand (no siblings: the API
+  // refuses a taken slug and the field shows it)
+  const [slugEdited, setSlugEdited] = useState(Boolean(product));
+  const savedSlug = defaultValues?.slug ?? '';
+  const syncSlug = () => {
+    if (!slugEdited) {
+      setValue(
+        'slug',
+        proposeSlug(
+          {
+            uk: getValues('translations.uk.title'),
+            en: getValues('translations.en.title'),
+          },
+          [],
+        ),
+        { shouldDirty: true },
+      );
+    }
+  };
+  const setSlug = (value: string) =>
+    setValue('slug', value, { shouldDirty: true, shouldValidate: true });
+  const slugChanged = Boolean(product && savedSlug && slug !== savedSlug);
+
+  const categoryAttributes = getCategoryAttributes(attributes, categoryId);
+  const productAttributes = categoryAttributes.filter(
+    a => a.level === 'PRODUCT',
+  );
+  const variantAttributes = categoryAttributes.filter(
+    a => a.level === 'VARIANT',
+  );
+  // Filled attributes the chosen category doesn't have: dropped on save
+  const ownKeys = new Set(categoryAttributes.map(a => a.key));
+  const droppedAttributes = attributes.filter(
+    a =>
+      !ownKeys.has(a.key) &&
+      [
+        ownValues?.[a.key],
+        ...(getValues('variants') ?? []).map(v => v.attributes?.[a.key]),
+      ].some(value =>
+        Array.isArray(value) ? value.length > 0 : Boolean(value),
+      ),
+  );
+
+  const category = categories.find(c => c.id === categoryId);
+  const collection = collections.find(c => c.id === collectionId);
+  // The start of a proposed SKU; the number of a product that moves to another collection is new
+  const skuPreview =
+    category?.skuCode && collection
+      ? [
+          collection.skuPrefix,
+          category.skuCode,
+          product && product.collection.id === collectionId
+            ? String(product.skuSequence).padStart(3, '0')
+            : '???',
+          '',
+        ].join('-')
+      : null;
+
+  const errorText = (message?: string) =>
+    message
+      ? t(`errors.${message as ProductErrorKey}`, { detail: '' })
+      : undefined;
+
+  const onSubmit = handleSubmit(
+    async values => {
+      setFailure(null);
+      setSaved(false);
+      const input = toProductRequest(values, attributes);
+      // A new product: on success the action opens its editor and does not return
+      const result = product
+        ? await updateProductAction(product.id, input)
+        : await createProductAction(input);
+
+      if (result.ok) {
+        reset(toFormValues(result.product));
+        setSaved(true);
+        router.refresh();
+        return;
+      }
+      if (result.fieldErrors?.slug) {
+        setError(
+          'slug',
+          { message: result.fieldErrors.slug },
+          { shouldFocus: true },
+        );
+      }
+      const { ok: _ok, fieldErrors: _fields, ...rest } = result;
+      setFailure(rest.formError ? rest : null);
+    },
+    // Hidden language fields can't take focus: show the language that has the error
+    invalid => {
+      const failed = PRODUCT_LOCALES.find(item => invalid.translations?.[item]);
+      if (failed) {
+        setLocale(failed);
+      }
+    },
+  );
+
+  const fieldId = (name: string) => `product-${name}`;
+
+  return (
+    <form
+      onSubmit={onSubmit}
+      noValidate
+      className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+    >
+      <div className="flex min-w-0 flex-col gap-6">
+        <Card>
+          <Heading headingLevel="h2" variant="card">
+            {t('form.main')}
+          </Heading>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              id={fieldId('category')}
+              label={t('form.category')}
+              hint={
+                category && !category.skuCode
+                  ? t('form.categoryNoSkuCode')
+                  : undefined
+              }
+              error={errorText(errors.categoryId?.message)}
+            >
+              <Select disabled={isSubmitting} {...register('categoryId')}>
+                <option value="">{t('form.choose')}</option>
+                {categories.map(item => (
+                  <option key={item.id} value={item.id}>
+                    {getCategoryTitle(item)}
+                    {item.isActive ? '' : ` — ${t('form.hidden')}`}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+            <FormField
+              id={fieldId('collection')}
+              label={t('form.collection')}
+              hint={
+                product && collectionId !== product.collection.id
+                  ? t('form.collectionMoved')
+                  : undefined
+              }
+              error={errorText(errors.collectionId?.message)}
+            >
+              <Select disabled={isSubmitting} {...register('collectionId')}>
+                <option value="">{t('form.choose')}</option>
+                {collections.map(item => (
+                  <option key={item.id} value={item.id}>
+                    {getCollectionTitle(item)} ({item.skuPrefix})
+                    {item.isActive ? '' : ` — ${t('form.hidden')}`}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+            <FormField
+              id={fieldId('status')}
+              label={t('form.status')}
+              hint={t('form.statusHint')}
+            >
+              <Select disabled={isSubmitting} {...register('status')}>
+                {PRODUCT_STATUSES.map(status => (
+                  <option key={status} value={status}>
+                    {t(`statuses.${status}`)}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+            <fieldset className="flex flex-col gap-1.5">
+              <legend className="text-sm font-medium text-foreground">
+                {t('form.badges')}
+              </legend>
+              <Controller
+                control={control}
+                name="badges"
+                render={({ field }) => (
+                  <div className="flex flex-col gap-2 pt-1.5">
+                    {PRODUCT_BADGES.map(badge => (
+                      <label
+                        key={badge}
+                        className="flex items-center gap-2 text-sm"
+                      >
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-primary"
+                          disabled={isSubmitting}
+                          checked={field.value.includes(badge)}
+                          onChange={event =>
+                            field.onChange(
+                              event.target.checked
+                                ? [...field.value, badge]
+                                : field.value.filter(item => item !== badge),
+                            )
+                          }
+                        />
+                        {t(`badges.${badge}`)}
+                      </label>
+                    ))}
+                    <Text size="xs" variant="muted">
+                      {t('form.badgesHint')}
+                    </Text>
+                  </div>
+                )}
+              />
+            </fieldset>
+            <div className="sm:col-span-2">
+              <SlugField
+                id={fieldId('slug')}
+                value={slug}
+                pathPrefix="/product/"
+                saved={Boolean(product)}
+                hint={
+                  slugChanged
+                    ? t('form.slugRedirect', { slug: savedSlug })
+                    : !product
+                      ? t(slugEdited ? 'form.slugHint' : 'form.slugAuto')
+                      : undefined
+                }
+                error={errorText(errors.slug?.message)}
+                input={register('slug', {
+                  // A cleared slug follows the titles again
+                  onChange: event => {
+                    if (!product) {
+                      setSlugEdited(event.target.value !== '');
+                    }
+                  },
+                })}
+                generators={PRODUCT_LOCALES.map(item => ({
+                  label: t(`form.slugFrom.${item}`),
+                  disabled: !translations[item].title.trim(),
+                  onClick: () => {
+                    setSlugEdited(true);
+                    setSlug(freeSlug(toSlug(translations[item].title), []));
+                  },
+                }))}
+                {...(slugChanged && { onRevert: () => setSlug(savedSlug) })}
+                texts={{
+                  label: t('form.address'),
+                  empty: t('form.addressEmpty'),
+                  change: t('form.addressChange'),
+                  confirmTitle: t('form.addressConfirmTitle'),
+                  confirmDescription: t('form.addressConfirmDescription'),
+                  confirm: t('form.addressConfirm'),
+                  cancel: t('form.addressCancel'),
+                  revert: t('form.addressRevert'),
+                }}
+              />
+            </div>
+          </div>
+        </Card>
+
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Heading headingLevel="h2" variant="card">
+              {t('form.texts')}
+            </Heading>
+            <Segmented aria-label={t('form.language')} className="w-40">
+              {PRODUCT_LOCALES.map(item => (
+                <button
+                  key={item}
+                  type="button"
+                  aria-pressed={locale === item}
+                  onClick={() => setLocale(item)}
+                  className={segmentedItemVariants({ active: locale === item })}
+                >
+                  {t(`form.locales.${item}`)}
+                  {errors.translations?.[item] ? (
+                    <span
+                      aria-hidden="true"
+                      className="size-1.5 rounded-full bg-destructive"
+                    />
+                  ) : null}
+                </button>
+              ))}
+            </Segmented>
+          </div>
+          <Text size="xs" variant="muted">
+            {t(locale === 'uk' ? 'form.ukHint' : 'form.enHint')}
+          </Text>
+          {PRODUCT_LOCALES.map(item => {
+            const fieldErrors = errors.translations?.[item];
+            const id = (name: string) => fieldId(`${item}-${name}`);
+            return (
+              <div
+                key={item}
+                hidden={locale !== item}
+                lang={item}
+                className="flex flex-col gap-4"
+              >
+                <FormField
+                  id={id('title')}
+                  label={t('form.title')}
+                  error={errorText(fieldErrors?.title?.message)}
+                >
+                  <Input
+                    maxLength={150}
+                    {...register(`translations.${item}.title`, {
+                      onChange: syncSlug,
+                    })}
+                  />
+                </FormField>
+                <FormField
+                  id={id('description')}
+                  label={t('form.description')}
+                  error={errorText(fieldErrors?.description?.message)}
+                >
+                  <Textarea
+                    rows={5}
+                    maxLength={5000}
+                    {...register(`translations.${item}.description`)}
+                  />
+                </FormField>
+                <CharacteristicsField
+                  locale={item}
+                  control={control}
+                  register={register}
+                  errors={fieldErrors}
+                  disabled={isSubmitting}
+                />
+                <FormField
+                  id={id('meta-title')}
+                  label={t('form.metaTitle')}
+                  hint={t('form.metaTitleHint')}
+                  error={errorText(fieldErrors?.metaTitle?.message)}
+                >
+                  <Input
+                    maxLength={120}
+                    {...register(`translations.${item}.metaTitle`)}
+                  />
+                </FormField>
+                <FormField
+                  id={id('meta-description')}
+                  label={t('form.metaDescription')}
+                  hint={t('form.metaDescriptionHint')}
+                  error={errorText(fieldErrors?.metaDescription?.message)}
+                >
+                  <Textarea
+                    rows={2}
+                    maxLength={320}
+                    {...register(`translations.${item}.metaDescription`)}
+                  />
+                </FormField>
+              </div>
+            );
+          })}
+        </Card>
+
+        <Card>
+          <Heading headingLevel="h2" variant="card">
+            {t('form.attributes')}
+          </Heading>
+          {categoryId ? (
+            <AttributeInputs
+              attributes={productAttributes}
+              path="attributes"
+              register={register}
+              control={control}
+              idPrefix={fieldId('attr')}
+              disabled={isSubmitting}
+            />
+          ) : (
+            <Text size="sm" variant="muted">
+              {t('form.attributesChooseCategory')}
+            </Text>
+          )}
+          {droppedAttributes.length > 0 ? (
+            <Text role="status" size="sm" variant="destructive">
+              {t('form.attributesDropped', {
+                names: droppedAttributes
+                  .map(a => pickText(a.names, pageLocale, a.key))
+                  .join(', '),
+              })}
+            </Text>
+          ) : null}
+        </Card>
+
+        <Card>
+          <Heading headingLevel="h2" variant="card">
+            {t('form.variants')}
+          </Heading>
+          <Text size="xs" variant="muted">
+            {t('form.variantsHint')}
+          </Text>
+          <VariantsEditor
+            control={control}
+            register={register}
+            getValues={getValues}
+            errors={errors.variants}
+            attributes={variantAttributes}
+            gallery={media}
+            skuPreview={skuPreview}
+            stockFromCrm={crmConnected}
+            disabled={isSubmitting}
+          />
+        </Card>
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-6">
+        <Card>
+          <Heading headingLevel="h2" variant="card">
+            {t('form.gallery')}
+          </Heading>
+          <Text size="xs" variant="muted">
+            {t('form.galleryHint')}
+          </Text>
+          <Controller
+            control={control}
+            name="media"
+            render={({ field }) => (
+              <GalleryField
+                value={field.value}
+                onChange={field.onChange}
+                ImageField={ImageField}
+                disabled={isSubmitting}
+              />
+            )}
+          />
+        </Card>
+      </div>
+
+      <div
+        className={cn(
+          'flex flex-wrap items-center gap-3 border-t border-border pt-6 xl:col-span-2',
+          product ? 'justify-between' : 'justify-end',
+        )}
+      >
+        {product ? (
+          <DeleteProductButton
+            id={product.id}
+            title={getProductTitle(product)}
+          />
+        ) : null}
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {failure?.formError ? (
+            <div role="alert" className="flex flex-col items-end gap-1">
+              <Text size="sm" variant="destructive">
+                {t(`errors.${failure.formError}`, {
+                  detail: failure.detail ?? '',
+                })}
+              </Text>
+              {failure.issues?.length ? (
+                <ul className="list-disc pl-5 text-sm text-destructive">
+                  {failure.issues.map(issue => (
+                    <li key={issue}>{t(`errors.publish.${issue}`)}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+          {saved && !isDirty ? (
+            <Text role="status" size="sm" variant="muted">
+              {t('form.saved')}
+            </Text>
+          ) : null}
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting
+              ? t('form.saving')
+              : product
+                ? t('form.save')
+                : t('form.create')}
+          </Button>
+        </div>
+      </div>
+    </form>
+  );
+}

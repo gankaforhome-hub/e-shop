@@ -7,7 +7,7 @@ import { getApiUrl, getCmsOrigin } from '@/shared/config/env';
 export const NETWORK_ERROR_STATUS = 503;
 
 export type FetchApiInit = {
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   headers?: Record<string, string>;
   body?: BodyInit;
 };

@@ -1,6 +1,6 @@
 'use client';
 
-import { type ComponentType, useState } from 'react';
+import { type ComponentType, useState, useTransition } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -14,6 +14,7 @@ import {
   type ExternalCategory,
 } from '@/entities/category';
 import { type Media } from '@/entities/media';
+import { useRouter } from '@/shared/i18n/navigation';
 import {
   freeSlug,
   hasSameTitle,
@@ -36,6 +37,7 @@ import { Textarea } from '@/shared/ui/textarea';
 import { DeleteCategoryButton } from './delete-category-button';
 import {
   createCategoryAction,
+  pushCategoryToCrmAction,
   updateCategoryAction,
   type CategoryErrorField,
 } from '../api/category-actions';
@@ -73,6 +75,7 @@ export interface CategoryFormProps {
 const SERVER_FIELDS: readonly CategoryErrorField[] = [
   'slug',
   'externalCategoryId',
+  'skuCode',
 ];
 
 export function CategoryForm({
@@ -86,6 +89,8 @@ export function CategoryForm({
   const [locale, setLocale] = useState<CategoryLocale>('uk');
   const [formError, setFormError] = useState<CategoryErrorKey | null>(null);
   const [saved, setSaved] = useState(false);
+  const [pushing, startPush] = useTransition();
+  const router = useRouter();
   // A new category (also one made from a CRM category) starts with a proposed slug
   const initialValues = () => {
     const values = toFormValues(category, fromExternal);
@@ -178,6 +183,8 @@ export function CategoryForm({
       if (result.ok) {
         reset(toFormValues(result.category));
         setSaved(true);
+        // Saving may have linked it to the CRM: reload the CRM list and the link
+        router.refresh();
         return;
       }
       SERVER_FIELDS.forEach(field => {
@@ -200,6 +207,34 @@ export function CategoryForm({
   );
 
   const fieldId = (name: string) => `category-${name}`;
+
+  // CRM state of the saved category (the CMS is the source, the CRM follows)
+  const savedUkTitle = category ? getCategoryTitle(category) : '';
+  const crmPending = Boolean(
+    category && externalCategories !== null && !category.external,
+  );
+  const crmRenamed =
+    category?.external &&
+    !category.external.missingAt &&
+    category.external.name !== savedUkTitle
+      ? category.external.name
+      : null;
+  const pushToCrm = () => {
+    if (!category) {
+      return;
+    }
+    setFormError(null);
+    setSaved(false);
+    startPush(async () => {
+      const result = await pushCategoryToCrmAction(category.id);
+      if (result.ok) {
+        reset(toFormValues(result.category));
+        router.refresh();
+        return;
+      }
+      setFormError(result.formError ?? 'serverError');
+    });
+  };
 
   return (
     <form
@@ -287,9 +322,52 @@ export function CategoryForm({
               </Select>
             </FormField>
           </div>
+          <FormField
+            id={fieldId('sku-code')}
+            label={t('form.skuCode')}
+            hint={
+              category && category.productCount > 0
+                ? t('form.skuCodeFixed', { count: category.productCount })
+                : t('form.skuCodeHint')
+            }
+            error={errorText(errors.skuCode?.message)}
+          >
+            <Input
+              maxLength={3}
+              autoCapitalize="characters"
+              className="w-24 font-mono uppercase"
+              readOnly={Boolean(category && category.productCount > 0)}
+              {...register('skuCode')}
+            />
+          </FormField>
           {selectedExternal?.missingAt ? (
             <Text role="status" size="sm" variant="destructive">
               {t('form.externalMissing', { name: selectedExternal.name })}
+            </Text>
+          ) : null}
+          {crmPending && category ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <Text role="status" size="sm" variant="muted">
+                {t(
+                  category.isActive
+                    ? 'form.externalPending'
+                    : 'form.externalPendingInactive',
+                )}
+              </Text>
+              <Button
+                type="button"
+                variant="link"
+                size="inline"
+                disabled={pushing || isSubmitting || isDirty}
+                onClick={pushToCrm}
+              >
+                {pushing ? t('form.externalPushing') : t('form.externalPush')}
+              </Button>
+            </div>
+          ) : null}
+          {crmRenamed ? (
+            <Text size="sm" variant="muted">
+              {t('form.externalRename', { name: crmRenamed })}
             </Text>
           ) : null}
           <label className="flex items-start gap-3">

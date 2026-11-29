@@ -10,6 +10,8 @@ import {
   getAdminCategory,
   getExternalCategories,
 } from '@/entities/category/server';
+import { getAttributes } from '@/entities/product/server';
+import { CategoryAttributesEditor } from '@/features/attribute-editor';
 import { routes } from '@/shared/config';
 import { getPageTitle } from '@/shared/i18n/get-section-metadata';
 import { toSlugSiblings } from '@/shared/lib/slug';
@@ -47,10 +49,11 @@ export default async function EditCategoryPage({
   params,
 }: EditCategoryPageProps) {
   const { id } = await params;
-  const [result, external, categories, t] = await Promise.all([
+  const [result, external, categories, attributes, t] = await Promise.all([
     getAdminCategory(id),
     getExternalCategories(),
     getAdminCategories(),
+    getAttributes(),
     getTranslations(),
   ]);
 
@@ -108,6 +111,13 @@ export default async function EditCategoryPage({
           external.ok && external.data.provider ? external.data.items : null
         }
       />
+      {/* Fields of the category's product form and its catalog filter groups */}
+      {attributes.ok ? (
+        <CategoryAttributesEditor
+          categoryId={result.data.id}
+          attributes={attributes.data}
+        />
+      ) : null}
     </div>
   );
 }

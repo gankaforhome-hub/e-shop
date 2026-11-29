@@ -23,7 +23,13 @@ export type CategoryErrorKey =
   | 'forbidden'
   | 'notFound'
   | 'tooManyRequests'
-  | 'serverError';
+  | 'serverError'
+  | 'crmFailed'
+  | 'crmOff'
+  | 'invalidSkuCode'
+  | 'skuCodeTaken'
+  | 'skuCodeFixed'
+  | 'hasProducts';
 
 export const CATEGORY_LOCALES = [
   'uk',
@@ -31,6 +37,7 @@ export const CATEGORY_LOCALES = [
 ] as const satisfies readonly CategoryLocale[];
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const SKU_CODE_PATTERN = /^[A-Z]{2,3}$/;
 /** A language is either left empty or has both of these. */
 const REQUIRED_TEXTS = ['title', 'description'] as const;
 
@@ -55,6 +62,15 @@ const coreShape = {
     .max(100, 'tooLong')
     .regex(SLUG_PATTERN, 'invalidSlug'),
   isActive: z.boolean(),
+  /** `''` = no code yet (product SKUs are then typed by hand) */
+  skuCode: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .refine(
+      value => value === '' || SKU_CODE_PATTERN.test(value),
+      'invalidSkuCode',
+    ),
   /** `''` = not linked to a CRM category */
   externalCategoryId: z.string(),
   translations: z.object({ uk: translationSchema, en: translationSchema }),
@@ -144,6 +160,7 @@ export function toFormValues(
     // A new one gets its proposal in the form (it knows the taken slugs)
     slug: category?.slug ?? '',
     isActive: category?.isActive ?? false,
+    skuCode: category?.skuCode ?? '',
     externalCategoryId: category?.external?.id ?? fromExternal?.id ?? '',
     image: category?.image ?? null,
     translations: { uk: translationOf('uk'), en: translationOf('en') },

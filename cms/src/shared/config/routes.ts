@@ -40,7 +40,14 @@ export const routes = {
       `/catalog/categories/new?external=${encodeURIComponent(externalId)}` as const,
     category: (id: string) => `/catalog/categories/${id}` as const,
     products: '/catalog/products',
+    /** The list with its search, filters and page (`URLSearchParams` string, no "?"). */
+    productsQuery: (query: string) => `/catalog/products?${query}` as const,
+    newProduct: '/catalog/products/new',
+    product: (id: string) => `/catalog/products/${id}` as const,
     attributes: '/catalog/attributes',
+    newAttribute: '/catalog/attributes/new',
+    attribute: (key: string) =>
+      `/catalog/attributes/${encodeURIComponent(key)}` as const,
   },
   content: {
     banners: '/content/banners',
