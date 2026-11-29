@@ -5,4 +5,7 @@ export const storefrontTags = {
   seasons: 'seasons',
   banners: 'banners',
   categories: 'categories',
+  products: 'products',
+  product: (slug: string) => `product-${slug}`,
+  attributes: 'attributes',
 } as const;

@@ -5,6 +5,7 @@ import {
   type ICommerceProvider,
 } from '@modules/commerce/commerce-provider.interface';
 import { MediaService } from '@modules/media/media.service';
+import { E_Locale } from '@prisma/client';
 import { storefrontTags } from '@modules/revalidation/revalidation.constants';
 import { RevalidationService } from '@modules/revalidation/revalidation.service';
 import {
@@ -13,6 +14,7 @@ import {
   ConflictException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -47,6 +49,11 @@ const NOT_NULLABLE = [
 ] as const satisfies (keyof CategoryCoreDto)[];
 
 // A translation replaces the row as a whole, so omitted optional fields are cleared
+// Names compared the way people read them: case and repeated spaces ignored
+const sameName = (a: string, b: string) =>
+  a.trim().replace(/\s+/g, ' ').toLowerCase() ===
+  b.trim().replace(/\s+/g, ' ').toLowerCase();
+
 const toTranslationData = (
   t: CategoryTranslationDto,
 ): CategoryTranslationData => ({
@@ -58,6 +65,8 @@ const toTranslationData = (
 
 @Injectable()
 export class AdminCategoryService {
+  private readonly logger = new Logger(AdminCategoryService.name);
+
   constructor(
     private readonly repository: CategoryRepository,
     private readonly mediaService: MediaService,
@@ -82,6 +91,9 @@ export class AdminCategoryService {
   ): Promise<AdminCategoryResponse> {
     await this.assertReferences(core);
     await this.assertUniqueSlug(core.slug);
+    if (core.skuCode) {
+      await this.assertUniqueSkuCode(core.skuCode);
+    }
 
     const id = await this.repository
       .create(core, translations.map(toTranslationData), {
@@ -92,6 +104,7 @@ export class AdminCategoryService {
       })
       .catch(error => this.rethrow(error));
     this.notifyStorefront();
+    await this.autoPushToCrm(id, { actorId, ip });
     return this.findOne(id);
   }
 
@@ -100,7 +113,7 @@ export class AdminCategoryService {
     { translations, ...core }: UpdateCategoryDto,
     { actorId, ip }: ICategoryActor,
   ): Promise<AdminCategoryResponse> {
-    await this.getOrThrow(id);
+    const current = await this.getOrThrow(id);
     for (const key of NOT_NULLABLE) {
       if (core[key] === null) {
         throw new BadRequestException(`${key} can not be null`);
@@ -109,6 +122,17 @@ export class AdminCategoryService {
     await this.assertReferences(core, id);
     if (core.slug) {
       await this.assertUniqueSlug(core.slug, id);
+    }
+    if (core.skuCode !== undefined && core.skuCode !== current.skuCode) {
+      // Printed labels and the CRM already carry the old code
+      if (current._count.products > 0) {
+        throw new ConflictException(
+          'skuCode is fixed once the category has products',
+        );
+      }
+      if (core.skuCode) {
+        await this.assertUniqueSkuCode(core.skuCode, id);
+      }
     }
 
     await this.repository
@@ -130,6 +154,36 @@ export class AdminCategoryService {
       )
       .catch(error => this.rethrow(error));
     this.notifyStorefront();
+    await this.autoPushToCrm(id, { actorId, ip });
+    return this.findOne(id);
+  }
+
+  /**
+   * Puts the category into the CRM (the CMS is the source, the CRM follows). An already linked
+   * category is left as it is. Otherwise a free CRM category with the same uk title is linked (no
+   * duplicate, like products matched by SKU), else a new one is created. Without a provider: 503;
+   * a CRM failure: 502 and nothing is changed.
+   */
+  async pushToCrm(
+    id: string,
+    actor: ICategoryActor,
+  ): Promise<AdminCategoryResponse> {
+    if (!this.commerce) {
+      throw new ServiceUnavailableException(
+        'No commerce provider is configured',
+      );
+    }
+    const category = await this.getOrThrow(id);
+    if (!category.externalCategory) {
+      await this.linkInCrm(category, this.commerce, actor).catch(
+        (error: unknown) => {
+          if (error instanceof CommerceProviderError) {
+            throw new BadGatewayException(error.message);
+          }
+          throw error;
+        },
+      );
+    }
     return this.findOne(id);
   }
 
@@ -158,7 +212,10 @@ export class AdminCategoryService {
 
   //COMMENT translations go by cascade; the image stays in the media library, the CRM row in the mirror
   async remove(id: string, { actorId, ip }: ICategoryActor): Promise<void> {
-    const { slug } = await this.getOrThrow(id);
+    const { slug, _count } = await this.getOrThrow(id);
+    if (_count.products > 0) {
+      throw new ConflictException('The category has products');
+    }
     await this.repository
       .delete(id, {
         actorId,
@@ -227,6 +284,64 @@ export class AdminCategoryService {
     return { provider: this.commerce.name, ...summary };
   }
 
+  //COMMENT after a save: active categories without a link go to the CRM; a failure doesn't undo
+  //COMMENT the save, the editor then offers "Send to the CRM" (pushToCrm)
+  private async autoPushToCrm(id: string, actor: ICategoryActor) {
+    if (!this.commerce) return;
+    const category = await this.getOrThrow(id);
+    if (!category.isActive || category.externalCategory) return;
+    await this.linkInCrm(category, this.commerce, actor).catch(
+      (error: unknown) => {
+        this.logger.warn(
+          `Category ${category.slug} not sent to the CRM: ${String(error)}`,
+        );
+      },
+    );
+  }
+
+  /**
+   * The product push (commerce-integration.md §8): an active category without a link goes to the
+   * CRM first, so the card gets its category. No actor (the CRM queue); throws on a CRM failure.
+   */
+  async ensureCrmLink(id: string): Promise<void> {
+    if (!this.commerce) return;
+    const category = await this.getOrThrow(id);
+    if (!category.isActive || category.externalCategory) return;
+    await this.linkInCrm(category, this.commerce, {});
+  }
+
+  private async linkInCrm(
+    category: AdminCategory,
+    commerce: ICommerceProvider,
+    { actorId, ip }: Partial<ICategoryActor>,
+  ) {
+    const title = category.translations.find(
+      t => t.languageCode === E_Locale.uk,
+    )?.title;
+    if (!title) {
+      throw new BadRequestException('The category has no Ukrainian title');
+    }
+    // The whole CRM list, so a category made by hand in the CRM is found, not duplicated
+    const crmCategories = await commerce.listCategories();
+    const linked = await this.repository.findLinkedExternalIds(
+      commerce.name,
+      crmCategories.map(c => c.externalId),
+    );
+    const existing = crmCategories.find(
+      c => !linked.has(c.externalId) && sameName(c.name, title),
+    );
+    const external = existing ?? (await commerce.createCategory(title));
+    await this.repository
+      .linkExternal(category.id, commerce.name, external, {
+        actorId,
+        ip,
+        action: existing ? 'category.crm_link' : 'category.crm_create',
+        targetId: category.id,
+        meta: { provider: commerce.name, externalId: external.externalId },
+      })
+      .catch(error => this.rethrow(error));
+  }
+
   // Changes the storefront category list (the storefront reads it in the next step)
   private notifyStorefront() {
     this.revalidation.notify([storefrontTags.categories]);
@@ -261,6 +376,12 @@ export class AdminCategoryService {
     }
   }
 
+  private async assertUniqueSkuCode(skuCode: string, exceptId?: string) {
+    if (await this.repository.skuCodeTaken(skuCode, exceptId)) {
+      throw new ConflictException('skuCode is already taken');
+    }
+  }
+
   private async assertUniqueSlug(slug: string, exceptId?: string) {
     if (await this.repository.slugTaken(slug, exceptId)) {
       throw new ConflictException('slug is already taken');
@@ -270,7 +391,9 @@ export class AdminCategoryService {
   //COMMENT the same checks lost a race with another request
   private rethrow(error: unknown): never {
     if (isPrismaError(error, 'P2002')) {
-      throw new ConflictException('slug or CRM category is already taken');
+      throw new ConflictException(
+        'slug, SKU code or CRM category is already taken',
+      );
     }
     if (isPrismaError(error, 'P2003')) {
       throw new BadRequestException(
@@ -290,6 +413,8 @@ export class AdminCategoryService {
       slug: category.slug,
       sortOrder: category.sortOrder,
       isActive: category.isActive,
+      skuCode: category.skuCode,
+      productCount: category._count.products,
       image: category.image && this.mediaService.toResponse(category.image),
       external: external && {
         id: external.id,

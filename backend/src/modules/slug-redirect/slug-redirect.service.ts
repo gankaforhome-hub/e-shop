@@ -1,6 +1,6 @@
 import { PrismaService } from '@database/prisma/prisma.service';
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { E_Locale } from '@prisma/client';
+import { E_Locale, E_ProductStatus } from '@prisma/client';
 import { SlugRedirectResponse } from './slug-redirect.dto';
 import { type SlugEntityType } from './slug-redirect.writes';
 
@@ -23,14 +23,31 @@ export class SlugRedirectService {
     if (!redirect) {
       throw new NotFoundException('No redirect for this slug');
     }
-    const where = { id: redirect.entityId, isActive: true };
-    const target =
-      entityType === 'collection'
-        ? await this.db.collection.findFirst({ where, select: { slug: true } })
-        : await this.db.category.findFirst({ where, select: { slug: true } });
+    const target = await this.findVisible(entityType, redirect.entityId);
     if (!target) {
       throw new NotFoundException('No redirect for this slug');
     }
     return { slug: target.slug };
+  }
+
+  private findVisible(entityType: SlugEntityType, id: string) {
+    const select = { slug: true };
+    switch (entityType) {
+      case 'collection':
+        return this.db.collection.findFirst({
+          where: { id, isActive: true },
+          select,
+        });
+      case 'category':
+        return this.db.category.findFirst({
+          where: { id, isActive: true },
+          select,
+        });
+      case 'product':
+        return this.db.product.findFirst({
+          where: { id, status: E_ProductStatus.PUBLISHED },
+          select,
+        });
+    }
   }
 }

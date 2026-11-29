@@ -2,6 +2,7 @@ import {
   COMMERCE_PROVIDER,
   KEYCRM_API_KEY,
   KEYCRM_API_URL,
+  KEYCRM_COLLECTION_FIELD,
 } from '@common/constants';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -25,6 +26,7 @@ const KEYCRM_DEFAULT_URL = 'https://openapi.keycrm.app/v1';
             return new KeyCrmProvider(
               config.getOrThrow<string>(KEYCRM_API_KEY),
               config.get<string>(KEYCRM_API_URL) || KEYCRM_DEFAULT_URL,
+              config.get<string>(KEYCRM_COLLECTION_FIELD) || undefined,
             );
           default:
             return null;

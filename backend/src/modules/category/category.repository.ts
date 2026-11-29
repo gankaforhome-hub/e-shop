@@ -14,6 +14,7 @@ const ADMIN_INCLUDE = {
   translations: { orderBy: { languageCode: 'asc' } },
   image: true,
   externalCategory: true,
+  _count: { select: { products: true } },
 } satisfies Prisma.CategoryInclude;
 
 export type AdminCategory = Prisma.CategoryGetPayload<{
@@ -100,6 +101,13 @@ export class CategoryRepository {
     });
   }
 
+  async skuCodeTaken(skuCode: string, exceptId?: string): Promise<boolean> {
+    const count = await this.db.category.count({
+      where: { skuCode, ...(exceptId && { id: { not: exceptId } }) },
+    });
+    return count > 0;
+  }
+
   async slugTaken(slug: string, exceptId?: string): Promise<boolean> {
     const count = await this.db.category.count({
       where: { slug, ...(exceptId && { id: { not: exceptId } }) },
@@ -183,6 +191,48 @@ export class CategoryRepository {
     await this.db.$transaction(async tx => {
       await tx.category.delete({ where: { id } });
       await dropRedirects(tx, 'category', id);
+      await tx.auditLog.create({ data: audit });
+    });
+  }
+
+  //COMMENT the mirror rows of these CRM ids that already feed a site category
+  async findLinkedExternalIds(
+    provider: string,
+    externalIds: string[],
+  ): Promise<Set<string>> {
+    const rows = await this.db.externalCategory.findMany({
+      where: {
+        provider,
+        externalId: { in: externalIds },
+        category: { isNot: null },
+      },
+      select: { externalId: true },
+    });
+    return new Set(rows.map(row => row.externalId));
+  }
+
+  /**
+   * Stores a CRM category in the mirror and links the site category to it, in one transaction.
+   * The unique link (1:1) refuses a CRM category that feeds another site category (P2002).
+   */
+  async linkExternal(
+    categoryId: string,
+    provider: string,
+    { externalId, name }: IExternalCategory,
+    audit: IAuditEntry,
+  ): Promise<void> {
+    const now = new Date();
+    await this.db.$transaction(async tx => {
+      const { id } = await tx.externalCategory.upsert({
+        where: { provider_externalId: { provider, externalId } },
+        create: { provider, externalId, name, lastSeenAt: now },
+        update: { name, lastSeenAt: now, missingAt: null },
+        select: { id: true },
+      });
+      await tx.category.update({
+        where: { id: categoryId },
+        data: { externalCategoryId: id },
+      });
       await tx.auditLog.create({ data: audit });
     });
   }

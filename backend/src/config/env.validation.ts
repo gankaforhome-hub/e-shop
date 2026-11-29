@@ -99,9 +99,21 @@ class EnvironmentVariables {
   @IsNotEmpty()
   KEYCRM_API_KEY?: string;
 
-  @IsOptional()
+  //COMMENT empty or unset: the default https://openapi.keycrm.app/v1 (commerce.module.ts)
+  @ValidateIf((env: EnvironmentVariables) => !!env.KEYCRM_API_URL)
   @IsUrl({ require_tld: false })
   KEYCRM_API_URL?: string;
+
+  //COMMENT the path secret of the stock webhook (/api/commerce/webhooks/keycrm/<secret>); unset: the webhook is off
+  @ValidateIf((env: EnvironmentVariables) => !!env.KEYCRM_WEBHOOK_SECRET)
+  @IsString()
+  @MinLength(32)
+  KEYCRM_WEBHOOK_SECRET?: string;
+
+  //COMMENT uuid of the KeyCRM product custom field that gets the collection title (e.g. CT_1001); unset: not sent
+  @IsOptional()
+  @IsString()
+  KEYCRM_COLLECTION_FIELD?: string;
 
   //COMMENT mail provider; empty or unset means console output (refused in production)
   @IsOptional()

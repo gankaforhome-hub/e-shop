@@ -7,6 +7,7 @@ import {
   E_ConsentSource,
   E_ConsentType,
   E_Locale,
+  E_ProductStatus,
   PrismaClient,
 } from '@prisma/client';
 import { hash } from 'bcrypt';
@@ -14,14 +15,20 @@ import { TERMS_VERSION } from '../src/common/constants/terms.constants';
 import { mediaKey } from '../src/modules/media/lib/media.util';
 import { processImage } from '../src/modules/media/lib/process-image';
 import { createSupabaseMediaStorage } from '../src/modules/media/storage/supabase-media.storage';
+import {
+  SEED_ATTRIBUTES,
+  SEED_CATEGORY_ATTRIBUTES,
+  SEED_CATEGORY_SKU_CODES,
+} from './seed-data/attributes';
 import { SEED_BANNERS } from './seed-data/banners';
 import { SEED_CATEGORIES } from './seed-data/categories';
 import { SEED_COLLECTIONS, SEED_SEASONS } from './seed-data/collections';
+import { SEED_PRODUCTS, type SeedAttributeValues } from './seed-data/products';
 import { SEED_USERS } from './seed-data/users';
 
 /**
  * Development data: seasons, collections with their covers, home hero banners, site categories with
- * their images and test accounts.
+ * their images, the attribute dictionary, products with their variants and test accounts.
  * Idempotent: rows are matched by slug / checksum / email, nothing missing from
  * seed-data is deleted. Seasons and collections are reset to the seed values;
  * media keeps its alt and focal point, existing accounts are left as they are.
@@ -54,6 +61,7 @@ async function seedMedia() {
       ...SEED_COLLECTIONS.map(c => c.coverImage),
       ...SEED_BANNERS.map(b => b.image),
       ...SEED_CATEGORIES.map(c => c.image),
+      ...SEED_PRODUCTS.flatMap(p => p.media.map(m => m.file)),
     ]),
   ];
   const mediaIdByFile = new Map<string, string>();
@@ -161,6 +169,215 @@ async function seedCategories(mediaIdByFile: Map<string, string>) {
   }
 }
 
+// Matched by key; the seed values win, values and category links added in the CMS stay
+async function seedAttributes() {
+  for (const [index, attribute] of SEED_ATTRIBUTES.entries()) {
+    const { key, names, values = [], ...fields } = attribute;
+    const data = { ...fields, unit: fields.unit ?? null, sortOrder: index + 1 };
+    await prisma.attribute.upsert({
+      where: { key },
+      create: { key, ...data },
+      update: data,
+    });
+    for (const languageCode of LOCALES) {
+      const name = names[languageCode];
+      await prisma.attributeTranslation.upsert({
+        where: {
+          attributeKey_languageCode: { attributeKey: key, languageCode },
+        },
+        create: { attributeKey: key, languageCode, name },
+        update: { name },
+      });
+    }
+    for (const [order, value] of values.entries()) {
+      const valueData = { swatch: value.swatch ?? null, sortOrder: order + 1 };
+      const { id: valueId } = await prisma.attributeValue.upsert({
+        where: {
+          attributeKey_valueKey: { attributeKey: key, valueKey: value.key },
+        },
+        create: { attributeKey: key, valueKey: value.key, ...valueData },
+        update: valueData,
+      });
+      for (const languageCode of LOCALES) {
+        const label = value.labels[languageCode];
+        await prisma.attributeValueTranslation.upsert({
+          where: { valueId_languageCode: { valueId, languageCode } },
+          create: { valueId, languageCode, label },
+          update: { label },
+        });
+      }
+    }
+  }
+
+  for (const [slug, keys] of Object.entries(SEED_CATEGORY_ATTRIBUTES)) {
+    const category = await prisma.category.findUnique({
+      where: { slug },
+      select: { id: true, skuCode: true },
+    });
+    if (!category) throw new Error(`Seed category ${slug} missing`);
+    // A code chosen in the CMS stays
+    if (!category.skuCode) {
+      await prisma.category.update({
+        where: { id: category.id },
+        data: { skuCode: SEED_CATEGORY_SKU_CODES[slug] },
+      });
+    }
+    for (const [order, attributeKey] of keys.entries()) {
+      await prisma.categoryAttribute.upsert({
+        where: {
+          categoryId_attributeKey: { categoryId: category.id, attributeKey },
+        },
+        create: { categoryId: category.id, attributeKey, sortOrder: order + 1 },
+        update: { sortOrder: order + 1 },
+      });
+    }
+  }
+}
+
+// Seed attribute values to rows; an unknown value fails the seed
+async function toAttributeRows(values: SeedAttributeValues) {
+  const rows: {
+    attributeKey: string;
+    valueId?: string;
+    numberValue?: number;
+    boolValue?: boolean;
+  }[] = [];
+  for (const [attributeKey, raw] of Object.entries(values)) {
+    if (typeof raw === 'number') {
+      rows.push({ attributeKey, numberValue: raw });
+    } else if (typeof raw === 'boolean') {
+      rows.push({ attributeKey, boolValue: raw });
+    } else {
+      for (const valueKey of Array.isArray(raw) ? raw : [raw]) {
+        const { id } = await prisma.attributeValue.findUniqueOrThrow({
+          where: { attributeKey_valueKey: { attributeKey, valueKey } },
+          select: { id: true },
+        });
+        rows.push({ attributeKey, valueId: id });
+      }
+    }
+  }
+  return rows;
+}
+
+// Matched by slug, variants by SKU; the seed values win. A new product takes the next number of its
+// collection; variants missing from the seed stay
+async function seedProducts(mediaIdByFile: Map<string, string>) {
+  const mediaId = (file: string) => {
+    const id = mediaIdByFile.get(file);
+    if (!id) throw new Error(`Seed image ${file} missing`);
+    return id;
+  };
+
+  for (const product of SEED_PRODUCTS) {
+    const [category, collection] = await Promise.all([
+      prisma.category.findUniqueOrThrow({
+        where: { slug: product.categorySlug },
+        select: { id: true },
+      }),
+      prisma.collection.findUniqueOrThrow({
+        where: { slug: product.collectionSlug },
+        select: { id: true },
+      }),
+    ]);
+    const data = {
+      status: E_ProductStatus.PUBLISHED,
+      categoryId: category.id,
+      badges: product.badges,
+      publishedAt: new Date(product.publishedAt),
+    };
+    const nextNumber = async () =>
+      (
+        await prisma.collection.update({
+          where: { id: collection.id },
+          data: { productSkuCounter: { increment: 1 } },
+          select: { productSkuCounter: true },
+        })
+      ).productSkuCounter;
+
+    const existing = await prisma.product.findUnique({
+      where: { slug: product.slug },
+      select: { id: true, collectionId: true },
+    });
+    const { id: productId } = existing
+      ? await prisma.product.update({
+          where: { id: existing.id },
+          data: {
+            ...data,
+            ...(existing.collectionId !== collection.id && {
+              collectionId: collection.id,
+              skuSequence: await nextNumber(),
+            }),
+          },
+        })
+      : await prisma.product.create({
+          data: {
+            ...data,
+            slug: product.slug,
+            collectionId: collection.id,
+            skuSequence: await nextNumber(),
+          },
+        });
+
+    for (const languageCode of LOCALES) {
+      const texts = product.translations[languageCode];
+      await prisma.productTranslation.upsert({
+        where: { productId_languageCode: { productId, languageCode } },
+        create: { productId, languageCode, ...texts },
+        update: texts,
+      });
+    }
+
+    await prisma.productMedia.deleteMany({ where: { productId } });
+    await prisma.productMedia.createMany({
+      data: product.media.map((m, index) => ({
+        productId,
+        mediaId: mediaId(m.file),
+        objectFit: m.objectFit,
+        sortOrder: index,
+      })),
+    });
+
+    await prisma.productAttributeValue.deleteMany({ where: { productId } });
+    await prisma.productAttributeValue.createMany({
+      data: (await toAttributeRows(product.attributes)).map(row => ({
+        productId,
+        ...row,
+      })),
+    });
+
+    for (const [index, variant] of product.variants.entries()) {
+      const { sku, attributes, mediaFiles, ...fields } = variant;
+      const variantData = {
+        ...fields,
+        productId,
+        sortOrder: index,
+        isActive: true,
+      };
+      const { id: variantId } = await prisma.productVariant.upsert({
+        where: { sku },
+        create: { sku, ...variantData },
+        update: variantData,
+      });
+      await prisma.variantAttributeValue.deleteMany({ where: { variantId } });
+      await prisma.variantAttributeValue.createMany({
+        data: (await toAttributeRows(attributes)).map(row => ({
+          variantId,
+          ...row,
+        })),
+      });
+      await prisma.variantMedia.deleteMany({ where: { variantId } });
+      await prisma.variantMedia.createMany({
+        data: mediaFiles.map((file, order) => ({
+          variantId,
+          mediaId: mediaId(file),
+          sortOrder: order,
+        })),
+      });
+    }
+  }
+}
+
 // A banner is matched by its collection and image (it has no slug); the seed values win
 async function seedBanners(mediaIdByFile: Map<string, string>) {
   for (const [index, banner] of SEED_BANNERS.entries()) {
@@ -263,17 +480,31 @@ async function main() {
   await seedCollections(mediaIdByFile);
   await seedBanners(mediaIdByFile);
   await seedCategories(mediaIdByFile);
+  await seedAttributes();
+  await seedProducts(mediaIdByFile);
   const users = await seedUsers();
 
-  const [seasons, collections, translations, banners, categories, media] =
-    await Promise.all([
-      prisma.season.count(),
-      prisma.collection.count(),
-      prisma.collectionTranslation.count(),
-      prisma.banner.count(),
-      prisma.category.count(),
-      prisma.media.count(),
-    ]);
+  const [
+    seasons,
+    collections,
+    translations,
+    banners,
+    categories,
+    attributes,
+    products,
+    variants,
+    media,
+  ] = await Promise.all([
+    prisma.season.count(),
+    prisma.collection.count(),
+    prisma.collectionTranslation.count(),
+    prisma.banner.count(),
+    prisma.category.count(),
+    prisma.attribute.count(),
+    prisma.product.count(),
+    prisma.productVariant.count(),
+    prisma.media.count(),
+  ]);
   console.log(`
 Seed finished.
   Seasons                  ${seasons}
@@ -281,6 +512,9 @@ Seed finished.
   Collection translations  ${translations}
   Banners                  ${banners}
   Categories               ${categories}
+  Attributes               ${attributes}
+  Products                 ${products}
+  Variants                 ${variants}
   Media                    ${media}
   Files uploaded           ${uploadedFiles}
   Dev accounts             ${users}

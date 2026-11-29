@@ -30,6 +30,14 @@ export class AdminCategoryResponse {
   @ApiProperty() slug: string;
   @ApiProperty() sortOrder: number;
   @ApiProperty() isActive: boolean;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'SKU segment of its products',
+  })
+  skuCode: string | null;
+  @ApiProperty({ description: 'Products in this category (any status)' })
+  productCount: number;
   @ApiProperty({ type: MediaResponse, nullable: true })
   image: MediaResponse | null;
   @ApiProperty({ type: CategoryExternalLinkResponse, nullable: true })

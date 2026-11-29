@@ -149,6 +149,25 @@ export class AdminCategoryController {
     return this.service.update(id, dto, { actorId, ip });
   }
 
+  @Post(':id/crm')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Send the category to the CRM',
+    description:
+      'Saving an active category does it automatically; this retries after a CRM failure or sends an inactive one. A linked category is returned unchanged; otherwise a free CRM category with the same uk title is linked, else one is created.',
+  })
+  @ApiOkResponse({ type: AdminCategoryResponse })
+  @ApiNotFoundResponse({ description: 'Unknown category' })
+  @ApiServiceUnavailableResponse({ description: 'No CRM is configured' })
+  @ApiBadGatewayResponse({ description: 'The CRM failed; nothing was changed' })
+  pushToCrm(
+    @UUIDParam('id') id: string,
+    @CurrentUser('id') actorId: string,
+    @Ip() ip: string,
+  ): Promise<AdminCategoryResponse> {
+    return this.service.pushToCrm(id, { actorId, ip });
+  }
+
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({

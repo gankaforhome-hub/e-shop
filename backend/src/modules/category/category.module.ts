@@ -21,5 +21,7 @@ import { CategoryService } from './category.service';
   ],
   controllers: [CategoryController, AdminCategoryController],
   providers: [CategoryRepository, CategoryService, AdminCategoryService],
+  // The product CRM push links a product's category first
+  exports: [AdminCategoryService],
 })
 export class CategoryModule {}

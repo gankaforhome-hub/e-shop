@@ -143,6 +143,9 @@ export class AdminCollectionService {
         `The collection is used by ${_count.banners} banner(s)`,
       );
     }
+    if (_count.products > 0) {
+      throw new ConflictException('The collection has products');
+    }
     await this.repository
       .delete(id, {
         actorId,
@@ -229,6 +232,7 @@ export class AdminCollectionService {
         collection.coverImage &&
         this.mediaService.toResponse(collection.coverImage),
       bannerCount: collection._count.banners,
+      productCount: collection._count.products,
       translations: collection.translations.map(t => ({
         languageCode: t.languageCode,
         title: t.title,

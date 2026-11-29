@@ -12,7 +12,7 @@ const ADMIN_INCLUDE = {
   // Enum order: uk first
   translations: { orderBy: { languageCode: 'asc' } },
   coverImage: true,
-  _count: { select: { banners: true } },
+  _count: { select: { banners: true, products: true } },
 } satisfies Prisma.CollectionInclude;
 
 export type AdminCollection = Prisma.CollectionGetPayload<{

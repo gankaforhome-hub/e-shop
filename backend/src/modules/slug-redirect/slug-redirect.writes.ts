@@ -1,6 +1,6 @@
 import { E_Locale, Prisma } from '@prisma/client';
 
-export const SLUG_ENTITY_TYPES = ['collection', 'category'] as const;
+export const SLUG_ENTITY_TYPES = ['collection', 'category', 'product'] as const;
 export type SlugEntityType = (typeof SLUG_ENTITY_TYPES)[number];
 
 const LOCALES = Object.values(E_Locale);

@@ -380,24 +380,28 @@ model SeasonTranslation {
 
 // Kebab-case slug CHECK lives in the migration. New rows stay hidden until isActive is set
 model Collection {
-  id           String                  @id @default(uuid())
-  slug         String                  @unique @db.VarChar(100)
-  sortOrder    Int                     @default(0) @map("sort_order")
-  isActive     Boolean                 @default(false) @map("is_active")
+  id                String                  @id @default(uuid())
+  slug              String                  @unique @db.VarChar(100)
+  sortOrder         Int                     @default(0) @map("sort_order")
+  isActive          Boolean                 @default(false) @map("is_active")
   // Three digits in creation order (001, 002, …) from a sequence that never reuses a number.
   // CHECK (three digits) and the sequence live in the migrations
-  skuPrefix    String                  @unique @default(dbgenerated("lpad((nextval('collection_sku_prefix_seq'::regclass))::text, 3, '0'::text)")) @map("sku_prefix") @db.VarChar(3)
-  seasonSlug   String?                 @map("season_slug") @db.VarChar(50)
+  skuPrefix         String                  @unique @default(dbgenerated("lpad((nextval('collection_sku_prefix_seq'::regclass))::text, 3, '0'::text)")) @map("sku_prefix") @db.VarChar(3)
+  seasonSlug        String?                 @map("season_slug") @db.VarChar(50)
+  // Last product number handed out in this collection (SKU segment); never goes back, so a
+  // deleted product's number is not reused. CHECK (<= 999) in the migration
+  productSkuCounter Int                     @default(0) @map("product_sku_counter")
   // Media in use can't be deleted (Restrict), the API answers 409
   // Card image, close to square
-  coverImageId String?                 @map("cover_image_id")
-  createdAt    DateTime                @default(now()) @map("created_at") @db.Timestamptz()
-  updatedAt    DateTime                @updatedAt @map("updated_at") @db.Timestamptz()
-  season       Season?                 @relation(fields: [seasonSlug], references: [slug], onDelete: SetNull, onUpdate: Cascade)
-  coverImage   Media?                  @relation("CollectionCover", fields: [coverImageId], references: [id], onDelete: Restrict)
-  translations CollectionTranslation[]
+  coverImageId      String?                 @map("cover_image_id")
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt         DateTime                @updatedAt @map("updated_at") @db.Timestamptz()
+  season            Season?                 @relation(fields: [seasonSlug], references: [slug], onDelete: SetNull, onUpdate: Cascade)
+  coverImage        Media?                  @relation("CollectionCover", fields: [coverImageId], references: [id], onDelete: Restrict)
+  translations      CollectionTranslation[]
   // Home hero slides that link here; a linked collection can't be deleted (Restrict)
-  banners      Banner[]
+  banners           Banner[]
+  products          Product[]
 
   @@index([isActive, sortOrder])
   @@map("collections")
@@ -448,11 +452,15 @@ model Category {
   // Card image; media in use can't be deleted (Restrict)
   imageId            String?               @map("image_id")
   externalCategoryId String?               @unique @map("external_category_id")
+  // SKU segment (2-3 Latin capitals, CHECK in the migration); fixed once the category has products
+  skuCode            String?               @unique @map("sku_code") @db.VarChar(3)
   createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt          DateTime              @updatedAt @map("updated_at") @db.Timestamptz()
   image              Media?                @relation("CategoryImage", fields: [imageId], references: [id], onDelete: Restrict)
   externalCategory   ExternalCategory?     @relation(fields: [externalCategoryId], references: [id], onDelete: SetNull)
   translations       CategoryTranslation[]
+  attributes         CategoryAttribute[]
+  products           Product[]
 
   @@index([isActive, sortOrder])
   @@map("categories")
@@ -471,6 +479,338 @@ model CategoryTranslation {
 
   @@id([categoryId, languageCode])
   @@map("category_translations")
+}
+
+// ─── Products (products-design.md) ──────────────────────────────────────────
+
+// How an attribute is entered and filtered
+enum E_AttributeType {
+  // One value from the attribute's list (material, colour)
+  ENUM
+  // Several values from the list (set contents)
+  MULTI_ENUM
+  // A number in the attribute's unit (diameter, volume)
+  NUMBER
+  // Yes / no (dishwasher safe)
+  BOOLEAN
+
+  @@map("attribute_type")
+}
+
+// Shared by every variant, or what tells variants apart (size, colour, glaze)
+enum E_AttributeLevel {
+  PRODUCT
+  VARIANT
+
+  @@map("attribute_level")
+}
+
+enum E_IntegrationJobStatus {
+  PENDING
+  RUNNING
+  DONE
+  // Gave up after the retries; "Send again" in the CMS re-arms it
+  FAILED
+
+  @@map("integration_job_status")
+}
+
+enum E_ProductStatus {
+  // Not on the storefront; new products start here
+  DRAFT
+  PUBLISHED
+  // Taken off the storefront for good; kept because orders and favorites point at its SKUs
+  ARCHIVED
+
+  @@map("product_status")
+}
+
+// Badges set by hand; "new", "sale" and "pre-order" are computed (products-design.md §3)
+enum E_ProductBadge {
+  BESTSELLER
+  LIMITED
+  MOST_POPULAR
+
+  @@map("product_badge")
+}
+
+enum E_MediaFit {
+  CONTAIN
+  COVER
+
+  @@map("media_fit")
+}
+
+// The attribute dictionary, managed in the CMS. `key` is the storefront's filter key and never changes
+model Attribute {
+  key           String                  @id @db.VarChar(50)
+  type          E_AttributeType
+  level         E_AttributeLevel
+  // NUMBER only: a unit code the UI formats (cm, ml, h, pcs, persons)
+  unit          String?                 @db.VarChar(16)
+  // Shown as a catalog filter group
+  isFilterable  Boolean                 @default(true) @map("is_filterable")
+  sortOrder     Int                     @default(0) @map("sort_order")
+  createdAt     DateTime                @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt     DateTime                @updatedAt @map("updated_at") @db.Timestamptz()
+  translations  AttributeTranslation[]
+  values        AttributeValue[]
+  categories    CategoryAttribute[]
+  productValues ProductAttributeValue[]
+  variantValues VariantAttributeValue[]
+
+  @@map("attributes")
+}
+
+model AttributeTranslation {
+  attributeKey String    @map("attribute_key") @db.VarChar(50)
+  languageCode E_Locale  @map("language_code")
+  name         String    @db.VarChar(80)
+  attribute    Attribute @relation(fields: [attributeKey], references: [key], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([attributeKey, languageCode])
+  @@map("attribute_translations")
+}
+
+// A value of an ENUM / MULTI_ENUM attribute. Used values can't be deleted (Restrict)
+model AttributeValue {
+  id            String                      @id @default(uuid())
+  attributeKey  String                      @map("attribute_key") @db.VarChar(50)
+  // Language-agnostic key (porcelain, forest_red); CHECK on the format in the migration
+  valueKey      String                      @map("value_key") @db.VarChar(50)
+  // Colour of a colour / glaze value, CSS hex (CHECK in the migration)
+  swatch        String?                     @db.VarChar(7)
+  sortOrder     Int                         @default(0) @map("sort_order")
+  attribute     Attribute                   @relation(fields: [attributeKey], references: [key], onDelete: Cascade, onUpdate: Cascade)
+  translations  AttributeValueTranslation[]
+  productValues ProductAttributeValue[]
+  variantValues VariantAttributeValue[]
+
+  @@unique([attributeKey, valueKey])
+  @@map("attribute_values")
+}
+
+model AttributeValueTranslation {
+  valueId      String         @map("value_id")
+  languageCode E_Locale       @map("language_code")
+  label        String         @db.VarChar(80)
+  value        AttributeValue @relation(fields: [valueId], references: [id], onDelete: Cascade)
+
+  @@id([valueId, languageCode])
+  @@map("attribute_value_translations")
+}
+
+// Which attributes a category's products have, in form order
+model CategoryAttribute {
+  categoryId   String    @map("category_id")
+  attributeKey String    @map("attribute_key") @db.VarChar(50)
+  sortOrder    Int       @default(0) @map("sort_order")
+  category     Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  attribute    Attribute @relation(fields: [attributeKey], references: [key], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([categoryId, attributeKey])
+  @@map("category_attributes")
+}
+
+// The product card; content owned by the CMS. Slug CHECK in the migration
+model Product {
+  id                String                  @id @default(uuid())
+  slug              String                  @unique @db.VarChar(100)
+  status            E_ProductStatus         @default(DRAFT)
+  categoryId        String                  @map("category_id")
+  collectionId      String                  @map("collection_id")
+  // Product number inside its collection (SKU segment), from collections.product_sku_counter
+  skuSequence       Int                     @map("sku_sequence")
+  // Last variant number handed out (SKU segment); never goes back
+  variantSkuCounter Int                     @default(0) @map("variant_sku_counter")
+  badges            E_ProductBadge[]        @default([])
+  // First publication: the "new" badge and the `newest` sort
+  publishedAt       DateTime?               @map("published_at") @db.Timestamptz()
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt         DateTime                @updatedAt @map("updated_at") @db.Timestamptz()
+  // A category or collection with products can't be deleted (Restrict)
+  category          Category                @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  collection        Collection              @relation(fields: [collectionId], references: [id], onDelete: Restrict)
+  translations      ProductTranslation[]
+  media             ProductMedia[]
+  attributeValues   ProductAttributeValue[]
+  variants          ProductVariant[]
+
+  @@unique([collectionId, skuSequence])
+  @@index([status, publishedAt])
+  @@index([categoryId])
+  @@map("products")
+}
+
+// uk required; en all or nothing; the API falls back to uk
+model ProductTranslation {
+  productId       String   @map("product_id")
+  languageCode    E_Locale @map("language_code")
+  title           String   @db.VarChar(150)
+  description     String   @db.Text
+  // [{ name, value }]: free rows of the "Details" block; the DTO checks the shape
+  characteristics Json     @default("[]")
+  metaTitle       String?  @map("meta_title") @db.VarChar(120)
+  metaDescription String?  @map("meta_description") @db.VarChar(320)
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([productId, languageCode])
+  @@map("product_translations")
+}
+
+// Product gallery, ordered; the first is the lead image. Media in use can't be deleted
+model ProductMedia {
+  productId String     @map("product_id")
+  mediaId   String     @map("media_id")
+  sortOrder Int        @map("sort_order")
+  objectFit E_MediaFit @default(COVER) @map("object_fit")
+  product   Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  media     Media      @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@id([productId, mediaId])
+  @@map("product_media")
+}
+
+// A product-level attribute value: valueId for ENUM / MULTI_ENUM (one row per value), else
+// numberValue or boolValue. Exactly one is set (CHECK); uniqueness by partial indexes in the migration
+model ProductAttributeValue {
+  id           String          @id @default(uuid())
+  productId    String          @map("product_id")
+  attributeKey String          @map("attribute_key") @db.VarChar(50)
+  valueId      String?         @map("value_id")
+  numberValue  Decimal?        @map("number_value") @db.Decimal(10, 2)
+  boolValue    Boolean?        @map("bool_value")
+  product      Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  // Used attributes and values can't be deleted; the service checks that the value belongs to the attribute
+  attribute    Attribute       @relation(fields: [attributeKey], references: [key], onDelete: Restrict, onUpdate: Cascade)
+  value        AttributeValue? @relation(fields: [valueId], references: [id], onDelete: Restrict)
+
+  @@index([productId])
+  @@index([attributeKey, valueId])
+  @@map("product_attribute_values")
+}
+
+// A sellable SKU. Price in kopecks UAH; EUR is computed from the CMS rate, never stored
+model ProductVariant {
+  id              String                  @id @default(uuid())
+  productId       String                  @map("product_id")
+  // CMS-owned article shared with the CRM; CHECK on the characters in the migration
+  sku             String                  @unique @db.VarChar(64)
+  // Set when the CRM got it: SKU and attributes are read-only from then on
+  skuLockedAt     DateTime?               @map("sku_locked_at") @db.Timestamptz()
+  price           Int
+  // Old price shown struck through; CHECK > price
+  compareAtPrice  Int?                    @map("compare_at_price")
+  // Selector order; the first active one is the default
+  sortOrder       Int                     @map("sort_order")
+  isActive        Boolean                 @default(true) @map("is_active")
+  allowPreorder   Boolean                 @default(false) @map("allow_preorder")
+  preorderUntil   DateTime?               @map("preorder_until") @db.Date
+  // Copy of the CRM stock + the site's own reserve (commerce-integration.md §6)
+  stock           Int                     @default(0)
+  // The CRM's own reserve (its orders of every channel); available = stock - crm_reserved - reserved
+  crmReserved     Int                     @default(0) @map("crm_reserved")
+  reserved        Int                     @default(0)
+  stockSyncedAt   DateTime?               @map("stock_synced_at") @db.Timestamptz()
+  weightGrams     Int?                    @map("weight_grams")
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt       DateTime                @updatedAt @map("updated_at") @db.Timestamptz()
+  product         Product                 @relation(fields: [productId], references: [id], onDelete: Cascade)
+  attributeValues VariantAttributeValue[]
+  media           VariantMedia[]
+
+  @@index([productId, sortOrder])
+  @@map("product_variants")
+}
+
+// A variant-level attribute value (size, colour); same shape as ProductAttributeValue
+model VariantAttributeValue {
+  id           String          @id @default(uuid())
+  variantId    String          @map("variant_id")
+  attributeKey String          @map("attribute_key") @db.VarChar(50)
+  valueId      String?         @map("value_id")
+  numberValue  Decimal?        @map("number_value") @db.Decimal(10, 2)
+  boolValue    Boolean?        @map("bool_value")
+  variant      ProductVariant  @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  attribute    Attribute       @relation(fields: [attributeKey], references: [key], onDelete: Restrict, onUpdate: Cascade)
+  value        AttributeValue? @relation(fields: [valueId], references: [id], onDelete: Restrict)
+
+  @@index([variantId])
+  @@index([attributeKey, valueId])
+  @@map("variant_attribute_values")
+}
+
+// Variant gallery, ordered; empty: the product gallery. Only images of the product gallery
+model VariantMedia {
+  variantId String         @map("variant_id")
+  mediaId   String         @map("media_id")
+  sortOrder Int            @map("sort_order")
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  media     Media          @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@id([variantId, mediaId])
+  @@map("variant_media")
+}
+
+// CMS -> CRM link of a product or variant (commerce-integration.md §5, §11). `entity_type` is
+// checked in the migration; no FK (several entity types), the product keeps it while the CRM has it
+model ExternalRef {
+  id         String   @id @default(uuid())
+  provider   String   @db.VarChar(32)
+  entityType String   @map("entity_type") @db.VarChar(32)
+  entityId   String   @map("entity_id")
+  // The CRM's id, as text
+  externalId String   @map("external_id") @db.VarChar(64)
+  // SHA-256 of what was last sent (card or price): unchanged data is not sent again
+  pushedHash String?  @map("pushed_hash") @db.VarChar(64)
+  syncedAt   DateTime @default(now()) @map("synced_at") @db.Timestamptz()
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  @@unique([provider, entityType, entityId])
+  @@unique([provider, entityType, externalId])
+  @@map("external_refs")
+}
+
+// Outbox of CRM work: one row per (provider, type, entity), re-armed by every change, so a burst of
+// saves is one push. Written in the transaction of the change; `type` is checked in the migration
+model IntegrationJob {
+  id        String                 @id @default(uuid())
+  provider  String                 @db.VarChar(32)
+  type      String                 @db.VarChar(40)
+  entityId  String                 @map("entity_id")
+  status    E_IntegrationJobStatus @default(PENDING)
+  // Bumped by every re-arm: a run that started before it leaves the job pending
+  revision  Int                    @default(1)
+  attempts  Int                    @default(0)
+  nextRunAt DateTime               @default(now()) @map("next_run_at") @db.Timestamptz()
+  // Set while a worker runs it; an old lock (a crashed worker) is taken over
+  lockedAt  DateTime?              @map("locked_at") @db.Timestamptz()
+  lastError String?                @map("last_error") @db.VarChar(500)
+  doneAt    DateTime?              @map("done_at") @db.Timestamptz()
+  createdAt DateTime               @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt DateTime               @updatedAt @map("updated_at") @db.Timestamptz()
+
+  @@unique([provider, type, entityId])
+  @@index([status, nextRunAt])
+  @@map("integration_jobs")
+}
+
+// One run of a CRM sync (the nightly reconciliation), for the CMS and the log. `kind` is checked in
+// the migration; `errors` holds [{ sku, issue }], capped
+model SyncRun {
+  id         String    @id @default(uuid())
+  provider   String    @db.VarChar(32)
+  kind       String    @db.VarChar(32)
+  startedAt  DateTime  @default(now()) @map("started_at") @db.Timestamptz()
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz()
+  // Offers read, stock rows changed, prices sent back to the CRM
+  checked    Int       @default(0)
+  changed    Int       @default(0)
+  repriced   Int       @default(0)
+  errors     Json      @default("[]")
+
+  @@index([provider, kind, startedAt])
+  @@map("sync_runs")
 }
 
 // Old slug -> entity, so changed addresses keep working (301 on the storefront). Written in the
@@ -544,30 +884,32 @@ model BannerTranslation {
 
 // One uploaded image, stored as WebP variants under media/<checksum>/<width>.webp
 model Media {
-  id           String       @id @default(uuid())
+  id           String         @id @default(uuid())
   // SHA-256 of the original file, so a repeated upload reuses the row
-  checksum     String       @unique @db.VarChar(64)
+  checksum     String         @unique @db.VarChar(64)
   // width, height and sizeBytes describe the largest variant
   width        Int
   height       Int
-  sizeBytes    Int          @map("size_bytes")
+  sizeBytes    Int            @map("size_bytes")
   // [{ width, height, size, key }]
   variants     Json
-  blurDataUrl  String?      @map("blur_data_url")
-  alt          String?      @db.VarChar(250)
-  originalName String?      @map("original_name") @db.VarChar(255)
+  blurDataUrl  String?        @map("blur_data_url")
+  alt          String?        @db.VarChar(250)
+  originalName String?        @map("original_name") @db.VarChar(255)
   // Focal point for CSS object-position, 0..1 (CHECK in the migration)
-  focalX       Float        @default(0.5) @map("focal_x")
-  focalY       Float        @default(0.5) @map("focal_y")
+  focalX       Float          @default(0.5) @map("focal_x")
+  focalY       Float          @default(0.5) @map("focal_y")
   // { x, y, width, height } as 0..1 fractions of the original; the DTO checks the shape
-  cropData     Json?        @map("crop_data")
+  cropData     Json?          @map("crop_data")
   // No foreign key, as in AuditLog
-  uploadedById String?      @map("uploaded_by_id")
-  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz()
-  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz()
-  coverFor     Collection[] @relation("CollectionCover")
+  uploadedById String?        @map("uploaded_by_id")
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz()
+  coverFor     Collection[]   @relation("CollectionCover")
   bannerFor    Banner[]
-  categoryFor  Category[]   @relation("CategoryImage")
+  categoryFor  Category[]     @relation("CategoryImage")
+  productFor   ProductMedia[]
+  variantFor   VariantMedia[]
 
   @@map("media")
 }

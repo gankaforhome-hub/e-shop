@@ -68,6 +68,11 @@ export class AdminCollectionResponse {
   bannerCount: number;
 
   @ApiProperty({
+    description: 'Products of the collection (any status); it can be deleted only at 0',
+  })
+  productCount: number;
+
+  @ApiProperty({
     description: 'Texts in every language, uk first',
     type: [AdminCollectionTranslationResponse],
   })
