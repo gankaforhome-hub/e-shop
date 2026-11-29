@@ -5,12 +5,14 @@ import {
   useRef,
   useState,
   type ChangeEvent,
-  type MouseEvent,
+  type KeyboardEvent,
+  type PointerEvent,
 } from 'react';
 
 import { useTranslations } from 'next-intl';
 
 import { type Media } from '@/entities/media';
+import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
@@ -47,6 +49,28 @@ const FOCAL_PICKER_MAX_HEIGHT_REM = 18;
 const clampFraction = (fraction: number) =>
   Math.round(Math.min(1, Math.max(0, fraction)) * 100) / 100;
 
+type FocalPoint = { x: number; y: number };
+
+const KEY_DELTAS: Partial<Record<string, FocalPoint>> = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+};
+
+/**
+ * The window `object-fit: cover` cuts from the photo, in fractions of it.
+ * With `object-position: X% Y%` its left edge sits at `X * (1 - width)`,
+ * so the frame drawn from the focal point matches the storefront crop exactly.
+ */
+const getCropFrame = (media: Media, aspect: MediaFieldAspect) => {
+  const [aspectWidth = 1, aspectHeight = 1] = aspect.split('/').map(Number);
+  const ratio = media.width / media.height / (aspectWidth / aspectHeight);
+  const width = ratio > 1 ? 1 / ratio : 1;
+  const height = ratio < 1 ? ratio : 1;
+  return { width, height, fits: width > 0.995 && height > 0.995 };
+};
+
 export function MediaField({
   label,
   value,
@@ -59,6 +83,9 @@ export function MediaField({
   const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<'uploading' | 'saving' | null>(null);
   const [error, setError] = useState<MediaErrorKey | null>(null);
+  // Frame position while it is dragged or moved by keys, before it is saved
+  const [draft, setDraft] = useState<FocalPoint | null>(null);
+  const dragGrab = useRef<FocalPoint | null>(null);
 
   const isLocked = disabled || busy !== null;
 
@@ -118,19 +145,96 @@ export function MediaField({
     }
   };
 
-  const pickFocalPoint = (event: MouseEvent<HTMLDivElement>) => {
-    if (isLocked) {
+  const frame = value ? getCropFrame(value, aspect) : null;
+  const focal = draft ?? (value ? { x: value.focalX, y: value.focalY } : null);
+
+  const commitDraft = (next: FocalPoint | null) => {
+    if (next && value && (next.x !== value.focalX || next.y !== value.focalY)) {
+      void save({ focalX: next.x, focalY: next.y }).finally(() =>
+        setDraft(null),
+      );
+    } else {
+      setDraft(null);
+    }
+  };
+
+  // Places the frame so the grabbed point stays under the pointer
+  const focalFromPointer = (
+    event: PointerEvent<HTMLDivElement>,
+    grab: FocalPoint,
+  ): FocalPoint | null => {
+    if (!frame) {
+      return null;
+    }
+    const { left, top, width, height } =
+      event.currentTarget.getBoundingClientRect();
+    const toFocal = (pointer: number, offset: number, size: number) =>
+      size < 1
+        ? clampFraction((pointer - offset - size / 2) / (1 - size))
+        : 0.5;
+    return {
+      x: toFocal((event.clientX - left) / width, grab.x, frame.width),
+      y: toFocal((event.clientY - top) / height, grab.y, frame.height),
+    };
+  };
+
+  const startDrag = (event: PointerEvent<HTMLDivElement>) => {
+    if (isLocked || !frame || !focal || event.button !== 0) {
       return;
     }
     const { left, top, width, height } =
       event.currentTarget.getBoundingClientRect();
-    void save({
-      focalX: clampFraction((event.clientX - left) / width),
-      focalY: clampFraction((event.clientY - top) / height),
+    const pointerX = (event.clientX - left) / width;
+    const pointerY = (event.clientY - top) / height;
+    const frameLeft = focal.x * (1 - frame.width);
+    const frameTop = focal.y * (1 - frame.height);
+    const inside =
+      pointerX >= frameLeft &&
+      pointerX <= frameLeft + frame.width &&
+      pointerY >= frameTop &&
+      pointerY <= frameTop + frame.height;
+    // Grabbing the frame keeps its offset; a click outside centres it there
+    const grab = inside
+      ? {
+          x: pointerX - (frameLeft + frame.width / 2),
+          y: pointerY - (frameTop + frame.height / 2),
+        }
+      : { x: 0, y: 0 };
+    dragGrab.current = grab;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDraft(focalFromPointer(event, grab));
+  };
+
+  const moveDrag = (event: PointerEvent<HTMLDivElement>) => {
+    if (dragGrab.current) {
+      setDraft(focalFromPointer(event, dragGrab.current));
+    }
+  };
+
+  const endDrag = () => {
+    if (dragGrab.current) {
+      dragGrab.current = null;
+      commitDraft(draft);
+    }
+  };
+
+  const moveByKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = event.shiftKey ? 0.1 : 0.02;
+    const delta = KEY_DELTAS[event.key];
+    if (isLocked || !focal || !delta) {
+      return;
+    }
+    event.preventDefault();
+    setDraft({
+      x: clampFraction(focal.x + delta.x * step),
+      y: clampFraction(focal.y + delta.y * step),
     });
   };
 
   const largest = value?.variants.at(-1);
+  const objectPosition = draft
+    ? `${draft.x * 100}% ${draft.y * 100}%`
+    : value?.objectPosition;
   const srcSet = value?.variants
     .map(variant => `${variant.publicUrl} ${variant.width}w`)
     .join(', ');
@@ -159,7 +263,7 @@ export function MediaField({
             srcSet={srcSet}
             sizes="24rem"
             alt={value.alt ?? ''}
-            style={{ objectPosition: value.objectPosition }}
+            style={{ objectPosition }}
             className="size-full object-cover"
           />
         ) : (
@@ -211,37 +315,64 @@ export function MediaField({
         </Text>
       ) : null}
 
-      {value && largest ? (
+      {value && largest && frame && focal ? (
         <>
           <div className="flex flex-col gap-1.5">
-            <Text as="span" size="sm" weight="medium">
+            <Text as="span" id={`${id}-focal`} size="sm" weight="medium">
               {t('field.focalPoint')}
             </Text>
             <div
-              onClick={pickFocalPoint}
+              role="application"
+              tabIndex={isLocked || frame.fits ? -1 : 0}
+              aria-labelledby={`${id}-focal`}
+              aria-describedby={`${id}-focal-hint`}
+              aria-disabled={isLocked || undefined}
+              onPointerDown={frame.fits ? undefined : startDrag}
+              onPointerMove={moveDrag}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+              onKeyDown={frame.fits ? undefined : moveByKey}
+              onKeyUp={() => {
+                if (draft && !dragGrab.current) {
+                  commitDraft(draft);
+                }
+              }}
               style={{
                 aspectRatio: `${value.width} / ${value.height}`,
                 maxWidth: `${(FOCAL_PICKER_MAX_HEIGHT_REM * value.width) / value.height}rem`,
               }}
-              className="relative w-full cursor-crosshair overflow-hidden rounded-md border border-border"
+              className="relative w-full touch-none overflow-hidden rounded-md border border-border outline-none select-none focus-visible:ring-2 focus-visible:ring-ring aria-disabled:opacity-70"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={largest.publicUrl}
                 alt=""
-                className="pointer-events-none size-full select-none"
+                draggable={false}
+                className="pointer-events-none size-full"
               />
+              {/* The part of the photo the storefront shows; the rest is dimmed */}
               <span
                 aria-hidden="true"
                 style={{
-                  left: `${value.focalX * 100}%`,
-                  top: `${value.focalY * 100}%`,
+                  width: `${frame.width * 100}%`,
+                  height: `${frame.height * 100}%`,
+                  left: `${focal.x * (1 - frame.width) * 100}%`,
+                  top: `${focal.y * (1 - frame.height) * 100}%`,
                 }}
-                className="border-white pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-primary shadow-sm"
-              />
+                className={cn(
+                  'pointer-events-none absolute border-2 border-card shadow-[0_0_0_100vmax_color-mix(in_oklab,var(--color-scrim)_55%,transparent)]',
+                  !frame.fits && 'cursor-move',
+                )}
+              >
+                {/* Rule-of-thirds guides */}
+                <span className="absolute inset-y-0 left-1/3 w-px bg-card/60" />
+                <span className="absolute inset-y-0 left-2/3 w-px bg-card/60" />
+                <span className="absolute inset-x-0 top-1/3 h-px bg-card/60" />
+                <span className="absolute inset-x-0 top-2/3 h-px bg-card/60" />
+              </span>
             </div>
-            <Text size="xs" variant="muted">
-              {t('field.focalHint')}
+            <Text id={`${id}-focal-hint`} size="xs" variant="muted">
+              {t(frame.fits ? 'field.focalFits' : 'field.focalHint')}
             </Text>
           </div>
 

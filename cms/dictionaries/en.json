@@ -269,8 +269,9 @@
       "saving": "Saving…",
       "previewLabel": "How it will be cropped",
       "aspectHint": "Recommended ratio {ratio}.",
-      "focalPoint": "Focal point",
-      "focalHint": "Click the image to choose the part that stays in view when it is cropped.",
+      "focalPoint": "Visible area",
+      "focalHint": "Drag the frame (or click, or use the arrow keys) to choose what the site shows. The dimmed part is cut off.",
+      "focalFits": "The photo already has this ratio: the site shows all of it.",
       "alt": "Alternative text",
       "altHint": "Describes the image for screen readers and search engines."
     },
