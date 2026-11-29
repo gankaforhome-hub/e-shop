@@ -3,8 +3,8 @@
 import { useTranslations } from 'next-intl';
 
 import {
-  CATALOG_FILTER_PARAMS,
   type CatalogFilterParam,
+  getFilterParams,
   getFilterValues,
   type ProductFilters,
 } from '@/entities/product/catalog';
@@ -58,7 +58,7 @@ export function ActiveFilters({
   const panelParams = groups.map(group => group.param);
   const orderedParams = [
     ...panelParams,
-    ...CATALOG_FILTER_PARAMS.filter(param => !panelParams.includes(param)),
+    ...getFilterParams(filters).filter(param => !panelParams.includes(param)),
   ];
 
   const chips = orderedParams.flatMap(param => {

@@ -28,20 +28,12 @@ export const staticRoutes = {
   verifyEmail: '/verify-email' as const,
 };
 
-export const categorySlugs = [
-  'plates',
-  'sets',
-  'kettles',
-  'cups',
-  'candlesticks',
-  'glass',
-] as const;
+/** Categories are CMS data (`GET /categories`): new ones need no code change. */
+export type CategorySlug = string;
 
-export type CategorySlug = (typeof categorySlugs)[number];
-
+/** Shape guard only; an unknown but well-formed slug yields an empty catalog. */
 export const isCategorySlug = (value: unknown): value is CategorySlug =>
-  typeof value === 'string' &&
-  (categorySlugs as readonly string[]).includes(value);
+  typeof value === 'string' && /^[a-z0-9_-]{1,100}$/.test(value);
 
 export const productSortOptions = [
   'newest',

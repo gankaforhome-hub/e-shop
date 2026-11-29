@@ -80,7 +80,8 @@ export type Product = EntityMeta & {
   id: string;
   slug: string;
   badges: ProductBadgeStatus[];
-  categoryId: string;
+  /** Category slug (joined by slug like collections; categories come from the API). */
+  categorySlug: string;
   /** Collection slug (the storefront joins collections by slug, never by id). */
   primaryCollectionSlug: string;
   featuredMediaId: string;

@@ -274,12 +274,14 @@
       "price": "Ціна"
     },
     "units": {
-      "diameterCm": "{value} см",
-      "volumeMl": "{value} мл",
-      "servesCount": "{value, plural, one {# персона} few {# персони} many {# персон} other {# персони}}",
-      "burnTimeHours": "{value} год",
-      "heightCm": "{value} см",
-      "piecesCount": "{value, plural, one {# предмет} few {# предмети} many {# предметів} other {# предмета}}"
+      "cm": "{value} см",
+      "mm": "{value} мм",
+      "ml": "{value} мл",
+      "l": "{value} л",
+      "g": "{value} г",
+      "h": "{value} год",
+      "pcs": "{value, plural, one {# предмет} few {# предмети} many {# предметів} other {# предмета}}",
+      "persons": "{value, plural, one {# персона} few {# персони} many {# персон} other {# персони}}"
     },
     "pagination": {
       "loadMore": "Показати ще",

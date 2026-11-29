@@ -274,12 +274,14 @@
       "price": "Price"
     },
     "units": {
-      "diameterCm": "{value} cm",
-      "volumeMl": "{value} ml",
-      "servesCount": "{value, plural, one {# person} other {# people}}",
-      "burnTimeHours": "{value} h",
-      "heightCm": "{value} cm",
-      "piecesCount": "{value, plural, one {# piece} other {# pieces}}"
+      "cm": "{value} cm",
+      "mm": "{value} mm",
+      "ml": "{value} ml",
+      "l": "{value} l",
+      "g": "{value} g",
+      "h": "{value} h",
+      "pcs": "{value, plural, one {# piece} other {# pieces}}",
+      "persons": "{value, plural, one {# person} other {# people}}"
     },
     "pagination": {
       "loadMore": "Load more",

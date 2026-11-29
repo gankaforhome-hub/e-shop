@@ -1,98 +1,75 @@
 import { type CommonDict } from '@/shared/i18n/types';
 
 import { type CatalogFilterParam } from './catalog-query';
-import { type AttributeLabels } from '../model/attribute-translations';
-import {
-  type NumericAttributeFilterKey,
-  type NumericVariantAttributeKey,
-  type VariantAttributeKey,
-  type VariantAttributes,
-} from '../model/attributes';
-
-/** Attribute keys rendered with a localized unit template. */
-export type NumericAttributeKey =
-  NumericAttributeFilterKey | NumericVariantAttributeKey;
+import { type AttributeDictionary } from '../model/attribute-dictionary';
+import { type AttributeUnit, type AttributeValue } from '../model/attributes';
 
 /** Filter groups whose heading is UI wording, not an attribute name. */
-type UiFilterParam = Extract<
-  CatalogFilterParam,
-  'collection' | 'season' | 'features'
->;
+type UiFilterParam = 'collection' | 'season' | 'features';
 
 /** Headings from the UI dictionary; the price range is a control, not a facet param. */
 export type UiFilterGroup = UiFilterParam | 'price';
 
 /**
  * UI strings the catalog takes from the `common.catalog` dictionary. Domain
- * vocabulary lives in translation tables: attribute names and values
- * (`getAttributeLabels`), seasons (`getSeasons`, collection slice). The type fails `check-types` if a UI group heading
- * or unit template lacks a translation.
+ * vocabulary comes from the API: attribute names and values
+ * (`getAttributeDictionary`), seasons (`getSeasons`). The type fails
+ * `check-types` if a UI group heading or a unit template lacks a translation.
  */
 type CompleteCatalogDict = {
   groups: Record<UiFilterGroup, string>;
-  units: Record<NumericAttributeKey, string>;
+  units: Record<AttributeUnit, string>;
 };
 
 export type CatalogDict = CommonDict['catalog'] & CompleteCatalogDict;
 
-/** Formats a numeric attribute with its localized unit template (ICU, via next-intl). */
-export type FormatAttributeUnit = (
-  key: NumericAttributeKey,
-  value: number,
-) => string;
-
-const NUMERIC_FILTER_KEYS = [
-  'diameterCm',
-  'volumeMl',
-  'servesCount',
-  'burnTimeHours',
-] as const satisfies readonly NumericAttributeFilterKey[];
-
-const isNumericFilterKey = (
-  key: CatalogFilterParam,
-): key is NumericAttributeFilterKey =>
-  (NUMERIC_FILTER_KEYS as readonly string[]).includes(key);
+/** Formats a number with its unit (`23 см`, `4 персони`); `getUnitFormatter`. */
+export type FormatAttributeUnit = (value: number, unit?: string) => string;
 
 export const isUiFilterGroup = (
   param: CatalogFilterParam,
 ): param is UiFilterParam =>
   param === 'collection' || param === 'season' || param === 'features';
 
+/** Localized `{ name, value }` of one variant attribute plus its dictionary position. */
+export type DescribeVariantAttribute = (
+  key: string,
+  value: AttributeValue,
+) => { name: string; value: string; rank: number };
+
 /**
- * Label for values the translation tables don't carry: numeric attributes
- * (unit template). Anything else falls back to the raw key, so unexpected CMS
- * data never breaks the UI.
+ * Localized label of a stored value: list labels joined, numbers with their
+ * unit, flags as yes / no. Anything the dictionary lacks shows its raw key.
  */
-export function formatFilterOptionLabel(
-  dict: CatalogDict,
+export function formatAttributeValue(
+  dictionary: AttributeDictionary,
   formatUnit: FormatAttributeUnit,
-  param: CatalogFilterParam,
-  value: string,
+  key: string,
+  value: AttributeValue,
+  flags: { yes: string; no: string } = { yes: 'yes', no: 'no' },
 ): string {
-  if (isNumericFilterKey(param)) {
-    const amount = Number(value);
-    return Number.isFinite(amount) ? formatUnit(param, amount) : value;
+  if (typeof value === 'boolean') {
+    return value ? flags.yes : flags.no;
   }
-  return value;
+  if (typeof value === 'number') {
+    const unit = dictionary.attributes.find(a => a.key === key)?.unit;
+    return formatUnit(value, unit);
+  }
+  const labels = dictionary.values[key];
+  return value.map(item => labels?.[item] ?? item).join(', ');
 }
 
-/** Localized `{ name, value }` of one variant attribute (option chips, cart line). */
-export type DescribeVariantAttribute = (
-  key: VariantAttributeKey,
-  value: NonNullable<VariantAttributes[VariantAttributeKey]>,
-) => { name: string; value: string };
-
-/** Names and enum values from the translation tables; numbers via unit templates. */
+/** Names and values from the dictionary, ordered like it. */
 export function createVariantAttributeDescriber(
-  labels: AttributeLabels,
+  dictionary: AttributeDictionary,
   formatUnit: FormatAttributeUnit,
 ): DescribeVariantAttribute {
-  return (key, value) => {
-    const name = labels.names[key] ?? key;
-    if (key === 'scent' || typeof value !== 'number') {
-      const raw = String(value);
-      return { name, value: labels.values[key]?.[raw] ?? raw };
-    }
-    return { name, value: formatUnit(key, value) };
-  };
+  const ranks = new Map(
+    dictionary.attributes.map((a, index) => [a.key, index]),
+  );
+  return (key, value) => ({
+    name: dictionary.names[key] ?? key,
+    value: formatAttributeValue(dictionary, formatUnit, key, value),
+    rank: ranks.get(key) ?? ranks.size,
+  });
 }

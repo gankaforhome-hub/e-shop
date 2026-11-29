@@ -8,7 +8,6 @@ import {
   STOCK_TRANSLATIONS,
   WEIGHT_UNITS_TRANSLATIONS,
 } from '../config/labels';
-import { VARIANT_ATTRIBUTE_KEYS } from '../model/attributes';
 import {
   type ProductCardDTO,
   type ProductCardVariant,
@@ -131,28 +130,23 @@ export function getVariantGallery(
 const rawVariantAttribute: DescribeVariantAttribute = (key, value) => ({
   name: key,
   value: String(value),
+  rank: 0,
 });
 
-/** Variant attributes as selectable options, in `VARIANT_ATTRIBUTE_KEYS` order. */
+/** Variant attributes as selectable options, in dictionary order. */
 function getAttributeOptions(
   variant: ProductVariant,
   describe: DescribeVariantAttribute,
 ): ProductOptionTranslation[] {
-  return VARIANT_ATTRIBUTE_KEYS.flatMap(key => {
-    const value = variant.attributes[key];
-    if (value === undefined) {
-      return [];
-    }
-    const label = describe(key, value);
-    return [
-      {
-        nameKey: key,
-        name: label.name,
-        valueKey: String(value),
-        value: label.value,
-      },
-    ];
-  });
+  return Object.entries(variant.attributes)
+    .map(([key, value]) => ({ key, value, label: describe(key, value) }))
+    .toSorted((a, b) => a.label.rank - b.label.rank)
+    .map(({ key, value, label }) => ({
+      nameKey: key,
+      name: label.name,
+      valueKey: Array.isArray(value) ? value.join(',') : String(value),
+      value: label.value,
+    }));
 }
 
 /** System key → readable fallback label ("forest_red" → "Forest red"). */
@@ -184,7 +178,7 @@ export function normalizeProduct(
     ...(translation?.seo && { seo: translation.seo }),
     characteristics: translation?.characteristics ?? [],
     category: categoryRelation ?? {
-      id: product.categoryId,
+      id: '',
       slug: '',
       title: '',
     },

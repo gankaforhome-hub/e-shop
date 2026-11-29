@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 
 import {
   type CatalogQuery,
+  type CatalogVocabulary,
   parseCatalogQuery,
   serializeCatalogQuery,
 } from '@/entities/product/catalog';
@@ -16,16 +17,21 @@ import { useRouter } from '@/shared/i18n/navigation';
  * Catalog URL state: the search params are the single source of truth, parsed
  * through type guards. `navigate` updates them with a soft navigation (no
  * reload, scroll kept) and reflects the change optimistically meanwhile.
+ * `vocabulary` = the filter params of the attribute dictionary (server-provided).
  * Must render inside `<Suspense>` (reads `useSearchParams`).
  */
-export function useCatalogQuery() {
+export function useCatalogQuery(vocabulary: CatalogVocabulary) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const query = useMemo(
-    () => parseCatalogQuery(new URLSearchParams(searchParams.toString())),
-    [searchParams],
+    () =>
+      parseCatalogQuery(
+        new URLSearchParams(searchParams.toString()),
+        vocabulary,
+      ),
+    [searchParams, vocabulary],
   );
   const [optimisticQuery, setOptimisticQuery] = useOptimistic(query);
 

@@ -1,3 +1,4 @@
+export { getCatalogVocabulary } from './api/get-catalog-vocabulary';
 export {
   type CatalogFacetGroup,
   type CatalogFacetOption,

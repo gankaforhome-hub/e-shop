@@ -6,7 +6,10 @@ import { type Locale } from '@/shared/i18n/routing';
 import { ProductAccordions } from './product-accordions';
 import { ProductGallery } from './product-gallery';
 import { ProductInfoSidebar } from './product-info-sidebar';
-import { getAttributeLabels } from '../../api/get-attribute-labels';
+import {
+  getAttributeDictionary,
+  getUnitFormatter,
+} from '../../api/get-attribute-dictionary';
 import {
   getVariantGallery,
   resolveSelectedVariant,
@@ -32,10 +35,13 @@ export async function ProductDetailView({
   selectedVariantSku,
   renderAction,
 }: ProductDetailViewProps) {
-  const [{ product: dict, common }, attributeLabels] = await Promise.all([
-    getDictionary(['product'], lang),
-    getAttributeLabels(lang),
-  ]);
+  const [{ product: dict, common }, attributes, formatUnit] = await Promise.all(
+    [
+      getDictionary(['product'], lang),
+      getAttributeDictionary(lang),
+      getUnitFormatter(lang),
+    ],
+  );
   const selectedVariant = resolveSelectedVariant(
     product.variants,
     selectedVariantSku,
@@ -45,11 +51,13 @@ export async function ProductDetailView({
   // differs); otherwise the full product gallery, featured item first
   const gallery = getVariantGallery(product, selectedVariant);
   const activeMediaId = gallery[0]?.id ?? '';
-  const specs = getProductSpecs(product, selectedVariant, attributeLabels, {
-    weight: dict.weight,
-    yes: dict.yes,
-    no: dict.no,
-  });
+  const specs = getProductSpecs(
+    product,
+    selectedVariant,
+    attributes,
+    { weight: dict.weight, yes: dict.yes, no: dict.no },
+    formatUnit,
+  );
 
   // Two explicit tracks, so the column gap exists once: md 1fr/1fr, lg 7fr/5fr
   // (a 12-col grid would repeat the fluid gap 11×, up to 1980px, and break

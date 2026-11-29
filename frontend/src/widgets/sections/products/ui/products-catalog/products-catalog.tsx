@@ -4,6 +4,7 @@ import { type CategoryDTO } from '@/entities/category';
 import {
   getCatalogFacets,
   getCatalogIndex,
+  getCatalogVocabulary,
   getProducts,
 } from '@/entities/product';
 import {
@@ -70,7 +71,11 @@ export async function ProductsCatalog({
   categories,
   searchParams,
 }: ProductsCatalogProps) {
-  const query = parseCatalogQuery(await searchParams);
+  const [rawQuery, vocabulary] = await Promise.all([
+    searchParams,
+    getCatalogVocabulary(),
+  ]);
+  const query = parseCatalogQuery(rawQuery, vocabulary);
   const { category, search, sort, filters } = query;
   // "Collections" (any locale) is a request for the collections page
   if (search && isCollectionsQuery(search)) {
@@ -173,6 +178,7 @@ export async function ProductsCatalog({
           {!isSearchPage && (
             <CatalogToolbar
               scrollAnchorId={CATALOG_TOP_ID}
+              vocabulary={vocabulary}
               groups={groups}
               total={meta.total}
               index={index}

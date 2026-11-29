@@ -2,22 +2,20 @@ import { cacheTag } from 'next/cache';
 
 import 'server-only';
 
-import { createTranslator } from 'next-intl';
-
 import { getCategories } from '@/entities/category';
 import { getCollections, getSeasons } from '@/entities/collection';
 import { cacheTags } from '@/shared/config/cache-tags';
 import { type ProductSort } from '@/shared/config/routes';
-import { getDictionary } from '@/shared/i18n/get-dictionary';
 import { groupTranslationsBy, pickTranslation } from '@/shared/i18n/helpers';
 import { type Locale, locales } from '@/shared/i18n/routing';
 
-import { getAttributeLabels } from './get-attribute-labels';
 import {
-  type CatalogDict,
-  createVariantAttributeDescriber,
-  type FormatAttributeUnit,
-} from '../lib/attribute-labels';
+  getAttributeDictionary,
+  getUnitFormatter,
+} from './get-attribute-dictionary';
+import { getProductSource } from './get-product-source';
+import { PRODUCT_BADGE_TRANSLATIONS, PRODUCT_BADGES } from '../config/badges';
+import { createVariantAttributeDescriber } from '../lib/attribute-labels';
 import {
   type FilterableProduct,
   getActiveSelections,
@@ -38,12 +36,6 @@ import {
   toCardSearchTexts,
 } from '../lib/product-search';
 import { getAppearanceSlices } from '../lib/variant-options';
-import {
-  MOCK_BADGE_TRANSLATIONS,
-  MOCK_BADGES,
-  MOCK_PRODUCT_TRANSLATIONS,
-  MOCK_PRODUCTS,
-} from '../mock/products';
 import { type ProductCardDTO } from '../model/product-card.dto';
 import {
   type LocalizedProduct,
@@ -100,37 +92,31 @@ export async function getLocalizedProducts(
     cacheTags.attributes,
   );
 
-  const [categories, collections, attributeLabels, { common }] =
+  const [source, categories, collections, attributes, formatUnit] =
     await Promise.all([
+      getProductSource(),
       getCategories(lang),
       getCollections(lang),
-      getAttributeLabels(lang),
-      getDictionary(['common'], lang),
+      getAttributeDictionary(lang),
+      getUnitFormatter(lang),
     ]);
 
   // Variant attributes become localized options: names and enum values from
-  // the translation tables, numbers through the UI unit templates (23 см)
-  const dict: CatalogDict = common.catalog;
-  const t = createTranslator({
-    locale: lang,
-    messages: { units: dict.units },
-    namespace: 'units',
-  });
-  const formatUnit: FormatAttributeUnit = (key, value) => t(key, { value });
+  // the attribute dictionary, numbers through the UI unit templates (23 см)
   const describeAttribute = createVariantAttributeDescriber(
-    attributeLabels,
+    attributes,
     formatUnit,
   );
 
   const translationsById = groupTranslationsBy(
-    MOCK_PRODUCT_TRANSLATIONS,
+    source.translations,
     t => t.productId,
   );
   // Lean refs only: full DTOs (descriptions, SEO, media) would be copied into
   // every product and every cache entry built from it
-  const categoriesById = new Map(
+  const categoriesBySlug = new Map(
     categories.map((c): [string, ProductCategoryRef] => [
-      c.id,
+      c.slug,
       { id: c.id, slug: c.slug, title: c.title },
     ]),
   );
@@ -146,11 +132,11 @@ export async function getLocalizedProducts(
   );
   // Resolved once per locale and shared by every product that carries them
   const badgeLabels = groupTranslationsBy(
-    MOCK_BADGE_TRANSLATIONS,
+    PRODUCT_BADGE_TRANSLATIONS,
     t => t.badgeId,
   );
   const badgesById = new Map(
-    Object.values(MOCK_BADGES).map(
+    Object.values(PRODUCT_BADGES).map(
       ({ id, color }): [ProductBadgeStatus, LocalizedProductBadge] => [
         id,
         {
@@ -162,11 +148,11 @@ export async function getLocalizedProducts(
     ),
   );
 
-  return MOCK_PRODUCTS.map(product =>
+  return source.products.map(product =>
     normalizeProduct(
       product,
       pickTranslation(translationsById.get(product.id) ?? [], lang),
-      categoriesById.get(product.categoryId),
+      categoriesBySlug.get(product.categorySlug),
       collectionsBySlug.get(product.primaryCollectionSlug),
       product.badges.flatMap(id => badgesById.get(id) ?? []),
       lang,

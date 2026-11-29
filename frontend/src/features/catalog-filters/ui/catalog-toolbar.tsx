@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import {
   type CatalogIndexEntry,
+  type CatalogVocabulary,
   setCatalogSort,
 } from '@/entities/product/catalog';
 import { scrollToTopIfHidden } from '@/shared/lib/utils';
@@ -16,6 +17,8 @@ import { type CategoryFilterGroups, type CategoryOption } from '../model/types';
 import { useCatalogQuery } from '../model/use-catalog-query';
 
 interface CatalogToolbarProps {
+  /** Filter params of the attribute dictionary, for reading the URL. */
+  vocabulary: CatalogVocabulary;
   /** Filter panel groups per category. */
   groups: CategoryFilterGroups;
   /** Products matching the applied query (server count). */
@@ -70,13 +73,18 @@ function ProductsCount({
  * Must render inside `<Suspense>` (reads `useSearchParams`).
  */
 export function CatalogToolbar({
+  vocabulary,
   groups,
   total,
   index,
   categories,
   scrollAnchorId,
 }: CatalogToolbarProps) {
-  const { query, isPending, navigate: navigateQuery } = useCatalogQuery();
+  const {
+    query,
+    isPending,
+    navigate: navigateQuery,
+  } = useCatalogQuery(vocabulary);
 
   const navigate: typeof navigateQuery = next => {
     navigateQuery(next);

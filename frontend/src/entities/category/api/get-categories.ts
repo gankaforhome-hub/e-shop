@@ -2,34 +2,54 @@ import { cacheLife, cacheTag } from 'next/cache';
 
 import 'server-only';
 
+import { backendGet } from '@/shared/api/backend';
+import { failOnBuild, logBackendFallback } from '@/shared/api/backend-fallback';
+import { toMedia } from '@/shared/api/public-media';
 import { cacheTags } from '@/shared/config/cache-tags';
-import { groupTranslationsBy, pickTranslation } from '@/shared/i18n/helpers';
 import { type Locale } from '@/shared/i18n/routing';
-import { compareSortOrder } from '@/shared/lib/utils';
 
-import { mockCategories, mockCategoriesTranslations } from '../mock/categories';
+import { categoryListResponseSchema } from '../model/api-types';
 import { type CategoryDTO } from '../model/category.dto';
 
-/** Returns all categories flattened for `lang` (falls back to the default locale), in CMS `sortOrder`. */
-export async function getCategories(lang: Locale): Promise<CategoryDTO[]> {
+/**
+ * Active categories flattened for `lang` (the API falls back to `uk`), in CMS
+ * `sortOrder`. Strict: API failures throw (a stale entry keeps being served).
+ */
+async function loadCategories(lang: Locale): Promise<CategoryDTO[]> {
   'use cache';
   cacheLife('hours');
   cacheTag(cacheTags.categories);
 
-  const translationsById = groupTranslationsBy(
-    mockCategoriesTranslations,
-    t => t.categoryId,
-  );
+  const result = await backendGet('categories', { searchParams: { lang } });
+  if (!result.ok) {
+    throw new Error(`GET /categories failed with ${result.status}`);
+  }
 
-  return mockCategories.toSorted(compareSortOrder).map(category => {
-    const translation = pickTranslation(
-      translationsById.get(category.id) ?? [],
-      lang,
-    );
-    return {
+  return categoryListResponseSchema
+    .parse(result.data)
+    .map(({ image, metaTitle, metaDescription, ...category }) => ({
       ...category,
-      title: translation?.title ?? '',
-      description: translation?.description ?? '',
-    };
-  });
+      image: image && toMedia(image),
+      seo: { title: metaTitle, description: metaDescription },
+    }));
+}
+
+/**
+ * `loadCategories` that never fails the page: with the API down it returns
+ * `[]` (catalog and home list show their empty state) and retries within a minute.
+ */
+export async function getCategories(lang: Locale): Promise<CategoryDTO[]> {
+  'use cache';
+  cacheTag(cacheTags.categories);
+
+  try {
+    const categories = await loadCategories(lang);
+    cacheLife('hours');
+    return categories;
+  } catch (error) {
+    failOnBuild(error);
+    logBackendFallback('categories', error);
+    cacheLife('minutes');
+    return [];
+  }
 }

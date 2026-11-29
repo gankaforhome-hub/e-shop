@@ -1,10 +1,13 @@
 import {
+  type FormatAttributeUnit,
+  formatAttributeValue,
+} from './attribute-labels';
+import {
   getVariantSlice,
   groupVariantOptions,
   isSelectableGroup,
 } from './variant-options';
-import { type AttributeLabels } from '../model/attribute-translations';
-import { type ProductBaseAttributes } from '../model/attributes';
+import { type AttributeDictionary } from '../model/attribute-dictionary';
 import {
   type LocalizedProduct,
   type ProductVariantTranslation,
@@ -23,24 +26,6 @@ export type ProductSpecLabels = {
   no: string;
 };
 
-/** Parent attributes in display order: what it is made of, then what it is. */
-const SPEC_ATTRIBUTE_KEYS = [
-  'material',
-  'glazeType',
-  'colorDecoration',
-  'plateType1',
-  'plateType2',
-  'shape',
-  'cupType',
-  'setType',
-  'setContents',
-  'waxType',
-  'vesselMaterial',
-  'isDishwasherSafe',
-  'isMicrowaveSafe',
-  'hasSaucer',
-] as const satisfies readonly (keyof ProductBaseAttributes)[];
-
 /** Free-text characteristic keys that duplicate a typed attribute. */
 const CHARACTERISTIC_ALIASES: Readonly<Record<string, string>> = {
   dishwasher: 'isDishwasherSafe',
@@ -50,7 +35,8 @@ const CHARACTERISTIC_ALIASES: Readonly<Record<string, string>> = {
 };
 
 /**
- * Static specifications of a product page: typed parent attributes, the
+ * Static specifications of a product page: parent attributes in dictionary
+ * order (what it is made of, then what it is), the
  * selected variant's axes that offer no choice (all variants share them),
  * its weight, then free-text characteristics not already covered. Typed
  * attributes win over a free-text row with the same meaning.
@@ -61,27 +47,28 @@ export function getProductSpecs(
     'attributes' | 'characteristics' | 'variants'
   >,
   variant: ProductVariantTranslation | undefined,
-  attributeLabels: AttributeLabels,
+  dictionary: AttributeDictionary,
   labels: ProductSpecLabels,
+  formatUnit: FormatAttributeUnit,
 ): ProductSpec[] {
   const specs: ProductSpec[] = [];
 
-  for (const key of SPEC_ATTRIBUTE_KEYS) {
+  // Dictionary order first; keys it doesn't know (yet) follow under their raw key
+  const known = dictionary.attributes.map(attribute => attribute.key);
+  const keys = [
+    ...known.filter(key => key in product.attributes),
+    ...Object.keys(product.attributes).filter(key => !known.includes(key)),
+  ];
+  for (const key of keys) {
     const raw = product.attributes[key];
     if (raw === undefined) {
       continue;
     }
-    const valueLabel = (value: string) =>
-      attributeLabels.values[key]?.[value] ?? value;
-    const value =
-      typeof raw === 'boolean'
-        ? raw
-          ? labels.yes
-          : labels.no
-        : Array.isArray(raw)
-          ? raw.map(valueLabel).join(', ')
-          : valueLabel(raw);
-    specs.push({ key, name: attributeLabels.names[key] ?? key, value });
+    specs.push({
+      key,
+      name: dictionary.names[key] ?? key,
+      value: formatAttributeValue(dictionary, formatUnit, key, raw, labels),
+    });
   }
 
   const fixedAxes = new Set(

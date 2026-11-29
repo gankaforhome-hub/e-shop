@@ -8,21 +8,19 @@ import { type CategorySlug } from '@/shared/config/routes';
 import { type Locale } from '@/shared/i18n/routing';
 import { compareSortOrder } from '@/shared/lib/utils';
 
-import { getAttributeLabels } from './get-attribute-labels';
-import { getCatalogItems } from './get-products';
 import {
-  getFeatureFlagsFor,
-  getAttributeFiltersFor,
-} from '../config/catalog-filters';
+  getAttributeDictionary,
+  getUnitFormatter,
+} from './get-attribute-dictionary';
+import { getCatalogItems } from './get-products';
+import { getFilterAttributes } from '../config/catalog-filters';
 import {
   type CatalogFilterParam,
   type CatalogIndexEntry,
+  getAttributeValues,
   hasAttributeValue,
 } from '../lib/catalog-query';
-import {
-  PRODUCT_ATTRIBUTE_OPTIONS,
-  type ProductAttributeFilterKey,
-} from '../model/attributes';
+import { type CatalogAttribute } from '../model/attribute-dictionary';
 
 export type CatalogFacetOption = {
   /** URL value (attribute key, flag, collection or season slug). */
@@ -30,16 +28,15 @@ export type CatalogFacetOption = {
   /** Products in the current category/search that match this value. */
   count: number;
   /**
-   * Localized label from the translation tables (attribute values, features,
-   * collection titles, seasons). Omitted for UI-formatted values: numeric
-   * attributes (unit templates).
+   * Localized label: attribute value labels, numbers with their unit,
+   * features, collection titles, seasons. Absent → the raw value.
    */
   label?: string;
 };
 
 export type CatalogFacetGroup = {
   param: CatalogFilterParam;
-  /** Attribute name from `attribute_translations`; UI groups (collection, features) omit it. */
+  /** Attribute name from the dictionary; UI groups (collection, season, features) omit it. */
   label?: string;
   options: CatalogFacetOption[];
 };
@@ -52,17 +49,11 @@ export type GetCatalogFacetsParams = {
 };
 
 /**
- * Panel order (top → bottom): collections · seasons & themes · material ·
- * colour/decoration · category-specific attributes (plate type, diameter,
- * volume, burn time, set type…) in `CATEGORY_ATTRIBUTE_FILTERS` order ·
- * usage features (dishwasher/microwave). Price is a range control of the
- * panel, bounded by the catalog index (`getPriceExtent`), not a facet group.
+ * Panel order (top → bottom): collections · seasons & themes · the
+ * category's attributes in its CMS order (material and colour lead in the
+ * seed) · usage features (BOOLEAN attributes). Price is a range control of
+ * the panel, bounded by the catalog index (`getPriceExtent`), not a facet group.
  */
-const SHARED_ATTRIBUTE_GROUPS = [
-  'material',
-  'colorDecoration',
-] as const satisfies readonly ProductAttributeFilterKey[];
-
 const withProducts = (options: CatalogFacetOption[]) =>
   options.filter(option => option.count > 0);
 
@@ -72,20 +63,15 @@ function countBy<T>(items: readonly T[], predicate: (item: T) => boolean) {
 
 /**
  * Locale-aware alphabetical order for text options (materials, decorations,
- * plate types, features…). Numeric options have no label and keep their
- * ascending tuple order.
+ * plate types, features…). Numeric options keep their ascending order.
  */
 const sortByLabel = (
   options: CatalogFacetOption[],
   compare: Intl.Collator['compare'],
-) =>
-  options.every(option => option.label)
-    ? options.toSorted((a, b) => compare(a.label ?? '', b.label ?? ''))
-    : options;
+) => options.toSorted((a, b) => compare(a.label ?? '', b.label ?? ''));
 
 /**
- * Filter groups for the catalog panel, in the order documented on
- * `SHARED_ATTRIBUTE_GROUPS`. Counts are catalog cards (one per colour/glaze,
+ * Filter groups for the catalog panel, in the order documented above. Counts are catalog cards (one per colour/glaze,
  * `toCatalogItems`) in the category/search result; variant-level values
  * (diameter, volume…) count a card once if any of its SKUs has them. Empty
  * values are omitted.
@@ -104,53 +90,74 @@ export async function getCatalogFacets(
   );
 
   // Counted per card (one per colour/glaze), like the result list
-  const [items, labels, seasons, allCollections] = await Promise.all([
-    getCatalogItems(params),
-    getAttributeLabels(params.lang),
-    getSeasons(params.lang),
-    getCollections(params.lang),
-  ]);
+  const [items, dictionary, formatUnit, seasons, allCollections] =
+    await Promise.all([
+      getCatalogItems(params),
+      getAttributeDictionary(params.lang),
+      getUnitFormatter(params.lang),
+      getSeasons(params.lang),
+      getCollections(params.lang),
+    ]);
   // Built once: every attribute option is counted against the same shapes
   const filterables = items.map(item => item.filterable);
   const { compare } = new Intl.Collator(params.lang);
 
-  const attributeGroup = (
-    key: ProductAttributeFilterKey,
-  ): CatalogFacetGroup => {
-    const allowed: readonly (string | number)[] =
-      PRODUCT_ATTRIBUTE_OPTIONS[key];
-    const valueLabels = labels.values[key];
+  const attributeGroup = (attribute: CatalogAttribute): CatalogFacetGroup => {
+    const { key } = attribute;
+    const count = (value: string) =>
+      countBy(filterables, p => hasAttributeValue(p, key, value));
+    if (attribute.type === 'NUMBER') {
+      // Numbers are free values: the options are the ones products carry
+      const numbers = new Set<number>();
+      for (const p of filterables) {
+        for (const owner of [p, ...p.variants]) {
+          for (const value of getAttributeValues(owner.attributes, key)) {
+            numbers.add(Number(value));
+          }
+        }
+      }
+      return {
+        param: key,
+        label: attribute.name,
+        options: withProducts(
+          [...numbers]
+            .toSorted((a, b) => a - b)
+            .map(value => ({
+              value: String(value),
+              count: count(String(value)),
+              label: formatUnit(value, attribute.unit),
+            })),
+        ),
+      };
+    }
     return {
       param: key,
-      label: labels.names[key] ?? key,
+      label: attribute.name,
       options: sortByLabel(
         withProducts(
-          allowed.map(value => {
-            const label =
-              typeof value === 'string' ? valueLabels?.[value] : undefined;
-            return {
-              value: String(value),
-              count: countBy(filterables, p =>
-                hasAttributeValue(p, key, value),
-              ),
-              ...(label && { label }),
-            };
-          }),
+          attribute.values.map(value => ({
+            value: value.key,
+            count: count(value.key),
+            label: value.label,
+          })),
         ),
         compare,
       ),
     };
   };
 
+  const groupAttributes = getFilterAttributes(dictionary, params.category);
   const featureGroup: CatalogFacetGroup = {
     param: 'features',
     options: sortByLabel(
       withProducts(
-        getFeatureFlagsFor(params.category).map(flag => ({
-          value: flag,
-          label: labels.names[flag] ?? flag,
-          count: countBy(items, i => i.product.attributes[flag] === true),
-        })),
+        groupAttributes
+          .filter(attribute => attribute.type === 'BOOLEAN')
+          .map(({ key, name }) => ({
+            value: key,
+            label: name,
+            count: countBy(items, i => i.product.attributes[key] === true),
+          })),
       ),
       compare,
     ),
@@ -204,18 +211,12 @@ export async function getCatalogFacets(
     ],
   };
 
-  // Shared groups lead only when the category offers them (candles don't)
-  const categoryKeys = getAttributeFiltersFor(params.category);
-  const isShared = (key: ProductAttributeFilterKey) =>
-    SHARED_ATTRIBUTE_GROUPS.some(shared => shared === key);
-
   return [
     collectionGroup,
     seasonGroup,
-    ...SHARED_ATTRIBUTE_GROUPS.filter(key => categoryKeys.includes(key)).map(
-      attributeGroup,
-    ),
-    ...categoryKeys.filter(key => !isShared(key)).map(attributeGroup),
+    ...groupAttributes
+      .filter(attribute => attribute.type !== 'BOOLEAN')
+      .map(attributeGroup),
     featureGroup,
   ].filter(group => group.options.length > 0);
 }

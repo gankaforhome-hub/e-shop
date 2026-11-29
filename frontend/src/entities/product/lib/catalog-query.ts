@@ -9,39 +9,36 @@ import {
 import { parsePage } from '@/shared/lib/utils';
 
 import {
-  CUP_TYPES,
-  BURN_TIMES_HOURS,
-  CANDLE_SCENTS,
-  COLOR_DECORATIONS,
-  PLATE_DIAMETERS_CM,
-  PLATE_SHAPES,
-  PLATE_TYPES_1,
-  PLATE_TYPES_2,
-  isVariantAttributeKey,
-  PRODUCT_ATTRIBUTE_FILTER_KEYS,
-  PRODUCT_FEATURE_FLAGS,
-  PRODUCT_MATERIALS,
-  type ProductAttributeFilterKey,
-  type ProductAttributeOption,
+  type AttributeValue,
   type ProductAttributes,
   type ProductBaseAttributes,
-  type ProductFeatureFlag,
-  SERVES_COUNTS,
-  SET_CONTENTS,
-  SET_TYPES,
-  VESSEL_MATERIALS,
-  VOLUMES_ML,
   type VariantAttributes,
-  WAX_TYPES,
 } from '../model/attributes';
 
-export type ProductAttributeFilters = {
-  [K in ProductAttributeFilterKey]?: readonly ProductAttributeOption<K>[];
+/** Selected values per attribute key (URL strings: value keys or numbers). */
+export type ProductAttributeFilters = Readonly<
+  Record<string, readonly string[]>
+>;
+
+/**
+ * Filter params the attribute dictionary defines: list / number attributes
+ * (`?material=`, `?diameterCm=`) and flags (`?features=`). Only these are
+ * read from the URL, so foreign params (`utm_source`) never filter.
+ */
+export type CatalogVocabulary = {
+  attributes: readonly string[];
+  features: readonly string[];
+};
+
+export const EMPTY_VOCABULARY: CatalogVocabulary = {
+  attributes: [],
+  features: [],
 };
 
 export type ProductFilters = {
   attributes: ProductAttributeFilters;
-  features: readonly ProductFeatureFlag[];
+  /** BOOLEAN attribute keys that must be true. */
+  features: readonly string[];
   /** Collection slugs. */
   collections: readonly string[];
   /** Season slugs (dynamic entities, validated by shape only). */
@@ -70,9 +67,10 @@ export const EMPTY_FILTERS: ProductFilters = {
   price: {},
 };
 
-/** URL parameter of one filter group. */
-export type CatalogFilterParam =
-  ProductAttributeFilterKey | 'features' | 'collection' | 'season';
+/** URL parameter of one filter group: an attribute key or a UI group. */
+export type CatalogFilterParam = string;
+
+const UI_FILTER_PARAMS = ['features', 'collection', 'season'] as const;
 
 /** URL params of the price range (`?minPrice=1900&maxPrice=5000`). */
 export const PRICE_PARAMS = { min: 'minPrice', max: 'maxPrice' } as const;
@@ -84,6 +82,8 @@ type SearchParamsInput =
 const VALUE_SEPARATOR = ',';
 /** Shape guard for data-driven slugs (collections, seasons) the CMS may add. */
 const SLUG_PATTERN = /^[a-z0-9_-]+$/;
+/** Attribute value keys and numbers (`porcelain`, `23`, `0.5`). */
+const VALUE_PATTERN = /^[a-z0-9][a-z0-9_.-]*$/;
 
 function readValues(input: SearchParamsInput, key: string): string[] {
   const raw = input instanceof URLSearchParams ? input.getAll(key) : input[key];
@@ -103,36 +103,18 @@ function readFirst(input: SearchParamsInput, key: string): string | undefined {
   return readValues(input, key)[0];
 }
 
-/** Type guard via whitelist: keeps only allowed options, in canonical order. */
-function pickAllowed<T extends string | number>(
-  allowed: readonly T[],
-  raw: readonly string[],
-): T[] {
-  return allowed.filter(option => raw.includes(String(option)));
-}
-
 function parseAttributeFilters(
   input: SearchParamsInput,
+  keys: readonly string[],
 ): ProductAttributeFilters {
-  const read = (key: ProductAttributeFilterKey) => readValues(input, key);
-
-  return {
-    material: pickAllowed(PRODUCT_MATERIALS, read('material')),
-    colorDecoration: pickAllowed(COLOR_DECORATIONS, read('colorDecoration')),
-    plateType1: pickAllowed(PLATE_TYPES_1, read('plateType1')),
-    plateType2: pickAllowed(PLATE_TYPES_2, read('plateType2')),
-    shape: pickAllowed(PLATE_SHAPES, read('shape')),
-    diameterCm: pickAllowed(PLATE_DIAMETERS_CM, read('diameterCm')),
-    volumeMl: pickAllowed(VOLUMES_ML, read('volumeMl')),
-    cupType: pickAllowed(CUP_TYPES, read('cupType')),
-    servesCount: pickAllowed(SERVES_COUNTS, read('servesCount')),
-    burnTimeHours: pickAllowed(BURN_TIMES_HOURS, read('burnTimeHours')),
-    scent: pickAllowed(CANDLE_SCENTS, read('scent')),
-    waxType: pickAllowed(WAX_TYPES, read('waxType')),
-    vesselMaterial: pickAllowed(VESSEL_MATERIALS, read('vesselMaterial')),
-    setType: pickAllowed(SET_TYPES, read('setType')),
-    setContents: pickAllowed(SET_CONTENTS, read('setContents')),
-  };
+  return Object.fromEntries(
+    keys.flatMap(key => {
+      const values = readValues(input, key).filter(value =>
+        VALUE_PATTERN.test(value),
+      );
+      return values.length > 0 ? [[key, values]] : [];
+    }),
+  );
 }
 
 /** Non-negative whole UAH; anything else is dropped. */
@@ -155,8 +137,14 @@ export function normalizePriceBounds(bounds: PriceBounds): PriceBounds {
   };
 }
 
-/** Parses untrusted search params; unknown keys/values are dropped. */
-export function parseCatalogQuery(input: SearchParamsInput): CatalogQuery {
+/**
+ * Parses untrusted search params; only the dictionary's filter params are
+ * read (unknown keys are dropped, values are shape-checked).
+ */
+export function parseCatalogQuery(
+  input: SearchParamsInput,
+  vocabulary: CatalogVocabulary,
+): CatalogQuery {
   const category = readFirst(input, 'category');
   const sort = readFirst(input, 'sort');
   const search = readFirst(input, 'search');
@@ -167,10 +155,9 @@ export function parseCatalogQuery(input: SearchParamsInput): CatalogQuery {
     ...(search && { search }),
     page: parsePage(readFirst(input, 'page')),
     filters: {
-      attributes: parseAttributeFilters(input),
-      features: pickAllowed(
-        PRODUCT_FEATURE_FLAGS,
-        readValues(input, 'features'),
+      attributes: parseAttributeFilters(input, vocabulary.attributes),
+      features: readValues(input, 'features').filter(flag =>
+        vocabulary.features.includes(flag),
       ),
       collections: readValues(input, 'collection').filter(slug =>
         SLUG_PATTERN.test(slug),
@@ -198,26 +185,25 @@ export function getFilterValues(
       return filters.collections;
     case 'season':
       return filters.seasons;
-    default: {
-      const values: readonly (string | number)[] =
-        filters.attributes[param] ?? [];
-      return values.map(String);
-    }
+    default:
+      return filters.attributes[param] ?? [];
   }
 }
 
-export const CATALOG_FILTER_PARAMS: readonly CatalogFilterParam[] = [
-  ...PRODUCT_ATTRIBUTE_FILTER_KEYS,
-  'features',
-  'collection',
-  'season',
-];
+/** Params that can hold values: attribute groups, then features, collections, seasons. */
+export function getFilterParams(
+  filters: ProductFilters,
+): readonly CatalogFilterParam[] {
+  return [...Object.keys(filters.attributes), ...UI_FILTER_PARAMS];
+}
 
 function serializeFilters(filters: ProductFilters): Record<string, string> {
-  const entries = CATALOG_FILTER_PARAMS.map(
-    param =>
-      [param, getFilterValues(filters, param).join(VALUE_SEPARATOR)] as const,
-  ).filter(([, value]) => value !== '');
+  const entries = getFilterParams(filters)
+    .map(
+      param =>
+        [param, getFilterValues(filters, param).join(VALUE_SEPARATOR)] as const,
+    )
+    .filter(([, value]) => value !== '');
   const { min, max } = filters.price;
 
   return {
@@ -250,20 +236,28 @@ export function serializeCatalogPage(
   };
 }
 
-/** Replaces one group's values; the result is re-validated through the parser. */
+/** Replaces one group's values (deduplicated; an empty list drops the group). */
 export function setFilterValues(
   filters: ProductFilters,
   param: CatalogFilterParam,
   values: readonly string[],
 ): ProductFilters {
-  const raw = new URLSearchParams(serializeFilters(filters));
-  if (values.length) {
-    raw.set(param, values.join(VALUE_SEPARATOR));
-  } else {
-    raw.delete(param);
+  const unique = [...new Set(values)];
+  switch (param) {
+    case 'features':
+      return { ...filters, features: unique };
+    case 'collection':
+      return { ...filters, collections: unique };
+    case 'season':
+      return { ...filters, seasons: unique };
+    default: {
+      const { [param]: _previous, ...rest } = filters.attributes;
+      return {
+        ...filters,
+        attributes: unique.length > 0 ? { ...rest, [param]: unique } : rest,
+      };
+    }
   }
-
-  return parseCatalogQuery(raw).filters;
 }
 
 /** Adds/removes one value of a group. */
@@ -304,7 +298,7 @@ export function setCatalogSort(
 
 /** Option values, plus one for a price range. */
 export function countActiveFilters(filters: ProductFilters): number {
-  return CATALOG_FILTER_PARAMS.reduce(
+  return getFilterParams(filters).reduce(
     (total, param) => total + getFilterValues(filters, param).length,
     hasPriceBounds(filters) ? 1 : 0,
   );
@@ -328,33 +322,38 @@ export type FilterableProduct<V extends FilterableVariant> = {
   variants: readonly V[];
 };
 
-/** Values of one attribute (arrays such as `setContents` flatten). */
+/** Values of one attribute as URL strings (lists flatten, flags have none). */
 export function getAttributeValues(
   attributes: ProductAttributes | undefined,
-  key: ProductAttributeFilterKey,
-): readonly (string | number)[] {
-  const value: string | number | readonly (string | number)[] | undefined =
-    attributes?.[key];
-  if (value === undefined) {
+  key: string,
+): readonly string[] {
+  const value: AttributeValue | undefined = attributes?.[key];
+  if (value === undefined || typeof value === 'boolean') {
     return [];
   }
-  return typeof value === 'object' ? value : [value];
+  return typeof value === 'number' ? [String(value)] : value;
 }
 
 /**
- * Does the product carry `value` for `key`? Variant-level keys look across
- * every SKU, parent-level keys at the shared attributes.
+ * Is `key` stored on the product (shared by its SKUs)? Otherwise it is a
+ * variant attribute, checked per SKU. One key lives on one level only.
  */
+const isProductLevel = (
+  product: FilterableProduct<FilterableVariant>,
+  key: string,
+) => key in product.attributes;
+
+/** Does the product carry `value` for `key`, on itself or on any of its SKUs? */
 export function hasAttributeValue(
   product: FilterableProduct<FilterableVariant>,
-  key: ProductAttributeFilterKey,
-  value: string | number,
+  key: string,
+  value: string,
 ): boolean {
-  return isVariantAttributeKey(key)
-    ? product.variants.some(variant =>
+  return isProductLevel(product, key)
+    ? getAttributeValues(product.attributes, key).includes(value)
+    : product.variants.some(variant =>
         getAttributeValues(variant.attributes, key).includes(value),
-      )
-    : getAttributeValues(product.attributes, key).includes(value);
+      );
 }
 
 export function isInPriceBounds(price: number, bounds: PriceBounds): boolean {
@@ -387,8 +386,8 @@ export function getPriceExtent(
 }
 
 type ActiveSelection = {
-  key: ProductAttributeFilterKey;
-  values: readonly (string | number)[];
+  key: string;
+  values: readonly string[];
 };
 
 const matchesSelection = (
@@ -396,17 +395,13 @@ const matchesSelection = (
   { key, values }: ActiveSelection,
 ) => getAttributeValues(attributes, key).some(value => values.includes(value));
 
-/** Attribute groups with at least one selected value, split by level. */
-export function getActiveSelections(filters: ProductFilters) {
-  const product: ActiveSelection[] = [];
-  const variant: ActiveSelection[] = [];
-  for (const key of PRODUCT_ATTRIBUTE_FILTER_KEYS) {
-    const values: readonly (string | number)[] = filters.attributes[key] ?? [];
-    if (values.length > 0) {
-      (isVariantAttributeKey(key) ? variant : product).push({ key, values });
-    }
-  }
-  return { product, variant };
+/** Attribute groups with at least one selected value. */
+export function getActiveSelections(
+  filters: ProductFilters,
+): readonly ActiveSelection[] {
+  return Object.entries(filters.attributes).flatMap(([key, values]) =>
+    values.length > 0 ? [{ key, values }] : [],
+  );
 }
 
 /**
@@ -422,8 +417,13 @@ export function getMatchingVariants<V extends FilterableVariant>(
   // Callers matching many products against one filter set pass it precomputed
   active = getActiveSelections(filters),
 ): V[] {
+  // Product-level groups apply to the product, the rest to each SKU
+  const productLevel = active.filter(({ key }) => isProductLevel(product, key));
+  const variantLevel = active.filter(
+    ({ key }) => !isProductLevel(product, key),
+  );
   const productMatches =
-    active.product.every(selection =>
+    productLevel.every(selection =>
       matchesSelection(product.attributes, selection),
     ) &&
     filters.features.every(flag => product.attributes[flag] === true) &&
@@ -437,13 +437,13 @@ export function getMatchingVariants<V extends FilterableVariant>(
     return [];
   }
   const hasPrice = hasPriceBounds(filters);
-  if (active.variant.length === 0 && !hasPrice) {
+  if (variantLevel.length === 0 && !hasPrice) {
     return [...product.variants];
   }
 
   return product.variants.filter(
     variant =>
-      active.variant.every(selection =>
+      variantLevel.every(selection =>
         matchesSelection(variant.attributes, selection),
       ) &&
       (!hasPrice || isInPriceBounds(variant.price.amount, filters.price)),

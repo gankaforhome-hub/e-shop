@@ -22,18 +22,23 @@ export function ProductTypeList({
       scrollClassName="-mx-3 -my-2 w-[calc(100%+1.5rem)] scroll-px-3 px-3 py-4"
       className={className}
     >
-      {categories.map(item => (
-        <li
-          key={item.id}
-          className="flex w-[calc((100%-36px)/3.5)] min-w-20 shrink-0 snap-start justify-center sm:w-auto"
-        >
-          <CategoryCard
-            slug={item.slug}
-            title={item.title}
-            image={item.image}
-          />
-        </li>
-      ))}
+      {categories
+        .flatMap(({ image, ...item }) =>
+          // A category without an image (set later in the CMS) stays catalog-only
+          image ? [{ ...item, image }] : [],
+        )
+        .map(item => (
+          <li
+            key={item.id}
+            className="flex w-[calc((100%-36px)/3.5)] min-w-20 shrink-0 snap-start justify-center sm:w-auto"
+          >
+            <CategoryCard
+              slug={item.slug}
+              title={item.title}
+              image={item.image}
+            />
+          </li>
+        ))}
     </ScrollableContainer>
   );
 }
