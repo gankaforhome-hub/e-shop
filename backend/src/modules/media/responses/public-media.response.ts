@@ -57,6 +57,13 @@ export class PublicMediaResponse {
   objectPosition: string;
 
   @ApiProperty({
+    description:
+      'Zoom into objectPosition on top of object-fit: cover (1 = none); CSS scale with transform-origin = objectPosition',
+    example: 1,
+  })
+  zoom: number;
+
+  @ApiProperty({
     description: 'All variants, narrowest first',
     type: [PublicMediaVariantResponse],
   })

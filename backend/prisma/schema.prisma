@@ -899,6 +899,8 @@ model Media {
   // Focal point for CSS object-position, 0..1 (CHECK in the migration)
   focalX       Float          @default(0.5) @map("focal_x")
   focalY       Float          @default(0.5) @map("focal_y")
+  // Zoom into the focal point on top of object-fit: cover, 1 (none) to 3 (CHECK in the migration)
+  zoom         Float          @default(1)
   // { x, y, width, height } as 0..1 fractions of the original; the DTO checks the shape
   cropData     Json?          @map("crop_data")
   // No foreign key, as in AuditLog

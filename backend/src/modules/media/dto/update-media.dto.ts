@@ -14,7 +14,11 @@ import {
   ValidatorConstraint,
   ValidatorConstraintInterface,
 } from 'class-validator';
-import { MEDIA_ALT_MAX_LENGTH } from '../media.constants';
+import {
+  MEDIA_ALT_MAX_LENGTH,
+  MEDIA_ZOOM_MAX,
+  MEDIA_ZOOM_MIN,
+} from '../media.constants';
 
 // The side must end inside the image: offset + size ≤ 1
 @ValidatorConstraint({ name: 'FitsInsideImage', async: false })
@@ -112,6 +116,18 @@ export class UpdateMediaDto {
   @Min(0)
   @Max(1)
   focalY?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Zoom into the focal point on top of object-fit: cover, 1 (whole crop) to 3',
+    minimum: MEDIA_ZOOM_MIN,
+    maximum: MEDIA_ZOOM_MAX,
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(MEDIA_ZOOM_MIN)
+  @Max(MEDIA_ZOOM_MAX)
+  zoom?: number;
 
   @ApiPropertyOptional({
     description: 'Crop of the original in fractions; null clears it',

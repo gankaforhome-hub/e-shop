@@ -140,7 +140,7 @@ export class MediaService {
 
   async update(
     id: string,
-    { alt, focalX, focalY, cropData }: UpdateMediaDto,
+    { alt, focalX, focalY, zoom, cropData }: UpdateMediaDto,
     { actorId, ip }: IMediaActor,
   ): Promise<MediaResponse> {
     await this.getOrThrow(id);
@@ -150,6 +150,7 @@ export class MediaService {
         alt,
         focalX,
         focalY,
+        zoom,
         //COMMENT null clears the crop; Prisma needs DbNull for a nullable Json column
         cropData:
           cropData === null
@@ -158,8 +159,12 @@ export class MediaService {
       },
       { actorId, ip, action: 'media.update', targetId: id },
     );
-    //COMMENT alt and focal point show on every collection that uses the image
-    this.revalidation.notify([storefrontTags.collections]);
+    //COMMENT alt, focal point and zoom show wherever the image is used
+    this.revalidation.notify([
+      storefrontTags.collections,
+      storefrontTags.banners,
+      storefrontTags.products,
+    ]);
     return this.toResponse(media);
   }
 
@@ -225,6 +230,7 @@ export class MediaService {
       focalX: media.focalX,
       focalY: media.focalY,
       objectPosition: toObjectPosition(media.focalX, media.focalY),
+      zoom: media.zoom,
       variants,
     };
   }
@@ -247,6 +253,7 @@ export class MediaService {
       focalX: media.focalX,
       focalY: media.focalY,
       objectPosition: toObjectPosition(media.focalX, media.focalY),
+      zoom: media.zoom,
       //COMMENT the DTO checked the shape before it was stored
       cropData: media.cropData as unknown as CropDataResponse | null,
       createdAt: media.createdAt,

@@ -171,7 +171,8 @@ export class MediaController {
   @ApiNoContentResponse({ description: 'Deleted' })
   @ApiNotFoundResponse({ description: 'Unknown media' })
   @ApiConflictResponse({
-    description: 'The media is in use (collection cover, banner or category image)',
+    description:
+      'The media is in use (collection cover, banner or category image)',
   })
   remove(
     @UUIDParam('id') id: string,

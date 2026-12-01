@@ -90,6 +90,13 @@ export class MediaResponse {
   objectPosition: string;
 
   @ApiProperty({
+    description:
+      'Zoom into objectPosition on top of object-fit: cover (1 = none); CSS scale with transform-origin = objectPosition',
+    example: 1,
+  })
+  zoom: number;
+
+  @ApiProperty({
     description: 'Crop of the original in fractions',
     type: CropDataResponse,
     nullable: true,
