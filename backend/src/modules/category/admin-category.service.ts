@@ -344,7 +344,11 @@ export class AdminCategoryService {
 
   // Changes the storefront category list (the storefront reads it in the next step)
   private notifyStorefront() {
-    this.revalidation.notify([storefrontTags.categories]);
+    // Products of a hidden category leave the storefront too
+    this.revalidation.notify([
+      storefrontTags.categories,
+      storefrontTags.products,
+    ]);
   }
 
   private async getOrThrow(id: string): Promise<AdminCategory> {

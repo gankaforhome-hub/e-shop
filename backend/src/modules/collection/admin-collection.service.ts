@@ -158,11 +158,12 @@ export class AdminCollectionService {
     this.notifyStorefront(slug);
   }
 
-  // Banners take their fallback title and visibility from the collection
+  // Banners and products take their visibility (and banners the fallback title) from the collection
   private notifyStorefront(...slugs: (string | null | undefined)[]) {
     this.revalidation.notify([
       storefrontTags.collections,
       storefrontTags.banners,
+      storefrontTags.products,
       ...slugs
         .filter((slug): slug is string => !!slug)
         .map(storefrontTags.collection),
