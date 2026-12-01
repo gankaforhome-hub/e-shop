@@ -74,6 +74,7 @@ export class ProductService {
         description: t.description,
         // Written only through the DTO shape
         characteristics: t.characteristics as ProductCharacteristic[],
+        care: t.care,
         metaTitle: t.metaTitle,
         metaDescription: t.metaDescription,
       })),

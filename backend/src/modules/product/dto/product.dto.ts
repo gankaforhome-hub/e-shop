@@ -102,6 +102,18 @@ export class ProductTranslationDto {
   characteristics?: CharacteristicDto[];
 
   @ApiPropertyOptional({
+    description:
+      'Care and use on the product page; the category text is used when empty',
+    type: String,
+    nullable: true,
+    maxLength: 2000,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  care?: string | null;
+
+  @ApiPropertyOptional({
     description: 'Meta title; the title is used when empty',
     type: String,
     nullable: true,

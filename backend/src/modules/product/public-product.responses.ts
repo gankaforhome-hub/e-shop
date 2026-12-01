@@ -23,6 +23,7 @@ export class PublicProductTranslationResponse {
   @ApiProperty() description: string;
   @ApiProperty({ type: [ProductCharacteristicResponse] })
   characteristics: ProductCharacteristicResponse[];
+  @ApiProperty({ type: String, nullable: true }) care: string | null;
   @ApiProperty({ type: String, nullable: true }) metaTitle: string | null;
   @ApiProperty({ type: String, nullable: true }) metaDescription: string | null;
 }

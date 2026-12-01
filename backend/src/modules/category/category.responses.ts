@@ -7,6 +7,7 @@ export class CategoryTranslationResponse {
   @ApiProperty() title: string;
   @ApiProperty() description: string;
   @ApiProperty({ type: String, nullable: true }) imageAlt: string | null;
+  @ApiProperty({ type: String, nullable: true }) care: string | null;
   @ApiProperty({ type: String, nullable: true }) metaTitle: string | null;
   @ApiProperty({ type: String, nullable: true }) metaDescription: string | null;
 }
@@ -85,6 +86,12 @@ export class CategoryResponse {
   @ApiProperty() description: string;
   @ApiProperty({ type: PublicMediaResponse, nullable: true })
   image: PublicMediaResponse | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Care and use for its products without a text of their own',
+  })
+  care: string | null;
   @ApiProperty({ description: 'Meta title, or the title' }) metaTitle: string;
   @ApiProperty({ description: 'Meta description, or the description' })
   metaDescription: string;

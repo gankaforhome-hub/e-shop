@@ -125,15 +125,14 @@ export type ProductTranslationData = {
   title: string;
   description: string;
   characteristics: ProductCharacteristic[];
+  care: string | null;
   metaTitle: string | null;
   metaDescription: string | null;
 };
 
 export type VariantData = {
-  // Missing: a new variant
+  // Missing: a new variant (its SKU comes from the counters)
   id?: string;
-  // Missing: proposed from the counters
-  sku?: string;
   price: number;
   compareAtPrice: number | null;
   isActive: boolean;

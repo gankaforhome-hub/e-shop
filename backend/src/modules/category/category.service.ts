@@ -45,6 +45,7 @@ export class CategoryService {
         // The alt of this language first, then the media's own, then the title
         alt: translation.imageAlt ?? category.image.alt ?? title,
       },
+      care: translation.care,
       metaTitle: translation.metaTitle ?? title,
       metaDescription: translation.metaDescription ?? description,
     };

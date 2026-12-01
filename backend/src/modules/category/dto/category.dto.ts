@@ -61,6 +61,18 @@ export class CategoryTranslationDto {
   imageAlt?: string | null;
 
   @ApiPropertyOptional({
+    description:
+      'Care and use shown on the pages of its products that have no text of their own',
+    type: String,
+    nullable: true,
+    maxLength: 2000,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  care?: string | null;
+
+  @ApiPropertyOptional({
     description: 'Meta title; the title is used when empty',
     type: String,
     nullable: true,

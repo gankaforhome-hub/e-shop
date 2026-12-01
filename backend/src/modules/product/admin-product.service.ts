@@ -58,12 +58,14 @@ type CategoryAttributes = Awaited<
 
 const toTranslationData = ({
   characteristics,
+  care,
   metaTitle,
   metaDescription,
   ...texts
 }: ProductTranslationDto): ProductTranslationData => ({
   ...texts,
   characteristics: characteristics ?? [],
+  care: care?.trim() || null,
   metaTitle: metaTitle || null,
   metaDescription: metaDescription || null,
 });
@@ -658,6 +660,7 @@ export class AdminProductService {
         description: t.description,
         // Written only through the DTO shape
         characteristics: t.characteristics as ProductCharacteristic[],
+        care: t.care,
         metaTitle: t.metaTitle,
         metaDescription: t.metaDescription,
       })),

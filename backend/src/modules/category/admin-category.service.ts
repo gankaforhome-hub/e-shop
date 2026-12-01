@@ -61,6 +61,7 @@ const toTranslationData = (
   metaTitle: null,
   metaDescription: null,
   ...t,
+  care: t.care?.trim() || null,
 });
 
 @Injectable()
@@ -432,6 +433,7 @@ export class AdminCategoryService {
         title: t.title,
         description: t.description,
         imageAlt: t.imageAlt,
+        care: t.care,
         metaTitle: t.metaTitle,
         metaDescription: t.metaDescription,
       })),
