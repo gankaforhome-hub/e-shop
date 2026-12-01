@@ -39,6 +39,11 @@ export const MAIL_FROM = 'MAIL_FROM';
 
 export const TURNSTILE_SECRET_KEY = 'TURNSTILE_SECRET_KEY';
 
+//COMMENT CMS machine translation uk → en: Azure when its key is set, else DeepL, else off
+export const AZURE_TRANSLATOR_KEY = 'AZURE_TRANSLATOR_KEY';
+export const AZURE_TRANSLATOR_REGION = 'AZURE_TRANSLATOR_REGION';
+export const DEEPL_API_KEY = 'DEEPL_API_KEY';
+
 //COMMENT storefront Google sign-in (POST /auth/google); unset = off
 export const GOOGLE_CLIENT_ID = 'GOOGLE_CLIENT_ID';
 export const GOOGLE_CLIENT_SECRET = 'GOOGLE_CLIENT_SECRET';

@@ -59,6 +59,20 @@ class EnvironmentVariables {
   @IsString()
   TURNSTILE_SECRET_KEY?: string;
 
+  //COMMENT CMS "Translate from Ukrainian": Azure Translator (key + region of the resource) wins,
+  //COMMENT else DeepL; all empty means off
+  @IsOptional()
+  @IsString()
+  AZURE_TRANSLATOR_KEY?: string;
+
+  @IsOptional()
+  @IsString()
+  AZURE_TRANSLATOR_REGION?: string;
+
+  @IsOptional()
+  @IsString()
+  DEEPL_API_KEY?: string;
+
   //COMMENT storefront Google sign-in; both unset = POST /auth/google answers 404
   @IsOptional()
   @IsString()

@@ -11,6 +11,7 @@ import { BannerModule } from '@modules/banner/banner.module';
 import { CategoryModule } from '@modules/category/category.module';
 import { ProductModule } from '@modules/product/product.module';
 import { SlugRedirectModule } from '@modules/slug-redirect/slug-redirect.module';
+import { TranslationModule } from '@modules/translation/translation.module';
 import { JwtAuthGuard } from '@modules/auth/guards/jwt-auth.guard';
 import { CollectionModule } from '@modules/collection/collection.module';
 import { CookieModule } from '@modules/cookie/cookie.module';
@@ -34,6 +35,7 @@ import { APP_GUARD } from '@nestjs/core';
     BannerModule,
     CategoryModule,
     ProductModule,
+    TranslationModule,
     SlugRedirectModule,
   ],
   providers: [
