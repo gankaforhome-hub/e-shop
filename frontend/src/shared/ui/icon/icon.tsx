@@ -52,18 +52,12 @@ import { cn } from '@/shared/lib/utils';
 import { type IconName } from '@/shared/types';
 
 import {
-  ApplepayIcon,
   FacebookIcon,
-  GooglepayIcon,
   InstagramIcon,
-  LiqpayIcon,
   LogoIcon,
   LogoTextIcon,
-  MasterCardIcon,
-  PaypalIcon,
   SpinnerIcon,
   TelegramIcon,
-  VisaIcon,
 } from './custom-icon';
 
 export type IconComponent = ComponentType<
@@ -117,15 +111,9 @@ export const ICON_MAP = {
   eye: Eye,
   'eye-off': EyeOff,
   'breadcrumb-separator': Slash,
-  liqpay: LiqpayIcon,
-  mastercard: MasterCardIcon,
-  paypal: PaypalIcon,
-  visa: VisaIcon,
   facebook: FacebookIcon,
   instagram: InstagramIcon,
   telegram: TelegramIcon,
-  applepay: ApplepayIcon,
-  googlepay: GooglepayIcon,
   'logo-icon': LogoIcon,
   'logo-text': LogoTextIcon,
   spinner: SpinnerIcon,

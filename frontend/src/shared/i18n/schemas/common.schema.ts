@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { type AppRoutes, type ExternalHref } from '@/shared/config/routes';
 import { locales, type Locale } from '@/shared/i18n/routing';
-import { type IconName } from '@/shared/types';
+import { type IconName, type PaymentIconName } from '@/shared/types';
 
 export const iconNameSchema = z.string() as z.ZodType<IconName>;
 
@@ -19,7 +19,7 @@ export type NavItem = z.infer<typeof navItemSchema>;
 
 export const paymentMethodItemSchema = z.object({
   label: z.string(),
-  icon: iconNameSchema,
+  icon: z.string() as z.ZodType<PaymentIconName>,
 });
 
 export const paymentMethodListSchema = z.array(paymentMethodItemSchema);

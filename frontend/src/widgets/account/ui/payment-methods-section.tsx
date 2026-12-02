@@ -3,6 +3,7 @@ import { getDictionary } from '@/shared/i18n/get-dictionary';
 import { type Locale } from '@/shared/i18n/routing';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Icon } from '@/shared/ui/icon';
+import { PaymentIcon } from '@/shared/ui/icon/payment-icon';
 import { Panel } from '@/shared/ui/panel';
 import { Text } from '@/shared/ui/text';
 
@@ -39,7 +40,11 @@ export async function PaymentMethodsSection({ lang }: { lang: Locale }) {
                   className="text-icon size-7 stroke-[1.25]"
                 />
               ) : (
-                <Icon name={method.brand} aria-hidden className="h-8 w-12" />
+                <PaymentIcon
+                  name={method.brand}
+                  aria-hidden
+                  className="h-8 w-12"
+                />
               )}
               {method.isDefault ? (
                 <Text

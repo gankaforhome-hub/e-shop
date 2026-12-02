@@ -1,10 +1,10 @@
-import { type IconName } from '@/shared/types';
+import { type PaymentIconName } from '@/shared/types';
 import { Heading } from '@/shared/ui/heading';
-import { Icon } from '@/shared/ui/icon';
+import { PaymentIcon } from '@/shared/ui/icon/payment-icon';
 
 interface IPaymentBadgesProps {
   heading: string;
-  methods: { label: string; icon: IconName }[];
+  methods: { label: string; icon: PaymentIconName }[];
   className?: string;
 }
 
@@ -24,7 +24,7 @@ export function PaymentBadges({
             key={method.label}
             className="border-border rounded-md border px-4 py-2"
           >
-            <Icon
+            <PaymentIcon
               name={method.icon}
               className="h-9 w-12 stroke-0"
               aria-hidden="true"

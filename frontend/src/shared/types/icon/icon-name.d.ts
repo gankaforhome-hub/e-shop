@@ -49,10 +49,8 @@ export type IconName =
   | 'phone'
   | 'facebook'
   | 'instagram'
-  | 'telegram'
-  | 'applepay'
-  | 'googlepay'
-  | 'liqpay'
-  | 'mastercard'
-  | 'paypal'
-  | 'visa';
+  | 'telegram';
+
+/** Payment brand marks: `<PaymentIcon>` (`@/shared/ui/icon/payment-icon`), not `<Icon>`. */
+export type PaymentIconName =
+  'applepay' | 'googlepay' | 'liqpay' | 'mastercard' | 'paypal' | 'visa';

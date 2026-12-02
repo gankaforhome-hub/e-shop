@@ -5,15 +5,15 @@ import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
 
 import { isPaymentAvailable, paymentMethods } from '@/entities/order';
-import { type IconName } from '@/shared/types';
+import { type PaymentIconName } from '@/shared/types';
 import { ErrorMessage } from '@/shared/ui/error-message';
-import { Icon } from '@/shared/ui/icon';
+import { PaymentIcon } from '@/shared/ui/icon/payment-icon';
 import { RadioGroup } from '@/shared/ui/radio-group';
 
 import { ChoiceCard } from './choice-card';
 import { type CheckoutFormValues } from '../model/checkout.schema';
 
-const LIQPAY_BRANDS: IconName[] = ['liqpay', 'visa', 'mastercard'];
+const LIQPAY_BRANDS: PaymentIconName[] = ['liqpay', 'visa', 'mastercard'];
 
 export function PaymentFields() {
   const t = useTranslations('common.checkout');
@@ -45,7 +45,7 @@ export function PaymentFields() {
                   method === 'liqpay' && (
                     <span className="hidden shrink-0 items-center gap-1.5 sm:flex">
                       {LIQPAY_BRANDS.map(brand => (
-                        <Icon
+                        <PaymentIcon
                           key={brand}
                           name={brand}
                           aria-hidden="true"

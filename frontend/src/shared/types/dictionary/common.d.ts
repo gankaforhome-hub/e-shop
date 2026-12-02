@@ -1,5 +1,9 @@
 import { type ExternalHref, type RouteValue } from '@/shared/config/routes';
-import { type IconName, type IconT } from '@/shared/types';
+import {
+  type IconName,
+  type IconT,
+  type PaymentIconName,
+} from '@/shared/types';
 
 export type ImageAsset = {
   src: string;
@@ -36,10 +40,7 @@ export type SocialLink = {
 };
 
 export type PaymentIcon = {
-  icon: Extract<
-    IconName,
-    'mastercard' | 'visa' | 'paypal' | 'applepay' | 'googlepay' | 'liqpay'
-  >;
+  icon: PaymentIconName;
   ariaLabel: string;
 };
 

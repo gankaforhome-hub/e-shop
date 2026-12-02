@@ -1,2 +1,2 @@
-export { type IconName } from './icon-name';
+export { type IconName, type PaymentIconName } from './icon-name';
 export { type IconT } from './icon-type';
