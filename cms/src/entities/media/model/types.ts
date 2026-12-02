@@ -39,6 +39,8 @@ export type Media = {
   focalY: number;
   /** CSS `object-position` derived from the focal point */
   objectPosition: string;
+  /** Zoom into `objectPosition` on top of `object-fit: cover`, 1 (none) .. 3 */
+  zoom: number;
   cropData: MediaCropData | null;
   createdAt: string;
   updatedAt: string;
@@ -55,5 +57,6 @@ export type UpdateMediaInput = {
   alt?: string | null;
   focalX?: number;
   focalY?: number;
+  zoom?: number;
   cropData?: MediaCropData | null;
 };

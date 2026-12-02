@@ -5,7 +5,12 @@ import { z } from 'zod';
 import { type Media } from '@/entities/media';
 import { apiRequest } from '@/shared/api/api-client';
 
-import { MEDIA_ALT_MAX_LENGTH, type MediaErrorKey } from '../model/media-error';
+import {
+  MEDIA_ALT_MAX_LENGTH,
+  MEDIA_ZOOM_MAX,
+  MEDIA_ZOOM_MIN,
+  type MediaErrorKey,
+} from '../model/media-error';
 
 export type MediaActionResult =
   { ok: true; media: Media } | { ok: false; error: MediaErrorKey };
@@ -56,11 +61,12 @@ const updateMediaSchema = z.object({
   alt: z.string().max(MEDIA_ALT_MAX_LENGTH).nullable().optional(),
   focalX: z.number().min(0).max(1).optional(),
   focalY: z.number().min(0).max(1).optional(),
+  zoom: z.number().min(MEDIA_ZOOM_MIN).max(MEDIA_ZOOM_MAX).optional(),
 });
 
 export type UpdateMediaActionInput = z.input<typeof updateMediaSchema>;
 
-/** Changes the alt text and/or the focal point of an uploaded image. */
+/** Changes the alt text, the focal point and/or the zoom of an uploaded image. */
 export async function updateMediaAction(
   input: UpdateMediaActionInput,
 ): Promise<MediaActionResult> {

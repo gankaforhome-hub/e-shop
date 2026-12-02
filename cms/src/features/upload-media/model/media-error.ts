@@ -11,3 +11,6 @@ export type MediaErrorKey =
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 export const MEDIA_ALT_MAX_LENGTH = 250;
+/** Backend `MEDIA_ZOOM_MIN` / `MEDIA_ZOOM_MAX` (media.constants.ts, CHECK in the migration) */
+export const MEDIA_ZOOM_MIN = 1;
+export const MEDIA_ZOOM_MAX = 3;
