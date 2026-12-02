@@ -1089,11 +1089,20 @@
       "empty": "No images yet.",
       "lead": "Lead",
       "position": "Image {n}",
-      "fit": "How to fit",
+      "fit": "How the card shows it",
+      "fitHint": "“Crop” fills the product card; choose the visible part with “Choose area”. “Whole” shows the entire photo with margins: good for items on a white background.",
       "fits": {
-        "COVER": "Fill the card",
-        "CONTAIN": "Show it whole"
+        "COVER": "Crop",
+        "CONTAIN": "Whole"
       },
+      "chooseArea": "Choose area",
+      "areaTitle": "{photo}: visible area",
+      "areaDescription": "Drag the frame and shrink it with “Zoom” to show a smaller part of a large photo. What is inside appears on the product card. Changes are saved right away for this photo.",
+      "areaPreview": "How the card shows this photo",
+      "areaClose": "Close",
+      "areaStep": "Photo {step} of {total}.",
+      "areaNext": "Next",
+      "areaDone": "Done",
       "up": "Up",
       "down": "Down",
       "remove": "Remove the image",
