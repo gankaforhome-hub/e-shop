@@ -61,7 +61,10 @@ export function CrmStatus({ productId, crm }: CrmStatusProps) {
         })
       : crm.state === 'synced'
         ? t('states.pending')
-        : t(`states.${crm.state}`);
+        : crm.state === 'gone'
+          ? t('states.gone', { skus: crm.error ?? '' })
+          : t(`states.${crm.state}`);
+  const isProblem = crm.state === 'failed' || crm.state === 'gone';
 
   return (
     <Card>
@@ -72,11 +75,12 @@ export function CrmStatus({ productId, crm }: CrmStatusProps) {
         <Text
           role="status"
           size="sm"
-          variant={crm.state === 'failed' ? 'destructive' : 'default'}
+          variant={isProblem ? 'destructive' : 'default'}
         >
           {stateText}
         </Text>
-        {crm.error ? (
+        {/* A gone product's error holds its SKUs, already in the state text */}
+        {crm.error && crm.state !== 'gone' ? (
           <Text size="sm" variant="destructive">
             {crm.state === 'pending' ? t('retrying') : t('error')} {crm.error}
           </Text>
@@ -109,7 +113,7 @@ export function CrmStatus({ productId, crm }: CrmStatusProps) {
         {crm.state !== 'pending' || crm.error ? (
           <Button
             type="button"
-            variant={crm.state === 'failed' ? 'default' : 'ghost'}
+            variant={isProblem ? 'default' : 'ghost'}
             disabled={isPending}
             onClick={sendAgain}
           >

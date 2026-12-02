@@ -1206,7 +1206,8 @@
         "none": "Not sent yet. Saving the product or \"Send to the CRM\" queues it (an archived product or one without an active variant is not sent).",
         "pending": "Waiting to be sent: the product will be in the CRM within a minute or two.",
         "synced": "In the CRM. Last sent: {date}.",
-        "failed": "Could not be sent after several attempts."
+        "failed": "Could not be sent after several attempts.",
+        "gone": "Deleted in KeyCRM (found by the reconciliation): {skus}. Their stock on the site is 0. \"Send again\" or a save creates them in the CRM again with the same SKUs."
       },
       "hint": "Every save sends the title, description, photos, new variants and prices. SKUs and properties of sent variants never change in the CRM.",
       "retrying": "The CRM answered with an error, we will try again:",

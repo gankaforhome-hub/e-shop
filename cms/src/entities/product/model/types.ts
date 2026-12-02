@@ -135,7 +135,8 @@ export type ProductCollectionRef = {
 };
 
 /** `ProductCrmResponse` (backend product.responses.ts) */
-export type ProductCrmState = 'off' | 'none' | 'pending' | 'synced' | 'failed';
+export type ProductCrmState =
+  'off' | 'none' | 'pending' | 'synced' | 'failed' | 'gone';
 
 export type ProductCrm = {
   /** off: no CRM; none: never queued (saved before the CRM, archived, no active variant); pending: queued or running */
