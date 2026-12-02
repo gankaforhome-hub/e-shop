@@ -55,6 +55,7 @@ export function ScrollableContainer<T extends ElementType = 'div'>({
   const [scrollPercent, setScrollPercent] = useState(0);
   const [isScrollable, setIsScrollable] = useState(totalItems > 1);
   const [dotsCount, setDotsCount] = useState(initialDots);
+  const showProgress = indicatorType === 'progress' || indicatorType === 'both';
 
   const updateLayoutMetrics = useCallback(() => {
     const container = scrollRef.current;
@@ -91,8 +92,11 @@ export function ScrollableContainer<T extends ElementType = 'div'>({
     }
 
     const clampedScrollLeft = Math.min(maxScroll, Math.max(0, scrollLeft));
-    const currentProgress = (clampedScrollLeft / maxScroll) * 100;
-    setScrollPercent(currentProgress);
+    // Changes on every scroll frame: kept in state only when the bar is drawn,
+    // so dots-only and indicator-less rows don't re-render while scrolling
+    if (showProgress) {
+      setScrollPercent((clampedScrollLeft / maxScroll) * 100);
+    }
 
     setDotsCount(currentDotsCount => {
       if (currentDotsCount > 1) {
@@ -111,7 +115,7 @@ export function ScrollableContainer<T extends ElementType = 'div'>({
       }
       return currentDotsCount;
     });
-  }, []);
+  }, [showProgress]);
 
   const handleScroll = () => {
     if (animFrameId.current !== null) {
@@ -165,7 +169,6 @@ export function ScrollableContainer<T extends ElementType = 'div'>({
 
   const showDots =
     (indicatorType === 'dots' || indicatorType === 'both') && dotsCount > 1;
-  const showProgress = indicatorType === 'progress' || indicatorType === 'both';
 
   const progressMultiplier = Math.max(dotsCount, 1);
   const translateOffset =

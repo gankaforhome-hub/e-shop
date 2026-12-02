@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 
 import { useTranslations } from 'next-intl';
 
-import { cn } from '@/shared/lib/utils';
+import { cn, getScrollBehavior } from '@/shared/lib/utils';
 import { AppMedia } from '@/shared/ui/app-media';
 import {
   Carousel,
@@ -53,15 +53,26 @@ function ProductGalleryContent({
     }
   }, [api, activeMediaId, media]);
 
-  // Keep the active thumbnail in view
+  // Keep the active thumbnail in view inside the rail. Only the rail scrolls:
+  // `scrollIntoView` would also scroll the page (on mount, after "back" or a
+  // variant switch) whenever the rail is outside the viewport
   useEffect(() => {
     const activeThumb = thumbRefs.current[current];
-    if (activeThumb) {
-      activeThumb.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-        inline: 'nearest',
-      });
+    const rail = activeThumb?.closest('ul');
+    if (!activeThumb || !rail) {
+      return;
+    }
+    // The rail is vertical (lg+); below lg it is hidden and both rects are empty
+    const thumbRect = activeThumb.getBoundingClientRect();
+    const railRect = rail.getBoundingClientRect();
+    const offset =
+      thumbRect.top < railRect.top
+        ? thumbRect.top - railRect.top
+        : thumbRect.bottom > railRect.bottom
+          ? thumbRect.bottom - railRect.bottom
+          : 0;
+    if (offset !== 0) {
+      rail.scrollBy({ top: offset, behavior: getScrollBehavior() });
     }
   }, [current]);
 
