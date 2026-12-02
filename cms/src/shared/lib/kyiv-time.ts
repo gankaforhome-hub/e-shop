@@ -1,5 +1,6 @@
 /**
- * Banner schedules are entered in Kyiv time, whatever the editor's or the server's time zone:
+ * Banner schedules and the end of the product "new" badge are entered in Kyiv time, whatever
+ * the editor's or the server's time zone:
  * the shop runs in Ukraine, and the same value renders on the server and in the browser
  * (no hydration mismatch). Pure functions over `YYYY-MM-DDTHH:mm` (`<input type=datetime-local>`).
  */
@@ -78,4 +79,43 @@ export function kyivLocalToIso(value: string): string | null {
   // Two passes: the first guess may sit on the other side of a daylight-saving change
   const guess = asUtc - offsetAt(asUtc);
   return new Date(asUtc - offsetAt(guess)).toISOString();
+}
+
+/** Today's date in Kyiv as `YYYY-MM-DD`, moved by `addDays`. */
+export function kyivToday(addDays = 0): string {
+  const { year, month, day } = kyivParts(new Date());
+  return new Date(Date.UTC(year, month - 1, day + addDays))
+    .toISOString()
+    .slice(0, 10);
+}
+
+/**
+ * A last day `YYYY-MM-DD` (inclusive) → the ISO instant it ends: the next midnight in Kyiv.
+ * `null` for `''` or a malformed value.
+ */
+export function kyivDayEndToIso(date: string): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!match) {
+    return null;
+  }
+  const [year, month, day] = match.slice(1, 4).map(Number);
+  if (year === undefined || month === undefined || day === undefined) {
+    return null;
+  }
+  const next = new Date(Date.UTC(year, month - 1, day + 1))
+    .toISOString()
+    .slice(0, 10);
+  return kyivLocalToIso(`${next}T00:00`);
+}
+
+/** The instant a day ends (see `kyivDayEndToIso`) → that last day `YYYY-MM-DD`; `''` for none. */
+export function isoToKyivLastDay(iso: string | null): string {
+  if (!iso) {
+    return '';
+  }
+  // One minute before the end lands inside the last day, whatever the time of the instant
+  return isoToKyivLocal(new Date(Date.parse(iso) - 60_000).toISOString()).slice(
+    0,
+    10,
+  );
 }

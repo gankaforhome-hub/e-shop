@@ -6,8 +6,7 @@ import {
   type BannerLocale,
 } from '@/entities/banner';
 import { type Media } from '@/entities/media';
-
-import { isoToKyivLocal, kyivLocalToIso } from '../lib/kyiv-time';
+import { isoToKyivLocal, kyivLocalToIso } from '@/shared/lib/kyiv-time';
 
 //INFO Mirrors backend `CreateBannerDto`: the link matches its type, a URL slide has a uk title,
 //INFO texts ≤ 150 / 80 / 40, url ≤ 500 (an internal path or an http(s) link), the schedule ends

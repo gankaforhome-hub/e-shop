@@ -11,6 +11,11 @@ import {
   type AttributeValue,
   type ProductLocale,
 } from '@/entities/product';
+import {
+  isoToKyivLastDay,
+  kyivDayEndToIso,
+  kyivToday,
+} from '@/shared/lib/kyiv-time';
 
 //INFO Mirrors backend `CreateProductDto` / `VariantDto` (modules/product/dto/product.dto.ts). The
 //INFO form keeps prices as typed UAH text and attributes as one text (or list) per key; they become
@@ -161,9 +166,12 @@ export const productFormSchema = z
       .max(100, 'tooLong')
       .regex(SLUG_PATTERN, 'invalidSlug'),
     status: z.enum(PRODUCT_STATUSES),
+    showOnSite: z.boolean(),
     categoryId: z.string().min(1, 'required'),
     collectionId: z.string().min(1, 'required'),
-    badges: z.array(z.enum(PRODUCT_BADGES)),
+    badges: z.array(z.enum(PRODUCT_BADGES)).max(1),
+    // Last day (Kyiv) the "new" badge shows; '' = no end
+    newUntil: z.union([z.literal(''), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
     translations: z.object({ uk: translationSchema, en: translationSchema }),
     media: z.array(
       z.object({ media: mediaValue, objectFit: z.enum(MEDIA_FITS) }),
@@ -232,9 +240,11 @@ const attributeValueSchema = z.object({
 export const productRequestSchema = z.object({
   slug: z.string().regex(SLUG_PATTERN).max(100),
   status: z.enum(PRODUCT_STATUSES),
+  showOnSite: z.boolean(),
   categoryId: z.string().uuid(),
   collectionId: z.string().uuid(),
-  badges: z.array(z.enum(PRODUCT_BADGES)),
+  badges: z.array(z.enum(PRODUCT_BADGES)).max(1),
+  newUntil: z.string().datetime().nullable(),
   translations: z
     .array(
       z.object({
@@ -412,6 +422,9 @@ const toVariantValues = (variant: AdminVariant): VariantFormValues => ({
   mediaIds: variant.mediaIds,
 });
 
+/** How long a new product is marked "new" by default. */
+export const NEW_BADGE_DAYS = 30;
+
 /** Form values of an existing product, or of a new one (one empty variant). */
 export function toFormValues(product?: AdminProduct): ProductFormInput {
   const translationOf = (locale: ProductLocale): ProductTranslationValues => {
@@ -431,9 +444,14 @@ export function toFormValues(product?: AdminProduct): ProductFormInput {
   return {
     slug: product?.slug ?? '',
     status: product?.status ?? 'DRAFT',
+    showOnSite: product?.showOnSite ?? true,
     categoryId: product?.category.id ?? '',
     collectionId: product?.collection.id ?? '',
-    badges: product?.badges ?? [],
+    // A new product starts as "new" for 30 days; the editor may change or drop it
+    badges: product?.badges ?? ['NEW'],
+    newUntil: product
+      ? isoToKyivLastDay(product.newUntil)
+      : kyivToday(NEW_BADGE_DAYS),
     translations: { uk: translationOf('uk'), en: translationOf('en') },
     media: product?.media ?? [],
     attributes: toAttributeForm(product?.attributes ?? []),
@@ -457,19 +475,25 @@ export function toProductRequest(
   return {
     slug: values.slug,
     status: values.status,
+    showOnSite: values.showOnSite,
     categoryId: values.categoryId,
     collectionId: values.collectionId,
     badges: values.badges,
+    // Only a product marked "new" keeps an end date
+    newUntil: values.badges.includes('NEW')
+      ? kyivDayEndToIso(values.newUntil)
+      : null,
     translations: PRODUCT_LOCALES.filter(
       locale =>
         locale === 'uk' || !isTranslationEmpty(values.translations[locale]),
     ).map(languageCode => {
-      const { characteristics, metaTitle, metaDescription, ...texts } =
+      const { characteristics, care, metaTitle, metaDescription, ...texts } =
         values.translations[languageCode];
       return {
         languageCode,
         ...texts,
         characteristics: characteristics.filter(row => row.name && row.value),
+        care: orNull(care),
         metaTitle: orNull(metaTitle),
         metaDescription: orNull(metaDescription),
       };

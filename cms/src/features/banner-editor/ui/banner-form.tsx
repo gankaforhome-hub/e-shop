@@ -14,6 +14,7 @@ import {
   getLinkTargetTitle,
 } from '@/entities/banner';
 import { type Media } from '@/entities/media';
+import { SCHEDULE_TIME_ZONE } from '@/shared/lib/kyiv-time';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
@@ -30,7 +31,6 @@ import {
   createBannerAction,
   updateBannerAction,
 } from '../api/banner-actions';
-import { SCHEDULE_TIME_ZONE } from '../lib/kyiv-time';
 import {
   BANNER_LOCALES,
   type BannerErrorKey,

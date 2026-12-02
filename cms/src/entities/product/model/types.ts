@@ -10,13 +10,13 @@ export type ProductLocale = 'uk' | 'en';
 export const PRODUCT_STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
 
-/** Badges set by hand; "new", "sale" and "pre-order" are computed. */
-export const PRODUCT_BADGES = [
-  'BESTSELLER',
-  'LIMITED',
-  'MOST_POPULAR',
-] as const;
+/** Badges set by hand ("new" until `newUntil`); "sale" and "pre-order" are computed. */
+export const PRODUCT_BADGES = ['NEW', 'LIMITED', 'MOST_POPULAR'] as const;
 export type ProductBadge = (typeof PRODUCT_BADGES)[number];
+
+/** What the list filters by: the manual badges + the computed pre-order (the API's rule). */
+export const PRODUCT_LIST_BADGES = [...PRODUCT_BADGES, 'PRE_ORDER'] as const;
+export type ProductListBadge = (typeof PRODUCT_LIST_BADGES)[number];
 
 export const MEDIA_FITS = ['COVER', 'CONTAIN'] as const;
 export type MediaFit = (typeof MEDIA_FITS)[number];

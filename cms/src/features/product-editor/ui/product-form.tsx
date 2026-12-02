@@ -346,27 +346,41 @@ export function ProductForm({
                 name="badges"
                 render={({ field }) => (
                   <div className="flex flex-col gap-2 pt-1.5">
-                    {PRODUCT_BADGES.map(badge => (
+                    {(['NONE', ...PRODUCT_BADGES] as const).map(badge => (
                       <label
                         key={badge}
                         className="flex items-center gap-2 text-sm"
                       >
                         <input
-                          type="checkbox"
+                          type="radio"
+                          name={fieldId('badge')}
                           className="size-4 accent-primary"
                           disabled={isSubmitting}
-                          checked={field.value.includes(badge)}
-                          onChange={event =>
-                            field.onChange(
-                              event.target.checked
-                                ? [...field.value, badge]
-                                : field.value.filter(item => item !== badge),
-                            )
+                          checked={
+                            badge === 'NONE'
+                              ? field.value.length === 0
+                              : field.value[0] === badge
+                          }
+                          onChange={() =>
+                            field.onChange(badge === 'NONE' ? [] : [badge])
                           }
                         />
                         {t(`badges.${badge}`)}
                       </label>
                     ))}
+                    {field.value.includes('NEW') && (
+                      <FormField
+                        id={fieldId('new-until')}
+                        label={t('form.newUntil')}
+                        hint={t('form.newUntilHint')}
+                      >
+                        <Input
+                          type="date"
+                          disabled={isSubmitting}
+                          {...register('newUntil')}
+                        />
+                      </FormField>
+                    )}
                     <Text size="xs" variant="muted">
                       {t('form.badgesHint')}
                     </Text>
