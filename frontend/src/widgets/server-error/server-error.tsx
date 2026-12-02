@@ -7,7 +7,7 @@ import { Heading } from '@/shared/ui/heading';
 import { Section } from '@/shared/ui/section';
 import { Text } from '@/shared/ui/text';
 
-/** Strings of `common.serverError` (the global error page reads the JSON directly). */
+/** Strings of `dictionaries/{uk,en}/server-error.json` (the error pages read the JSON directly). */
 export interface ServerErrorTexts {
   imageSrc: string;
   imageAlt: string;
