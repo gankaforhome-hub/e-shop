@@ -23,8 +23,11 @@ import { CSS } from '@dnd-kit/utilities';
 import { useTranslations } from 'next-intl';
 
 import { type Attribute } from '@/entities/product';
+import { routes } from '@/shared/config';
 import { useRouter } from '@/shared/i18n/navigation';
 import { cn } from '@/shared/lib/utils';
+import { AppLink } from '@/shared/ui/app-link';
+import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 import { Heading } from '@/shared/ui/heading';
 import { Icon } from '@/shared/ui/icon';
@@ -72,9 +75,18 @@ function OrderRow({ attribute }: { attribute: Attribute }) {
       <span className="min-w-0 flex-1 truncate font-medium text-foreground-emphasis">
         {title}
       </span>
-      <span className="shrink-0 font-mono text-xs text-muted-foreground">
+      <span className="hidden shrink-0 font-mono text-xs text-muted-foreground sm:inline">
         {attribute.key}
       </span>
+      <Button asChild variant="ghost" size="icon">
+        <AppLink
+          href={routes.catalog.attribute(attribute.key)}
+          aria-label={t('table.editAria', { title })}
+          title={t('table.edit')}
+        >
+          <Icon name="edit" />
+        </AppLink>
+      </Button>
     </li>
   );
 }

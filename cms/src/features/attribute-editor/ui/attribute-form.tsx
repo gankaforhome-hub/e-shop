@@ -27,6 +27,7 @@ import {
   createAttributeAction,
   updateAttributeAction,
 } from '../api/attribute-actions';
+import { freeAttributeKey, toAttributeKey } from '../lib/attribute-key';
 import {
   attributeFormSchema,
   type AttributeErrorKey,
@@ -38,13 +39,22 @@ import {
 interface AttributeFormProps {
   /** Absent: a new attribute (opens its editor once created). */
   attribute?: Attribute;
+  /** The other attributes: a new key avoids theirs, a repeated name is pointed out */
+  siblings?: readonly Attribute[];
 }
+
+const sameName = (a: string, b: string) =>
+  a.trim().toLocaleLowerCase('uk').replace(/\s+/g, ' ') ===
+  b.trim().toLocaleLowerCase('uk').replace(/\s+/g, ' ');
 
 /**
  * Settings of an attribute: names, type, level, unit and the filter switch.
  * Key, type and level are fixed once the attribute exists (products store values by them).
  */
-export function AttributeForm({ attribute }: AttributeFormProps) {
+export function AttributeForm({
+  attribute,
+  siblings = [],
+}: AttributeFormProps) {
   const t = useTranslations('attributes');
   const id = useId();
   const router = useRouter();
@@ -55,6 +65,8 @@ export function AttributeForm({ attribute }: AttributeFormProps) {
     handleSubmit,
     reset,
     setError,
+    setValue,
+    getValues,
     control,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<AttributeFormInput, unknown, AttributeFormValues>({
@@ -62,8 +74,35 @@ export function AttributeForm({ attribute }: AttributeFormProps) {
     defaultValues: toAttributeFormValues(attribute),
     mode: 'onTouched',
   });
-  const type = useWatch({ control, name: 'type' });
+  const [type, names] = useWatch({ control, name: ['type', 'names'] });
   const fixed = Boolean(attribute);
+
+  // A new attribute's key follows its names (English first, else the Ukrainian one
+  // transliterated) until it is typed by hand; a cleared key follows them again
+  const [keyEdited, setKeyEdited] = useState(false);
+  const takenKeys = new Set(siblings.map(item => item.key));
+  const syncKey = () => {
+    if (fixed || keyEdited) {
+      return;
+    }
+    const { uk, en } = getValues('names');
+    setValue(
+      'key',
+      freeAttributeKey(toAttributeKey(en) || toAttributeKey(uk), takenKeys),
+      { shouldDirty: true, shouldValidate: Boolean(errors.key) },
+    );
+  };
+  // Not an error: the same name may be wanted (the key tells them apart)
+  const repeatedName = (['uk', 'en'] as const).find(
+    locale =>
+      names[locale].trim() &&
+      siblings.some(item =>
+        item.names.some(
+          name =>
+            name.languageCode === locale && sameName(name.text, names[locale]),
+        ),
+      ),
+  );
 
   const errorText = (message?: string) =>
     message ? t(`errors.${message as AttributeErrorKey}`) : undefined;
@@ -104,7 +143,10 @@ export function AttributeForm({ attribute }: AttributeFormProps) {
             label={t('form.nameUk')}
             error={errorText(errors.names?.uk?.message)}
           >
-            <Input maxLength={100} {...register('names.uk')} />
+            <Input
+              maxLength={100}
+              {...register('names.uk', { onChange: syncKey })}
+            />
           </FormField>
           <FormField
             id={fieldId('nameEn')}
@@ -112,12 +154,22 @@ export function AttributeForm({ attribute }: AttributeFormProps) {
             hint={t('form.enHint')}
             error={errorText(errors.names?.en?.message)}
           >
-            <Input maxLength={100} lang="en" {...register('names.en')} />
+            <Input
+              maxLength={100}
+              lang="en"
+              {...register('names.en', { onChange: syncKey })}
+            />
           </FormField>
           <FormField
             id={fieldId('key')}
             label={t('form.key')}
-            hint={fixed ? t('form.keyFixed') : t('form.keyHint')}
+            hint={
+              fixed
+                ? t('form.keyFixed')
+                : keyEdited
+                  ? t('form.keyHint')
+                  : t('form.keyAuto')
+            }
             error={errorText(errors.key?.message)}
           >
             <Input
@@ -126,9 +178,21 @@ export function AttributeForm({ attribute }: AttributeFormProps) {
               maxLength={50}
               readOnly={fixed}
               className="font-mono read-only:bg-muted"
-              {...register('key')}
+              {...register('key', {
+                onChange: event => setKeyEdited(event.target.value !== ''),
+              })}
             />
           </FormField>
+          {repeatedName ? (
+            <Text
+              role="status"
+              size="xs"
+              variant="muted"
+              className="md:col-span-2"
+            >
+              {t('form.repeatedName')}
+            </Text>
+          ) : null}
           <FormField
             id={fieldId('type')}
             label={t('form.type')}

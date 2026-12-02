@@ -1246,7 +1246,16 @@
       "categories": "Categories",
       "usage": "Uses",
       "filter": "site filter",
-      "valueCount": "{count, plural, =0 {none} one {# value} other {# values}}"
+      "valueCount": "{count, plural, =0 {none} one {# value} other {# values}}",
+      "actions": "Actions",
+      "edit": "Edit",
+      "editAria": "Edit the attribute “{title}”",
+      "search": "Search attributes",
+      "searchPlaceholder": "Name or key",
+      "reset": "Reset",
+      "sortBy": "(sort)",
+      "found": "Found {count} of {total}",
+      "nothingFound": "Nothing found. Change the query or reset the search."
     },
     "types": {
       "ENUM": "One from a list",
@@ -1275,7 +1284,9 @@
       "enHint": "Optional: without it the site shows the Ukrainian one.",
       "key": "Key",
       "keyHint": "Latin camelCase, e.g. glazeFinish. Never changes once created.",
+      "keyAuto": "Made from the name: the English one, else the Ukrainian one transliterated. A taken key gets a number (diameter2). You can change it before creating.",
       "keyFixed": "Never changes: products store values by it.",
+      "repeatedName": "An attribute with this name already exists. Not an error, but check that you aren't duplicating it.",
       "type": "Type",
       "typeHint": "A list for filters with options, a number for sizes, yes / no for “Features”.",
       "typeFixed": "Never changes once created.",

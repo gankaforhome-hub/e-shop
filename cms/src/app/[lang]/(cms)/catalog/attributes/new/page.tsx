@@ -2,6 +2,7 @@ import { type Metadata } from 'next';
 
 import { getTranslations } from 'next-intl/server';
 
+import { getAttributes } from '@/entities/product/server';
 import { AttributeForm } from '@/features/attribute-editor';
 import { routes } from '@/shared/config';
 import { getPageTitle } from '@/shared/i18n/get-section-metadata';
@@ -18,7 +19,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function NewAttributePage() {
-  const t = await getTranslations();
+  const [t, attributes] = await Promise.all([
+    getTranslations(),
+    getAttributes(),
+  ]);
 
   return (
     <div className="flex animate-in flex-col gap-6 duration-(--dur-normal) ease-subtle fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none">
@@ -34,7 +38,8 @@ export default async function NewAttributePage() {
         title={t('attributes.newTitle')}
         description={t('attributes.newDescription')}
       />
-      <AttributeForm />
+      {/* Without the list the key is still proposed; the API refuses a taken one */}
+      <AttributeForm siblings={attributes.ok ? attributes.data : []} />
     </div>
   );
 }
