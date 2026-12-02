@@ -46,9 +46,7 @@ export const productListResponseSchema = z.array(
     categorySlug: z.string(),
     collectionSlug: z.string(),
     skuSequence: z.number(),
-    badges: z.array(
-      z.enum(['bestseller', 'limited', 'most_popular', 'new', 'pre_order']),
-    ),
+    badges: z.array(z.enum(['limited', 'most_popular', 'new', 'pre_order'])),
     translations: z.array(
       z.object({
         languageCode: z.enum(locales),

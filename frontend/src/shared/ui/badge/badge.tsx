@@ -13,12 +13,10 @@ const badgeVariants = cva(
         new: 'bg-badge-new-bg text-badge-new-text border-white/40 shadow-sm',
         pre_order:
           'bg-badge-preorder-bg text-badge-preorder-text border-white/20 font-medium',
-        bestseller:
-          'bg-badge-bestseller-bg/85 text-badge-bestseller-text border-white/50 font-semibold shadow-sm',
         most_popular:
           'bg-badge-popular-bg text-badge-popular-text border-white/20 font-medium',
         limited:
-          'bg-badge-limited-bg/80 text-badge-limited-text hover:bg-badge-limited-bg border-white/30',
+          'bg-badge-limited-bg text-badge-limited-text border-white/20 font-medium',
         sale: 'bg-badge-sale-bg/85 text-badge-sale-text hover:bg-badge-sale-bg border-white/50',
       },
     },

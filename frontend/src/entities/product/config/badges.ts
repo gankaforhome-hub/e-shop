@@ -20,10 +20,6 @@ export const PRODUCT_BADGES: Record<ProductBadgeStatus, ProductBadge> = {
     id: 'most_popular',
     color: 'bg-emerald-100 text-emerald-800 border-emerald-200',
   },
-  bestseller: {
-    id: 'bestseller',
-    color: 'bg-orange-100 text-orange-800 border-orange-200',
-  },
   limited: {
     id: 'limited',
     color: 'bg-rose-100 text-rose-800 border-rose-200',
@@ -41,8 +37,6 @@ export const PRODUCT_BADGE_TRANSLATIONS: ProductBadgeTranslation[] = [
   { badgeId: 'new', languageCode: 'en', label: 'New' },
   { badgeId: 'most_popular', languageCode: 'uk', label: 'Хіт продажів' },
   { badgeId: 'most_popular', languageCode: 'en', label: 'Most popular' },
-  { badgeId: 'bestseller', languageCode: 'uk', label: 'Бестселер' },
-  { badgeId: 'bestseller', languageCode: 'en', label: 'Bestseller' },
   { badgeId: 'limited', languageCode: 'uk', label: 'Лімітована серія' },
   { badgeId: 'limited', languageCode: 'en', label: 'Limited' },
   { badgeId: 'sale', languageCode: 'uk', label: 'Знижка' },

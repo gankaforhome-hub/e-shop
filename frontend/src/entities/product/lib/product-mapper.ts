@@ -250,6 +250,22 @@ function toCardVariant(
 }
 
 /**
+ * One badge per card, so they never cover the photo: "Pre-order" when the card's own
+ * variant has nothing available, else the badge set in the CMS (at most one).
+ */
+function pickCardBadge(
+  badges: LocalizedProductBadge[],
+  status: ProductStockStatus | undefined,
+): LocalizedProductBadge[] {
+  const preOrder = badges.find(badge => badge.id === 'pre_order');
+  if (preOrder && status === 'pre_order') {
+    return [preOrder];
+  }
+  const manual = badges.find(badge => badge.id !== 'pre_order');
+  return manual ? [manual] : [];
+}
+
+/**
  * LocalizedProduct → card DTO. `selectedVariant` (e.g. the SKU matching the
  * active filters) wins over the main variant.
  */
@@ -274,7 +290,7 @@ export function mapProductToCard(
       slug: product.primaryCollection.slug,
       title: product.primaryCollection.title,
     },
-    badges: product.badges ?? [],
+    badges: pickCardBadge(product.badges ?? [], selected?.stock.status),
     variant: selected
       ? toCardVariant(product, selected)
       : {

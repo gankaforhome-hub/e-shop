@@ -27,17 +27,16 @@
   --dot-hover: var(--primitive-brand-800);
 
   /* Badges — text/bg pairs pass 4.5:1 at full opacity.
-     new/preorder backgrounds have no primitive yet (primitives.css is frozen). */
+     new/preorder/limited backgrounds have no primitive yet (primitives.css is frozen). */
   --badge-new-bg: #f0aacc;
   --badge-new-text: var(--primitive-neutral-1000);
-  --badge-bestseller-bg: var(--primitive-amber-500);
-  --badge-bestseller-text: var(--primitive-neutral-1000); /* 9.8:1 */
   --badge-preorder-bg: #d8df82;
   --badge-preorder-text: var(--primitive-neutral-1000);
   --badge-popular-bg: var(--primitive-brand-600);
   --badge-popular-text: var(--primitive-neutral-0);
-  --badge-limited-bg: var(--primitive-amber-950);
-  --badge-limited-text: var(--primitive-amber-50);
+  /* Champagne: a calm, noble fill beside the pastel new/preorder ones */
+  --badge-limited-bg: #e6d5b8;
+  --badge-limited-text: var(--primitive-neutral-1000);
   --badge-sale-bg: var(--primitive-brand-900);
   --badge-sale-text: var(--primitive-neutral-0);
 

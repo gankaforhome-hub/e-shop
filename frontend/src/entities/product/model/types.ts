@@ -10,7 +10,7 @@ import {
 export type ProductCurrency = 'UAH' | 'USD' | 'EUR';
 
 export type ProductBadgeStatus =
-  'new' | 'pre_order' | 'bestseller' | 'limited' | 'most_popular' | 'sale';
+  'new' | 'pre_order' | 'limited' | 'most_popular' | 'sale';
 
 export type ProductStockStatus =
   'in_stock' | 'low_stock' | 'out_of_stock' | 'pre_order';

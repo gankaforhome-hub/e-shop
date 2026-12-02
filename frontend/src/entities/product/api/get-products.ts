@@ -40,6 +40,7 @@ import { type ProductCardDTO } from '../model/product-card.dto';
 import {
   type LocalizedProduct,
   type LocalizedProductBadge,
+  type Product,
   type ProductBadgeStatus,
   type ProductCategoryRef,
   type ProductCollectionRef,
@@ -154,12 +155,25 @@ export async function getLocalizedProducts(
       pickTranslation(translationsById.get(product.id) ?? [], lang),
       categoriesBySlug.get(product.categorySlug),
       collectionsBySlug.get(product.primaryCollectionSlug),
-      product.badges.flatMap(id => badgesById.get(id) ?? []),
+      withPreorderBadge(product).flatMap(id => badgesById.get(id) ?? []),
       lang,
       describeAttribute,
     ),
   );
 }
+
+/**
+ * The product's badges with `pre_order` whenever one of its variants can be pre-ordered (nothing
+ * available, pre-order allowed). Each card keeps it only for its own variant (`mapProductToCard`).
+ */
+const withPreorderBadge = (product: Product): ProductBadgeStatus[] => [
+  ...product.badges.filter(id => id !== 'pre_order'),
+  ...(product.variants.some(
+    variant => variant.stock && getStockStatus(variant.stock) === 'pre_order',
+  )
+    ? (['pre_order'] as const)
+    : []),
+];
 
 /**
  * Shape consumed by the pure catalog matcher (`getMatchingVariants`): own
