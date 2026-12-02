@@ -9,6 +9,7 @@ import { getAdminCollections } from '@/entities/collection/server';
 import { getProductTitle } from '@/entities/product';
 import { getAdminProduct, getAttributes } from '@/entities/product/server';
 import { CrmStatus } from '@/features/product-editor';
+import { getTranslationProvider } from '@/shared/api/translation';
 import { routes } from '@/shared/config';
 import { getPageTitle } from '@/shared/i18n/get-section-metadata';
 import { AppLink } from '@/shared/ui/app-link';
@@ -45,13 +46,15 @@ export default async function EditProductPage({
   params,
 }: EditProductPageProps) {
   const { id } = await params;
-  const [result, categories, collections, attributes, t] = await Promise.all([
-    getAdminProduct(id),
-    getAdminCategories(),
-    getAdminCollections(),
-    getAttributes(),
-    getTranslations(),
-  ]);
+  const [result, categories, collections, attributes, t, translator] =
+    await Promise.all([
+      getAdminProduct(id),
+      getAdminCategories(),
+      getAdminCollections(),
+      getAttributes(),
+      getTranslations(),
+      getTranslationProvider(),
+    ]);
 
   // A malformed id answers 400, an unknown one 404: both are a missing page
   if (!result.ok && (result.status === 400 || result.status === 404)) {
@@ -109,6 +112,7 @@ export default async function EditProductPage({
         collections={collections.data}
         attributes={attributes.data}
         crmConnected={product.crm.state !== 'off'}
+        translator={translator}
       />
     </div>
   );

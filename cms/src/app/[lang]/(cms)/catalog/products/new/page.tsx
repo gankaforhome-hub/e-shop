@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { getAdminCategories } from '@/entities/category/server';
 import { getAdminCollections } from '@/entities/collection/server';
 import { getAttributes, getCrmSync } from '@/entities/product/server';
+import { getTranslationProvider } from '@/shared/api/translation';
 import { routes } from '@/shared/config';
 import { getPageTitle } from '@/shared/i18n/get-section-metadata';
 import { AppLink } from '@/shared/ui/app-link';
@@ -22,13 +23,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function NewProductPage() {
-  const [t, categories, collections, attributes, crm] = await Promise.all([
-    getTranslations(),
-    getAdminCategories(),
-    getAdminCollections(),
-    getAttributes(),
-    getCrmSync(),
-  ]);
+  const [t, categories, collections, attributes, crm, translator] =
+    await Promise.all([
+      getTranslations(),
+      getAdminCategories(),
+      getAdminCollections(),
+      getAttributes(),
+      getCrmSync(),
+      getTranslationProvider(),
+    ]);
 
   for (const result of [categories, collections, attributes]) {
     if (!result.ok && result.status !== 401 && result.status !== 403) {
@@ -57,6 +60,7 @@ export default async function NewProductPage() {
           attributes={attributes.data}
           // 503: no CRM, the stock is entered here
           crmConnected={crm.ok}
+          translator={translator}
         />
       ) : (
         <EmptyState

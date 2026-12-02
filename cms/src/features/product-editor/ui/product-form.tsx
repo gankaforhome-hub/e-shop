@@ -1,6 +1,6 @@
 'use client';
 
-import { type ComponentType, useState } from 'react';
+import { type ComponentType, useState, useTransition } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -23,11 +23,11 @@ import {
 } from '@/entities/product';
 import { useRouter } from '@/shared/i18n/navigation';
 import { freeSlug, proposeSlug, toSlug } from '@/shared/lib/slug';
-import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 import { FormField } from '@/shared/ui/form-field';
 import { Heading } from '@/shared/ui/heading';
+import { Icon } from '@/shared/ui/icon';
 import { Input } from '@/shared/ui/input';
 import { Segmented, segmentedItemVariants } from '@/shared/ui/segmented';
 import { Select } from '@/shared/ui/select';
@@ -45,6 +45,7 @@ import {
   updateProductAction,
   type ProductActionFailure,
 } from '../api/product-actions';
+import { translateTextsAction } from '../api/translate-action';
 import {
   getCategoryAttributes,
   PRODUCT_LOCALES,
@@ -65,6 +66,8 @@ export interface ProductFormProps {
   attributes: Attribute[];
   /** A CRM is connected: stock comes from it and is read-only here */
   crmConnected: boolean;
+  /** The machine translation set up in the API: the English texts get "Translate from Ukrainian" */
+  translator?: 'azure' | 'deepl' | null;
   ImageField: ComponentType<ProductImageFieldProps>;
 }
 
@@ -76,6 +79,7 @@ export function ProductForm({
   collections,
   attributes,
   crmConnected,
+  translator = null,
   ImageField,
 }: ProductFormProps) {
   const t = useTranslations('products');
@@ -83,7 +87,12 @@ export function ProductForm({
   const router = useRouter();
   const [locale, setLocale] = useState<ProductLocale>('uk');
   const [failure, setFailure] = useState<FormFailure | null>(null);
-  const [saved, setSaved] = useState(false);
+  // When the last save went through (shown until the next change)
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const [translating, startTranslating] = useTransition();
+  const [translateNote, setTranslateNote] = useState<
+    'done' | 'nothing' | 'quota' | 'off' | 'failed' | null
+  >(null);
 
   const {
     register,
@@ -172,6 +181,54 @@ export function ProductForm({
           '',
         ].join('-')
       : null;
+
+  // Fills only the empty English fields, so nothing an editor wrote is overwritten; the result is
+  // a draft in the form until saved
+  const translateFromUk = () => {
+    const uk = getValues('translations.uk');
+    const en = getValues('translations.en');
+    const textKeys = (
+      ['title', 'description', 'care', 'metaTitle', 'metaDescription'] as const
+    ).filter(key => uk[key].trim() && !en[key].trim());
+    const ukRows = uk.characteristics.filter(row => row.name || row.value);
+    const withRows =
+      ukRows.length > 0 &&
+      !en.characteristics.some(row => row.name || row.value);
+    if (textKeys.length === 0 && !withRows) {
+      setTranslateNote('nothing');
+      return;
+    }
+    const texts = [
+      ...textKeys.map(key => uk[key]),
+      ...(withRows ? ukRows.flatMap(row => [row.name, row.value]) : []),
+    ];
+    setTranslateNote(null);
+    startTranslating(async () => {
+      const result = await translateTextsAction(texts);
+      if (!result.ok) {
+        setTranslateNote(result.error);
+        return;
+      }
+      const options = { shouldDirty: true, shouldValidate: true };
+      textKeys.forEach((key, index) =>
+        setValue(`translations.en.${key}`, result.texts[index] ?? '', options),
+      );
+      if (withRows) {
+        const offset = textKeys.length;
+        setValue(
+          'translations.en.characteristics',
+          ukRows.map((row, index) => ({
+            ...(row.key && { key: row.key }),
+            name: result.texts[offset + index * 2] ?? '',
+            value: result.texts[offset + index * 2 + 1] ?? '',
+          })),
+          options,
+        );
+      }
+      syncSlug();
+      setTranslateNote('done');
+    });
+  };
 
   const errorText = (message?: string) =>
     message
@@ -391,6 +448,38 @@ export function ProductForm({
           <Text size="xs" variant="muted">
             {t(locale === 'uk' ? 'form.ukHint' : 'form.enHint')}
           </Text>
+          {translator && locale === 'en' ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={
+                  isSubmitting || translating || !translations.uk.title.trim()
+                }
+                onClick={translateFromUk}
+              >
+                <Icon name="language" />
+                {translating
+                  ? t('form.translate.busy')
+                  : t('form.translate.button')}
+              </Button>
+              <Text
+                role="status"
+                size="xs"
+                variant={
+                  translateNote === 'quota' ||
+                  translateNote === 'off' ||
+                  translateNote === 'failed'
+                    ? 'destructive'
+                    : 'muted'
+                }
+              >
+                {t(`form.translate.${translateNote ?? 'hint'}`, {
+                  provider: t(`form.translate.providers.${translator}`),
+                })}
+              </Text>
+            </div>
+          ) : null}
           {PRODUCT_LOCALES.map(item => {
             const fieldErrors = errors.translations?.[item];
             const id = (name: string) => fieldId(`${item}-${name}`);
