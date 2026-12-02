@@ -12,7 +12,8 @@ export function CookieSettingsLink() {
   return (
     <Button
       variant="link"
-      className="h-auto p-0 font-normal text-inherit"
+      // /85: 4.8:1 on the footer grey (the inherited /70 is 3.4:1, fails AA)
+      className="text-foreground/85 h-auto p-0 font-normal"
       onClick={openConsentSettings}
     >
       {t('footerLink')}
