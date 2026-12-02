@@ -79,12 +79,17 @@ function ProductGalleryContent({
           {media.map((item, index) => (
             <CarouselItem
               key={item.id}
-              className="relative aspect-square w-full rounded-none pl-0"
+              // Clips a zoomed photo (CMS crop frame) to its own slide
+              className="relative aspect-square w-full overflow-hidden rounded-none pl-0"
             >
               <AppMedia
                 src={item.src}
                 alt={item.alt || `${title} - ${index + 1}`}
                 fill
+                {...(item.objectFit === 'cover' && {
+                  objectPosition: item.objectPosition,
+                  zoom: item.zoom,
+                })}
                 loading={index === initialIndex ? 'eager' : 'lazy'}
                 fetchPriority={index === initialIndex ? 'high' : 'auto'}
                 sizes="(min-width: 1024px) 55vw, (min-width: 768px) 50vw, 100vw"
@@ -142,7 +147,7 @@ function ProductGalleryContent({
                       onClick={() => scrollTo(index)}
                       aria-current={isSelected ? 'true' : undefined}
                       className={cn(
-                        'focus-visible:ring-ring duration-(--dur-fast) relative block aspect-square w-full shrink-0 rounded-none border outline-none transition-[border-color,opacity] focus-visible:ring-2 focus-visible:ring-inset',
+                        'focus-visible:ring-ring duration-(--dur-fast) relative block aspect-square w-full shrink-0 overflow-hidden rounded-none border outline-none transition-[border-color,opacity] focus-visible:ring-2 focus-visible:ring-inset',
                         isSelected
                           ? 'border-brand'
                           : 'border-transparent opacity-80 hover:opacity-100',
@@ -153,6 +158,10 @@ function ProductGalleryContent({
                         src={item.src}
                         alt=""
                         fill
+                        {...(item.objectFit === 'cover' && {
+                          objectPosition: item.objectPosition,
+                          zoom: item.zoom,
+                        })}
                         sizes="(min-width: 1536px) 160px, (min-width: 1280px) 128px, 100px"
                         className="h-full w-full select-none rounded-none object-cover"
                       />

@@ -43,7 +43,7 @@ export function ImageTextPanel({
     <div className={cn('flex flex-col gap-4 md:gap-1 lg:flex-row', className)}>
       <div
         className={cn(
-          'min-h-85 relative aspect-square w-full lg:min-w-0 lg:basis-1/2',
+          'min-h-85 relative aspect-square w-full overflow-hidden lg:min-w-0 lg:basis-1/2',
           imagePosition === 'right' ? 'lg:order-2' : '',
           imageContainerClassName,
         )}
@@ -53,6 +53,7 @@ export function ImageTextPanel({
           alt={image.alt || ''}
           fill
           objectPosition={image.objectPosition}
+          zoom={image.zoom}
           loading={priority ? 'eager' : 'lazy'}
           fetchPriority={priority ? 'high' : 'auto'}
           className={cn('object-cover object-center', imageClassName)}

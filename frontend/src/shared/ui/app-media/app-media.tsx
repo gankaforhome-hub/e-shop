@@ -31,6 +31,11 @@ export interface AppMediaProps extends Omit<
   blurDataURL?: string | undefined;
   /** CSS `object-position` (focal point); applied only when set */
   objectPosition?: string | undefined;
+  /**
+   * Zoom into `objectPosition` for `object-cover` images (the CMS crop frame): `scale()` around
+   * that point, so the parent must clip (`overflow-hidden`). Applied only when > 1.
+   */
+  zoom?: number | undefined;
 }
 
 export function AppMedia({
@@ -48,6 +53,7 @@ export function AppMedia({
   placeholder = 'blur',
   blurDataURL,
   objectPosition,
+  zoom,
   ...restProps
 }: AppMediaProps) {
   const isVideo = isVideoUrl(src);
@@ -84,8 +90,19 @@ export function AppMedia({
       className: baseClass,
       ...(!fill && width && height ? { width, height } : {}),
       ...restProps,
-      ...(objectPosition
-        ? { style: { ...restProps.style, objectPosition } }
+      ...(objectPosition || (zoom && zoom > 1)
+        ? {
+            style: {
+              ...restProps.style,
+              ...(objectPosition && { objectPosition }),
+              // `transform`, not `scale`: hover utilities (`hover:scale-105`) still compose
+              ...(zoom &&
+                zoom > 1 && {
+                  transform: `scale(${zoom})`,
+                  transformOrigin: objectPosition ?? '50% 50%',
+                }),
+            },
+          }
         : {}),
     };
 

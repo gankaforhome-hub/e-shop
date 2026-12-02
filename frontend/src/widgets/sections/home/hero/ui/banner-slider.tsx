@@ -64,6 +64,7 @@ export function BannerSlider({ className, bannerSlides }: BannerSliderProps) {
                 fetchPriority={isFirstSlide ? 'high' : 'auto'}
                 src={slide.media.src}
                 objectPosition={slide.media.objectPosition}
+                zoom={slide.media.zoom}
                 alt={slide.media.alt ?? slide.title}
                 poster={slide.media.poster ?? ''}
                 index={index}

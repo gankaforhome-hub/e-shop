@@ -12,4 +12,6 @@ export type Media = {
   height?: number;
   /** CSS `object-position`, e.g. `50% 20%` (focal point from the CMS) */
   objectPosition?: string;
+  /** Zoom into `objectPosition` on top of `object-fit: cover` (CMS crop frame); > 1 only */
+  zoom?: number;
 };

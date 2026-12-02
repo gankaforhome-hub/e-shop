@@ -15,6 +15,8 @@ export const publicMediaSchema = z.object({
   height: z.number(),
   blurDataUrl: z.string().nullable(),
   objectPosition: z.string(),
+  // Optional: an API from before the zoom field still parses
+  zoom: z.number().min(1).max(3).optional(),
 });
 
 export type PublicMediaResponse = z.infer<typeof publicMediaSchema>;
@@ -28,6 +30,7 @@ export const toMedia = ({
   width,
   height,
   objectPosition,
+  zoom,
 }: PublicMediaResponse): Media => ({
   id,
   src,
@@ -36,4 +39,5 @@ export const toMedia = ({
   width,
   height,
   objectPosition,
+  ...(zoom !== undefined && zoom > 1 && { zoom }),
 });

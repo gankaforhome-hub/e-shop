@@ -87,6 +87,11 @@ export const ProductCard = ({
             src={mainImage}
             alt={variant.media.primary.alt || title}
             fill
+            // The CMS crop frame (focal point + zoom) applies to cropped photos only
+            {...(variant.media.primary.objectFit === 'cover' && {
+              objectPosition: variant.media.primary.objectPosition,
+              zoom: variant.media.primary.zoom,
+            })}
             loading={priority ? 'eager' : 'lazy'}
             fetchPriority={priority ? 'high' : 'auto'}
             sizes={sizes}
@@ -105,6 +110,10 @@ export const ProductCard = ({
               src={hoverImage}
               alt=""
               fill
+              {...(variant.media.hover?.objectFit === 'cover' && {
+                objectPosition: variant.media.hover.objectPosition,
+                zoom: variant.media.hover.zoom,
+              })}
               loading="lazy"
               sizes={sizes}
               className={cn(
