@@ -1,5 +1,3 @@
-import { Suspense } from 'react';
-
 import { type Metadata } from 'next';
 
 import { notFound } from 'next/navigation';
@@ -7,7 +5,6 @@ import { notFound } from 'next/navigation';
 import { getDictionary } from '@/shared/i18n/get-dictionary';
 import { isValidLocale } from '@/shared/i18n/helpers';
 import { AccountShell } from '@/widgets/account';
-import { ProductGridSkeleton } from '@/widgets/sections/products/grid';
 import { WishlistGrid } from '@/widgets/wishlist';
 
 interface AccountFavoritesPageProps {
@@ -40,10 +37,9 @@ export default async function AccountFavoritesPage({
 
   return (
     <AccountShell lang={lang} currentId="favorites">
-      {/* The customer's saved SKUs (session, request time) */}
-      <Suspense fallback={<ProductGridSkeleton />}>
-        <WishlistGrid lang={lang} />
-      </Suspense>
+      {/* The customer's saved SKUs: streams under the shell's one neutral
+          fallback, so an empty list never flashes a grid of card skeletons */}
+      <WishlistGrid lang={lang} />
     </AccountShell>
   );
 }
