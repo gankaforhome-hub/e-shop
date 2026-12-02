@@ -167,11 +167,15 @@ export type AdminProduct = {
   id: string;
   slug: string;
   status: ProductStatus;
+  /** false: sold only through the CRM (Instagram, phone), never on the site */
+  showOnSite: boolean;
   category: ProductCategoryRef;
   collection: ProductCollectionRef;
   /** Product number in its collection (SKU segment) */
   skuSequence: number;
   badges: ProductBadge[];
+  /** "New" shows until this instant; null: no end */
+  newUntil: string | null;
   publishedAt: string | null;
   /** uk first */
   translations: AdminProductTranslation[];

@@ -324,19 +324,39 @@ export function ProductForm({
                 ))}
               </Select>
             </FormField>
-            <FormField
-              id={fieldId('status')}
-              label={t('form.status')}
-              hint={t('form.statusHint')}
-            >
-              <Select disabled={isSubmitting} {...register('status')}>
-                {PRODUCT_STATUSES.map(status => (
-                  <option key={status} value={status}>
-                    {t(`statuses.${status}`)}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
+            <div className="flex flex-col gap-4">
+              <FormField
+                id={fieldId('status')}
+                label={t('form.status')}
+                hint={t('form.statusHint')}
+              >
+                <Select disabled={isSubmitting} {...register('status')}>
+                  {PRODUCT_STATUSES.map(status => (
+                    <option key={status} value={status}>
+                      {t(`statuses.${status}`)}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+              <label className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-4 shrink-0 accent-primary"
+                  disabled={isSubmitting}
+                  {...register('showOnSite')}
+                />
+                <span className="flex flex-col gap-0.5">
+                  <Text as="span" size="sm" weight="medium">
+                    {t('form.showOnSite')}
+                  </Text>
+                  <Text as="span" size="xs" variant="muted">
+                    {showOnSite
+                      ? t('form.showOnSiteHint')
+                      : t('form.crmOnlyHint')}
+                  </Text>
+                </span>
+              </label>
+            </div>
             <fieldset className="flex flex-col gap-1.5">
               <legend className="text-sm font-medium text-foreground">
                 {t('form.badges')}
