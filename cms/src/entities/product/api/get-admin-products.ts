@@ -6,6 +6,7 @@ import { apiRequest, type ApiRequestResult } from '@/shared/api/api-client';
 
 import {
   type AdminProduct,
+  type AdminProductListItem,
   type AdminProductPage,
   type Attribute,
   type CrmSyncStatus,
@@ -43,6 +44,16 @@ export function getAdminProducts(
     }
   }
   return apiRequest<AdminProductPage>(`/admin/products?${params}`);
+}
+
+/** Every product (any status) in the storefront order, for the drag-and-drop list. */
+export async function getAdminProductOrder(): Promise<
+  ApiRequestResult<AdminProductListItem[]>
+> {
+  const result = await apiRequest<{ items: AdminProductListItem[] }>(
+    '/admin/products/order',
+  );
+  return result.ok ? { ...result, data: result.data.items } : result;
 }
 
 /** One product; deduplicated per request (the page and its metadata both read it). */

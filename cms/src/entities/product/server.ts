@@ -2,6 +2,7 @@
 export {
   PRODUCTS_PAGE_SIZE,
   getAdminProduct,
+  getAdminProductOrder,
   getAdminProducts,
   getAttribute,
   getAttributes,

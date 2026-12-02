@@ -43,6 +43,7 @@ export const routes = {
     /** The list with its search, filters and page (`URLSearchParams` string, no "?"). */
     productsQuery: (query: string) => `/catalog/products?${query}` as const,
     newProduct: '/catalog/products/new',
+    productsOrder: '/catalog/products/order',
     product: (id: string) => `/catalog/products/${id}` as const,
     attributes: '/catalog/attributes',
     newAttribute: '/catalog/attributes/new',

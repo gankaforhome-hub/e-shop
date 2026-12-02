@@ -69,8 +69,14 @@ export default async function ProductsPage({
         description={t('products.description')}
       />
       {page?.ok && categories?.ok && collections?.ok ? (
-        <div className="flex min-w-0 flex-col gap-4">
-          <div className="flex justify-end">
+        <div className="group/products flex min-w-0 flex-col gap-4">
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button asChild variant="outline">
+              <AppLink href={routes.catalog.productsOrder}>
+                <Icon name="drag-handle" />
+                {t('products.order.open')}
+              </AppLink>
+            </Button>
             <Button asChild>
               <AppLink href={routes.catalog.newProduct}>
                 <Icon name="add" />
