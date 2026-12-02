@@ -302,6 +302,15 @@ export class CreateProductDto {
   @IsEnum(E_ProductStatus)
   status?: E_ProductStatus;
 
+  @ApiPropertyOptional({
+    default: true,
+    description:
+      'false: sold only through the CRM (Instagram, phone): pushed there, never on the storefront, and publishing needs no image or English texts',
+  })
+  @IsOptional()
+  @IsBoolean()
+  showOnSite?: boolean;
+
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   categoryId: string;

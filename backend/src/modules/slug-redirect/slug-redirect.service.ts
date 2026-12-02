@@ -45,7 +45,7 @@ export class SlugRedirectService {
         });
       case 'product':
         return this.db.product.findFirst({
-          where: { id, status: E_ProductStatus.PUBLISHED },
+          where: { id, status: E_ProductStatus.PUBLISHED, showOnSite: true },
           select,
         });
     }

@@ -244,6 +244,7 @@ export class AdminProductService {
     for (const key of [
       'slug',
       'status',
+      'showOnSite',
       'categoryId',
       'collectionId',
       'badges',
@@ -682,10 +683,12 @@ export class AdminProductService {
       id: product.id,
       slug: product.slug,
       status: product.status,
+      showOnSite: product.showOnSite,
       category: this.toCategoryRef(product.category),
       collection: this.toCollectionRef(product.collection),
       skuSequence: product.skuSequence,
       badges: product.badges,
+      newUntil: product.newUntil,
       publishedAt: product.publishedAt,
       translations: product.translations.map(t => ({
         languageCode: t.languageCode,

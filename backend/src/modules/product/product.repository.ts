@@ -592,24 +592,28 @@ export class ProductRepository {
       where: { id },
       select: {
         status: true,
+        showOnSite: true,
         category: { select: { isActive: true } },
         collection: { select: { isActive: true } },
-        translations: {
-          where: { languageCode: E_Locale.uk },
-          select: { title: true },
-        },
+        translations: { select: { languageCode: true } },
         _count: {
           select: { media: true, variants: { where: { isActive: true } } },
         },
       },
     });
     if (product.status !== E_ProductStatus.PUBLISHED) return;
+    const has = (locale: E_Locale) =>
+      product.translations.some(t => t.languageCode === locale);
+    //COMMENT a CRM-only product needs what the CRM shows: uk texts and something to sell
+    const onSite = product.showOnSite;
     const issues = [
-      product.translations.length === 0 && 'no Ukrainian texts',
-      product._count.media === 0 && 'no image',
+      !has(E_Locale.uk) && 'no Ukrainian texts',
+      //COMMENT a draft may wait for its translation; a published product has both languages
+      onSite && !has(E_Locale.en) && 'no English texts',
+      onSite && product._count.media === 0 && 'no image',
       product._count.variants === 0 && 'no active variant',
-      !product.category.isActive && 'the category is hidden',
-      !product.collection.isActive && 'the collection is hidden',
+      onSite && !product.category.isActive && 'the category is hidden',
+      onSite && !product.collection.isActive && 'the collection is hidden',
     ].filter((issue): issue is string => !!issue);
     if (issues.length > 0) {
       throw new ProductNotPublishableError(issues);

@@ -175,6 +175,10 @@ export class AdminProductResponse {
   @ApiProperty() slug: string;
   @ApiProperty({ enum: E_ProductStatus, enumName: 'E_ProductStatus' })
   status: E_ProductStatus;
+  @ApiProperty({
+    description: 'false: sold only through the CRM, never on the storefront',
+  })
+  showOnSite: boolean;
   @ApiProperty({ type: ProductCategoryRefResponse })
   category: ProductCategoryRefResponse;
   @ApiProperty({ type: ProductCollectionRefResponse })
@@ -213,8 +217,13 @@ export class AdminProductListItem {
   @ApiProperty() slug: string;
   @ApiProperty({ enum: E_ProductStatus, enumName: 'E_ProductStatus' })
   status: E_ProductStatus;
+  @ApiProperty({
+    description: 'false: sold only through the CRM, never on the storefront',
+  })
+  showOnSite: boolean;
   @ApiProperty({ type: String, nullable: true, description: 'uk title' })
   title: string | null;
+  @ApiProperty({ description: 'Has English texts' }) hasEnglish: boolean;
   @ApiProperty({
     type: MediaResponse,
     nullable: true,
