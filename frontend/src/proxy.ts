@@ -3,7 +3,8 @@ import { type NextRequest, NextResponse } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
 
 import { refreshSessionRequest } from '@/shared/api/auth-api';
-import { routing } from '@/shared/i18n/routing';
+import { routes } from '@/shared/config/routes';
+import { locales, routing } from '@/shared/i18n/routing';
 import {
   ACCESS_TOKEN_COOKIE,
   getSessionCookies,
@@ -11,6 +12,11 @@ import {
 } from '@/shared/lib/session';
 
 const handleI18nRouting = createMiddleware(routing);
+
+/** `/account` and its sections, with an optional locale prefix: [, prefix, account path]. */
+const ACCOUNT_PATH = new RegExp(
+  `^(/(?:${locales.join('|')}))?(/account(?:/.*)?)$`,
+);
 
 //with geo
 // export default function proxy(request: NextRequest) {
@@ -67,7 +73,24 @@ export default async function proxy(request: NextRequest) {
   // Customer session: the access token expired but the refresh token is there, so renew it
   // silently. Visitors without a session never reach the API from here.
   const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
-  if (!refreshToken || request.cookies.has(ACCESS_TOKEN_COOKIE)) {
+  const hasAccessToken = request.cookies.has(ACCESS_TOKEN_COOKIE);
+
+  // A guest (no session cookies at all) goes to sign-in before the account page renders, so
+  // its static shell (section nav) never flashes. `AccountGuard` still checks real sessions.
+  if (!refreshToken && !hasAccessToken) {
+    const account = ACCOUNT_PATH.exec(pathname);
+    if (account) {
+      const [, localePrefix = '', accountPath = routes.account] = account;
+      return NextResponse.redirect(
+        new URL(
+          `${localePrefix}${routes.signInReturn(accountPath)}`,
+          request.url,
+        ),
+      );
+    }
+  }
+
+  if (!refreshToken || hasAccessToken) {
     return handleI18nRouting(request);
   }
 
