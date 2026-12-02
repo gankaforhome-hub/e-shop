@@ -25,14 +25,15 @@ export type ProductErrorKey =
   | 'required'
   | 'tooLong'
   | 'invalidSlug'
-  | 'invalidSku'
   | 'invalidPrice'
   | 'invalidNumber'
   | 'compareAtTooLow'
   | 'translationIncomplete'
+  | 'publishNoImage'
+  | 'requiredToPublish'
+  | 'publishNoVariant'
   | 'slugTaken'
   | 'skuTaken'
-  | 'skuRepeated'
   | 'variantDuplicate'
   | 'variantLocked'
   | 'noSkuCode'
@@ -49,6 +50,7 @@ export type ProductErrorKey =
 /** What a publication still lacks (backend `assertPublishable`). */
 export const PUBLISH_ISSUES = [
   'noUk',
+  'noEn',
   'noImage',
   'noVariant',
   'categoryHidden',
@@ -62,7 +64,6 @@ export const PRODUCT_LOCALES = [
 ] as const satisfies readonly ProductLocale[];
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const SKU_PATTERN = /^[A-Z0-9]+(-[A-Z0-9]+)*$/;
 // Hryvnias as people type them: 1200, 1 200, 1200,50
 const MONEY_PATTERN = /^\d(\s?\d){0,6}([.,]\d{1,2})?$/;
 const INTEGER_PATTERN = /^\d{1,7}$/;
@@ -97,12 +98,8 @@ const variantSchema = z
   .object({
     /** `''` = a new variant */
     id: z.string(),
-    sku: z
-      .string()
-      .trim()
-      .toUpperCase()
-      .max(64, 'tooLong')
-      .refine(value => value === '' || SKU_PATTERN.test(value), 'invalidSku'),
+    /** Shown only: the API builds every SKU (`''` for a new variant) */
+    sku: z.string(),
     skuLocked: z.boolean(),
     price: z
       .string()
@@ -179,11 +176,32 @@ export const productFormSchema = z
     attributes: attributesSchema,
     variants: z.array(variantSchema).max(50),
   })
-  .superRefine(({ translations, variants }, ctx) => {
+  .superRefine(({ translations, status, showOnSite, media, variants }, ctx) => {
+    // The API checks the same on publishing; here the form shows it at the field. A CRM-only
+    // product needs no photo or English texts (they are for the site)
+    const publishing = status === 'PUBLISHED';
+    const onSite = publishing && showOnSite;
+    if (publishing) {
+      if (onSite && media.length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['media'],
+          message: 'publishNoImage',
+        });
+      }
+      if (!variants.some(variant => variant.isActive)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['variants', 'root'],
+          message: 'publishNoVariant',
+        });
+      }
+    }
     for (const locale of PRODUCT_LOCALES) {
       const translation = translations[locale];
-      // uk is the storefront's fallback; en is all or nothing
-      if (locale !== 'uk' && isTranslationEmpty(translation)) {
+      // uk is always required; en is all or nothing in a draft and required to publish
+      const empty = isTranslationEmpty(translation);
+      if (locale !== 'uk' && empty && !onSite) {
         continue;
       }
       for (const field of ['title', 'description'] as const) {
@@ -191,7 +209,12 @@ export const productFormSchema = z
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ['translations', locale, field],
-            message: locale === 'uk' ? 'required' : 'translationIncomplete',
+            message:
+              locale === 'uk'
+                ? 'required'
+                : empty
+                  ? 'requiredToPublish'
+                  : 'translationIncomplete',
           });
         }
       }
@@ -208,19 +231,6 @@ export const productFormSchema = z
         }
       });
     }
-    const skus = variants.map(v => v.sku).filter(Boolean);
-    variants.forEach((variant, index) => {
-      if (
-        variant.sku &&
-        skus.indexOf(variant.sku) !== skus.lastIndexOf(variant.sku)
-      ) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['variants', index, 'sku'],
-          message: 'skuRepeated',
-        });
-      }
-    });
   });
 
 export type ProductFormInput = z.input<typeof productFormSchema>;
@@ -280,7 +290,6 @@ export const productRequestSchema = z.object({
     .array(
       z.object({
         id: z.string().uuid().optional(),
-        sku: z.string().regex(SKU_PATTERN).max(64).optional(),
         price: z.number().int().min(1),
         compareAtPrice: z.number().int().min(1).nullable(),
         isActive: z.boolean(),
@@ -505,7 +514,6 @@ export function toProductRequest(
     attributes: toAttributeValues(values.attributes, productLevel),
     variants: values.variants.map(variant => ({
       ...(variant.id && { id: variant.id }),
-      ...(variant.sku && !variant.skuLocked && { sku: variant.sku }),
       price: toKopecks(variant.price),
       compareAtPrice: variant.compareAtPrice
         ? toKopecks(variant.compareAtPrice)

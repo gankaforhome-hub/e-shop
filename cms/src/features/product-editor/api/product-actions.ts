@@ -30,6 +30,7 @@ export type ProductActionResult =
 
 const PUBLISH_ISSUE_BY_MESSAGE: Record<string, PublishIssue> = {
   'no Ukrainian texts': 'noUk',
+  'no English texts': 'noEn',
   'no image': 'noImage',
   'no active variant': 'noVariant',
   'the category is hidden': 'categoryHidden',
@@ -44,13 +45,6 @@ function toFailure(status: number, message = ''): ProductActionFailure {
   if (status === 409) {
     if (message === 'slug is already taken') {
       return { ok: false, fieldErrors: { slug: 'slugTaken' } };
-    }
-    if (message.startsWith('SKU already taken: ')) {
-      return {
-        ok: false,
-        formError: 'skuTaken',
-        detail: message.slice('SKU already taken: '.length),
-      };
     }
     if (message.includes('sent to the CRM')) {
       return { ok: false, formError: 'variantLocked' };

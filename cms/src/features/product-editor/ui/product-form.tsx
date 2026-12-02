@@ -102,25 +102,42 @@ export function ProductForm({
     setError,
     setValue,
     getValues,
-    formState: { errors, isSubmitting, isDirty, defaultValues },
+    formState: {
+      errors,
+      isSubmitting,
+      isDirty,
+      isSubmitted,
+      isValid,
+      defaultValues,
+    },
   } = useForm<ProductFormInput, unknown, ProductFormValues>({
     resolver: zodResolver(productFormSchema),
     defaultValues: toFormValues(product),
     mode: 'onTouched',
   });
 
-  const [slug, translations, categoryId, collectionId, media, ownValues] =
-    useWatch({
-      control,
-      name: [
-        'slug',
-        'translations',
-        'categoryId',
-        'collectionId',
-        'media',
-        'attributes',
-      ],
-    });
+  const [
+    slug,
+    translations,
+    categoryId,
+    collectionId,
+    media,
+    ownValues,
+    status,
+    showOnSite,
+  ] = useWatch({
+    control,
+    name: [
+      'slug',
+      'translations',
+      'categoryId',
+      'collectionId',
+      'media',
+      'attributes',
+      'status',
+      'showOnSite',
+    ],
+  });
 
   // A new product's slug follows its titles until it is typed by hand (no siblings: the API
   // refuses a taken slug and the field shows it)
@@ -238,7 +255,7 @@ export function ProductForm({
   const onSubmit = handleSubmit(
     async values => {
       setFailure(null);
-      setSaved(false);
+      setSavedAt(null);
       const input = toProductRequest(values, attributes);
       // A new product: on success the action opens its editor and does not return
       const result = product
@@ -247,7 +264,7 @@ export function ProductForm({
 
       if (result.ok) {
         reset(toFormValues(result.product));
-        setSaved(true);
+        setSavedAt(new Date());
         router.refresh();
         return;
       }
@@ -266,6 +283,21 @@ export function ProductForm({
       const failed = PRODUCT_LOCALES.find(item => invalid.translations?.[item]);
       if (failed) {
         setLocale(failed);
+      }
+      // Collapsed variants with errors open, so their fields can show and take focus
+      if (Array.isArray(invalid.variants)) {
+        for (const details of document.querySelectorAll<HTMLDetailsElement>(
+          'details[data-variant-index]',
+        )) {
+          if (invalid.variants[Number(details.dataset.variantIndex)]) {
+            details.open = true;
+          }
+        }
+      }
+      if (!failed && invalid.media) {
+        document
+          .getElementById(fieldId('gallery'))
+          ?.scrollIntoView({ block: 'center' });
       }
     },
   );
@@ -287,6 +319,7 @@ export function ProductForm({
             <FormField
               id={fieldId('category')}
               label={t('form.category')}
+              required
               hint={
                 category && !category.skuCode
                   ? t('form.categoryNoSkuCode')
@@ -307,6 +340,7 @@ export function ProductForm({
             <FormField
               id={fieldId('collection')}
               label={t('form.collection')}
+              required
               hint={
                 product && collectionId !== product.collection.id
                   ? t('form.collectionMoved')
@@ -527,6 +561,9 @@ export function ProductForm({
                 <FormField
                   id={id('title')}
                   label={t('form.title')}
+                  required={
+                    item === 'uk' || (status === 'PUBLISHED' && showOnSite)
+                  }
                   error={errorText(fieldErrors?.title?.message)}
                 >
                   <Input
@@ -539,6 +576,9 @@ export function ProductForm({
                 <FormField
                   id={id('description')}
                   label={t('form.description')}
+                  required={
+                    item === 'uk' || (status === 'PUBLISHED' && showOnSite)
+                  }
                   error={errorText(fieldErrors?.description?.message)}
                 >
                   <Textarea
@@ -644,20 +684,38 @@ export function ProductForm({
             attributes={variantAttributes}
             gallery={media}
             skuPreview={skuPreview}
+            skuRebuilt={
+              !!product &&
+              (categoryId !== product.category.id ||
+                collectionId !== product.collection.id)
+            }
             stockFromCrm={crmConnected}
             disabled={isSubmitting}
           />
+          {errors.variants?.root?.message ? (
+            <Text role="alert" size="sm" variant="destructive">
+              {errorText(errors.variants.root.message)}
+            </Text>
+          ) : null}
         </Card>
       </div>
 
       <div className="flex min-w-0 flex-col gap-6">
-        <Card>
+        <Card id={fieldId('gallery')}>
           <Heading headingLevel="h2" variant="card">
             {t('form.gallery')}
+            <span aria-hidden="true" className="ms-0.5 text-destructive">
+              *
+            </span>
           </Heading>
           <Text size="xs" variant="muted">
             {t('form.galleryHint')}
           </Text>
+          {errors.media?.message ? (
+            <Text role="alert" size="sm" variant="destructive">
+              {errorText(errors.media.message)}
+            </Text>
+          ) : null}
           <Controller
             control={control}
             name="media"
@@ -673,18 +731,17 @@ export function ProductForm({
         </Card>
       </div>
 
-      <div
-        className={cn(
-          'flex flex-wrap items-center gap-3 border-t border-border pt-6 xl:col-span-2',
-          product ? 'justify-between' : 'justify-end',
-        )}
-      >
-        {product ? (
+      {product ? (
+        <div className="flex justify-start xl:col-span-2">
           <DeleteProductButton
             id={product.id}
             title={getProductTitle(product)}
           />
-        ) : null}
+        </div>
+      ) : null}
+
+      {/* Always in reach: a change at the top is saved without scrolling the whole form */}
+      <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-3 rounded-xl border border-border bg-card/95 px-4 py-3 shadow-card backdrop-blur-sm xl:col-span-2">
         <div className="flex flex-wrap items-center justify-end gap-3">
           {failure?.formError ? (
             <div role="alert" className="flex flex-col items-end gap-1">
@@ -702,11 +759,27 @@ export function ProductForm({
               ) : null}
             </div>
           ) : null}
-          {saved && !isDirty ? (
-            <Text role="status" size="sm" variant="muted">
-              {t('form.saved')}
-            </Text>
-          ) : null}
+          <Text
+            role="status"
+            size="sm"
+            variant={isSubmitted && !isValid ? 'destructive' : 'muted'}
+          >
+            {isSubmitting
+              ? null
+              : isSubmitted && !isValid
+                ? t('form.invalid')
+                : isDirty
+                  ? t('form.unsaved')
+                  : savedAt
+                    ? t('form.savedAt', {
+                        time: savedAt.toLocaleTimeString(pageLocale, {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          timeZone: 'Europe/Kyiv',
+                        }),
+                      })
+                    : null}
+          </Text>
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting
               ? t('form.saving')
