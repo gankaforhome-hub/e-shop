@@ -20,6 +20,9 @@ export const buttonVariants = cva(
           'text-destructive hover:bg-destructive/10 data-[state=open]:bg-destructive/10',
         /** Secondary inline action in the brand accent (e.g. "Create a season"). */
         link: 'text-brand underline-offset-4 hover:underline',
+        /** Visible secondary action in a row or a toolbar (e.g. "Edit"). */
+        outline:
+          'border border-border bg-card text-foreground-emphasis shadow-xs hover:bg-accent hover:text-accent-foreground',
         ghost:
           'hover:bg-accent hover:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground',
       },

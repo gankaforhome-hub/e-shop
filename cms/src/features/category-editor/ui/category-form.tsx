@@ -392,7 +392,7 @@ export function CategoryForm({
             <Heading headingLevel="h2" variant="card">
               {t('form.texts')}
             </Heading>
-            <Segmented aria-label={t('form.language')} className="w-40">
+            <Segmented aria-label={t('form.language')}>
               {CATEGORY_LOCALES.map(item => (
                 <button
                   key={item}

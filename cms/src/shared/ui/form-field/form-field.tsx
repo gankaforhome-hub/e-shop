@@ -9,11 +9,14 @@ interface FormFieldProps {
   /** Translated error text. */
   error?: string;
   hint?: ReactNode;
+  /** Marks the label with `*` and the control with `aria-required`. */
+  required?: boolean;
   /** The control (Input, Textarea, Select): receives `id` and the ARIA links. */
   children: ReactElement<{
     id?: string;
     'aria-invalid'?: boolean;
     'aria-describedby'?: string;
+    'aria-required'?: boolean;
   }>;
 }
 
@@ -23,6 +26,7 @@ export function FormField({
   label,
   error,
   hint,
+  required = false,
   children,
 }: FormFieldProps) {
   const hintId = `${id}-hint`;
@@ -33,9 +37,17 @@ export function FormField({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id}>
+        {label}
+        {required ? (
+          <span aria-hidden="true" className="ms-0.5 text-destructive">
+            *
+          </span>
+        ) : null}
+      </Label>
       {cloneElement(children, {
         id,
+        ...(required && { 'aria-required': true }),
         'aria-invalid': Boolean(error),
         'aria-describedby': describedBy,
       })}

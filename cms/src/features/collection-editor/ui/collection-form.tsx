@@ -325,7 +325,7 @@ export function CollectionForm({
             <Heading headingLevel="h2" variant="card">
               {t('form.texts')}
             </Heading>
-            <Segmented aria-label={t('form.language')} className="w-40">
+            <Segmented aria-label={t('form.language')}>
               {COLLECTION_LOCALES.map(item => (
                 <button
                   key={item}
