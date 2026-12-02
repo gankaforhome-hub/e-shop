@@ -6,10 +6,10 @@ import { type Locale } from '@/shared/i18n/routing';
 import { parsePage } from '@/shared/lib/utils';
 import { AppLink } from '@/shared/ui/app-link';
 import { Button } from '@/shared/ui/button';
+import { ComingSoon } from '@/shared/ui/coming-soon';
 import { Container } from '@/shared/ui/container';
 import { Heading } from '@/shared/ui/heading';
 import { Section } from '@/shared/ui/section';
-import { Text } from '@/shared/ui/text';
 
 import {
   collectionsBatchGapClassName,
@@ -51,17 +51,17 @@ export async function CollectionsSection({
         </Heading>
         {meta.total === 0 ? (
           // No collections yet, or the API is down (the DAL serves `[]`)
-          <div className="flex flex-col items-center gap-4 py-16 text-center">
-            <Heading headingLevel="h2" variant="section">
-              {collectionsDict.emptyState.title}
-            </Heading>
-            <Text as="p">{collectionsDict.emptyState.description}</Text>
-            <Button asChild>
-              <AppLink href={routes.products()}>
-                {collectionsDict.emptyState.cta}
-              </AppLink>
-            </Button>
-          </div>
+          <ComingSoon
+            title={collectionsDict.emptyState.title}
+            description={collectionsDict.emptyState.description}
+            action={
+              <Button asChild>
+                <AppLink href={routes.products()}>
+                  {collectionsDict.emptyState.cta}
+                </AppLink>
+              </Button>
+            }
+          />
         ) : (
           <CatalogFeed
             unit="collections"

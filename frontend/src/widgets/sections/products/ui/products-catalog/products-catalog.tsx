@@ -31,8 +31,8 @@ import { type Locale } from '@/shared/i18n/routing';
 import { AppLink } from '@/shared/ui/app-link';
 import { Breadcrumbs } from '@/shared/ui/breadcrumbs';
 import { Button } from '@/shared/ui/button';
+import { ComingSoon } from '@/shared/ui/coming-soon';
 import { Container } from '@/shared/ui/container';
-import { EmptyState } from '@/shared/ui/empty-state';
 import { Heading } from '@/shared/ui/heading';
 import { Text } from '@/shared/ui/text';
 
@@ -220,16 +220,19 @@ export async function ProductsCatalog({
                 />
               </CatalogFeed>
             ) : isSearchPage ? null : isCatalogEmpty ? (
-              <EmptyState
+              // Same block as the empty collections page; its link goes to a
+              // static page, so two empty listings never send to each other
+              <ComingSoon
                 title={common.catalog.emptyCatalog.title}
                 description={common.catalog.emptyCatalog.description}
-              >
-                <Button asChild variant="outline">
-                  <AppLink href={routes.home}>
-                    {common.catalog.emptyCatalog.cta}
-                  </AppLink>
-                </Button>
-              </EmptyState>
+                action={
+                  <Button asChild>
+                    <AppLink href={routes.about}>
+                      {common.catalog.emptyCatalog.cta}
+                    </AppLink>
+                  </Button>
+                }
+              />
             ) : (
               // Search: the summary above already says nothing was found
               <div className="flex flex-col items-center gap-4 px-4 py-16 text-center">

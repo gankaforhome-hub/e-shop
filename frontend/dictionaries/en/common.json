@@ -236,8 +236,8 @@
   "catalog": {
     "emptyCatalog": {
       "title": "Products are coming soon",
-      "description": "We are preparing the catalog. Please check back a little later.",
-      "cta": "Back home"
+      "description": "We are preparing new products. Meanwhile, learn more about Ganka.",
+      "cta": "About us"
     },
     "filters": {
       "trigger": "{count, plural, =0 {Filter} other {Filter (#)}}",
