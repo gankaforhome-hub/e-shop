@@ -20,6 +20,7 @@ import {
   IsArray,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsISO8601,
   IsNotEmpty,
@@ -475,6 +476,45 @@ export class AdminProductListQueryDto {
   @IsEnum(E_ProductStatus)
   @ApiPropertyOptional({ enum: E_ProductStatus, enumName: 'E_ProductStatus' })
   status?: E_ProductStatus;
+
+  //COMMENT NEW counts only while it is shown (before `newUntil`); PRE_ORDER is computed like on the
+  //COMMENT storefront: no active variant available, one of them open for pre-order
+  @IsOptional()
+  @IsIn(PRODUCT_LIST_BADGES)
+  @ApiPropertyOptional({ enum: PRODUCT_LIST_BADGES })
+  badge?: ProductListBadge;
+
+  //COMMENT products without texts in this language (to see what is left to translate)
+  @IsOptional()
+  @IsIn(['en'])
+  @ApiPropertyOptional({ enum: ['en'] })
+  missing?: 'en';
+
+  //COMMENT products sold only through the CRM (`showOnSite` false)
+  @IsOptional()
+  @IsIn(['off'])
+  @ApiPropertyOptional({ enum: ['off'] })
+  site?: 'off';
+
+  //COMMENT products the CRM has no card of: never sent, first push failed or deleted in the CRM
+  @IsOptional()
+  @IsIn(['missing'])
+  @ApiPropertyOptional({ enum: ['missing'] })
+  crm?: 'missing';
+
+  //COMMENT the CMS list only; the storefront order is `PATCH /admin/products/order`
+  @IsOptional()
+  @IsIn(PRODUCT_LIST_SORTS)
+  @ApiPropertyOptional({ enum: PRODUCT_LIST_SORTS, default: 'updated' })
+  sort?: ProductListSort;
+
+  @IsOptional()
+  @IsIn(['asc', 'desc'])
+  @ApiPropertyOptional({
+    enum: ['asc', 'desc'],
+    description: 'Default: desc for dates, asc for the rest',
+  })
+  dir?: 'asc' | 'desc';
 
   @IsOptional()
   @Type(() => Number)

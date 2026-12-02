@@ -66,6 +66,9 @@ export type AdminProduct = Prisma.ProductGetPayload<{
 
 const LIST_INCLUDE = {
   translations: { where: { languageCode: E_Locale.uk } },
+  _count: {
+    select: { translations: { where: { languageCode: E_Locale.en } } },
+  },
   category: ADMIN_PRODUCT_INCLUDE.category,
   collection: ADMIN_PRODUCT_INCLUDE.collection,
   media: { orderBy: { sortOrder: 'asc' }, take: 1, include: { media: true } },
@@ -181,8 +184,26 @@ export type ProductListFilter = {
   categoryId?: string;
   collectionId?: string;
   status?: E_ProductStatus;
+  badge?: E_ProductBadge | 'PRE_ORDER';
+  missing?: 'en';
+  site?: 'off';
+  // Products without a CRM card (never sent, first push failed, deleted in the CRM)
+  crm?: 'missing';
+  crmProvider?: string;
+  sort?: 'updated' | 'created' | 'title' | 'sku' | 'price';
+  dir?: 'asc' | 'desc';
   page: number;
   pageSize: number;
+};
+
+//COMMENT sort keys of the CMS list that live in other tables (Prisma can't order by a to-many field)
+const LIST_SORT_SQL = {
+  title: Prisma.sql`(SELECT lower(t."title") FROM "product_translations" t
+    WHERE t."product_id" = p."id" AND t."language_code" = 'uk')`,
+  sku: Prisma.sql`(SELECT v."sku" FROM "product_variants" v
+    WHERE v."product_id" = p."id" ORDER BY v."sort_order" LIMIT 1)`,
+  price: Prisma.sql`(SELECT min(v."price") FROM "product_variants" v
+    WHERE v."product_id" = p."id" AND v."is_active")`,
 };
 
 /** The product can't be published as it is; `issues` name what is missing. */
@@ -210,16 +231,44 @@ export class ProductRepository {
     categoryId,
     collectionId,
     status,
+    badge,
+    missing,
+    site,
+    crm,
+    crmProvider,
+    sort = 'updated',
+    dir,
     page,
     pageSize,
   }: ProductListFilter): Promise<{
     rows: AdminProductListRow[];
     total: number;
   }> {
+    const preorderIds =
+      badge === 'PRE_ORDER' ? await this.findPreorderIds() : undefined;
+    const linkedIds =
+      crm === 'missing' && crmProvider
+        ? await this.findCrmLinkedIds(crmProvider)
+        : undefined;
     const where: Prisma.ProductWhereInput = {
       categoryId,
       collectionId,
       status,
+      ...(site === 'off' && { showOnSite: false }),
+      ...((preorderIds || linkedIds) && {
+        id: {
+          ...(preorderIds && { in: preorderIds }),
+          ...(linkedIds && { notIn: linkedIds }),
+        },
+      }),
+      ...(badge && badge !== 'PRE_ORDER' && { badges: { has: badge } }),
+      ...(missing && {
+        translations: { none: { languageCode: E_Locale[missing] } },
+      }),
+      // NEW past its end is no longer shown, so it doesn't count (AND: search owns OR)
+      ...(badge === E_ProductBadge.NEW && {
+        AND: [{ OR: [{ newUntil: null }, { newUntil: { gt: new Date() } }] }],
+      }),
       ...(search && {
         OR: [
           {
@@ -234,29 +283,86 @@ export class ProductRepository {
         ],
       }),
     };
-    const [rows, total] = await this.db.$transaction([
-      this.db.product.findMany({
-        where,
-        orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-        include: LIST_INCLUDE,
-      }),
-      this.db.product.count({ where }),
-    ]);
-    return { rows, total };
+    const direction =
+      dir ?? (sort === 'updated' || sort === 'created' ? 'desc' : 'asc');
+    const skip = (page - 1) * pageSize;
+
+    if (sort === 'updated' || sort === 'created') {
+      const [rows, total] = await this.db.$transaction([
+        this.db.product.findMany({
+          where,
+          orderBy: [
+            { [sort === 'updated' ? 'updatedAt' : 'createdAt']: direction },
+            { id: 'asc' },
+          ],
+          skip,
+          take: pageSize,
+          include: LIST_INCLUDE,
+        }),
+        this.db.product.count({ where }),
+      ]);
+      return { rows, total };
+    }
+
+    // Filter with Prisma, order the matching ids in SQL, then read that page
+    const ids = (
+      await this.db.product.findMany({ where, select: { id: true } })
+    ).map(row => row.id);
+    if (ids.length === 0) {
+      return { rows: [], total: 0 };
+    }
+    const ordered = await this.db.$queryRaw<{ id: string }[]>`
+      SELECT p."id" FROM "products" p
+      WHERE p."id" = ANY(${ids}::text[])
+      ORDER BY ${LIST_SORT_SQL[sort]} ${direction === 'asc' ? Prisma.sql`ASC` : Prisma.sql`DESC`} NULLS LAST,
+        p."id"
+      LIMIT ${pageSize} OFFSET ${skip}`;
+    const pageIds = ordered.map(row => row.id);
+    const rows = await this.db.product.findMany({
+      where: { id: { in: pageIds } },
+      include: LIST_INCLUDE,
+    });
+    const position = new Map(pageIds.map((id, index) => [id, index]));
+    rows.sort((a, b) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0));
+    return { rows, total: ids.length };
   }
 
-  //COMMENT what the storefront may show: published, its category and collection visible, newest first
+  //COMMENT products the storefront marks "pre-order" (ProductService): no active variant available,
+  //COMMENT one of them open for pre-order (which implies an active variant)
+  private async findPreorderIds(): Promise<string[]> {
+    const rows = await this.db.$queryRaw<{ id: string }[]>`
+      SELECT p."id" FROM "products" p
+      WHERE EXISTS (
+          SELECT 1 FROM "product_variants" v
+          WHERE v."product_id" = p."id" AND v."is_active" AND v."allow_preorder")
+        AND NOT EXISTS (
+          SELECT 1 FROM "product_variants" v
+          WHERE v."product_id" = p."id" AND v."is_active"
+            AND v."stock" - v."crm_reserved" - v."reserved" > 0)`;
+    return rows.map(row => row.id);
+  }
+
+  //COMMENT products that have a card in the CRM (the push links it in `external_refs`)
+  private async findCrmLinkedIds(provider: string): Promise<string[]> {
+    const refs = await this.db.externalRef.findMany({
+      where: { provider, entityType: 'product' },
+      select: { entityId: true },
+    });
+    return refs.map(ref => ref.entityId);
+  }
+
+  //COMMENT what the storefront may show: published for the site, its category and collection visible,
+  //COMMENT in the CMS order
   findPublished(): Promise<PublicProduct[]> {
     return this.db.product.findMany({
       where: {
         status: E_ProductStatus.PUBLISHED,
+        showOnSite: true,
         category: { isActive: true },
         collection: { isActive: true },
         variants: { some: { isActive: true } },
       },
-      orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
+      orderBy: PRODUCT_ORDER,
       include: PUBLIC_PRODUCT_INCLUDE,
     });
   }
