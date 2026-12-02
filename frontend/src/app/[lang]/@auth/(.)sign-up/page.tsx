@@ -2,8 +2,9 @@ import { Suspense } from 'react';
 
 import { notFound } from 'next/navigation';
 
-import { AuthModal, SignUpForm } from '@/features/auth';
+import { AuthModal } from '@/features/auth';
 import { AuthModalGate, isGoogleSignInEnabled } from '@/features/auth/server';
+import { SignUpForm } from '@/features/auth/sign-up';
 import { apiRoutes } from '@/shared/config/routes';
 import { getDictionary } from '@/shared/i18n/get-dictionary';
 import { isValidLocale } from '@/shared/i18n/helpers';

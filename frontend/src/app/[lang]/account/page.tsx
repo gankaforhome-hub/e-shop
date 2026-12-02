@@ -7,7 +7,7 @@ import { notFound } from 'next/navigation';
 import {
   AccountOverview,
   AccountOverviewSkeleton,
-} from '@/features/auth/server';
+} from '@/features/auth/account';
 import { getDictionary } from '@/shared/i18n/get-dictionary';
 import { isValidLocale } from '@/shared/i18n/helpers';
 import { AccountShell } from '@/widgets/account';

@@ -1,8 +1,4 @@
-export {
-  AccountOverview,
-  AccountOverviewSkeleton,
-  CompleteProfile,
-} from './ui/account-overview';
+export { AccountOverviewSkeleton } from './ui/account-overview-skeleton';
 export { AuthModalGate } from './ui/auth-modal-gate';
 export { SignedInRedirect } from './ui/signed-in-redirect';
 export { VerifyEmailGate } from './ui/verify-email-gate';

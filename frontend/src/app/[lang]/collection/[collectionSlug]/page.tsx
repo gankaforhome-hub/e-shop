@@ -17,7 +17,7 @@ import { SectionIntro } from '@/shared/ui/section-intro';
 import {
   ProductGridLoader,
   ProductGridSkeleton,
-} from '@/widgets/sections/products';
+} from '@/widgets/sections/products/grid';
 
 interface PageProps {
   params: Promise<{

@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation';
 
 import { getDictionary } from '@/shared/i18n/get-dictionary';
 import { isValidLocale } from '@/shared/i18n/helpers';
-import { AccountShell, AddressesSection } from '@/widgets/account';
+import { AccountShell } from '@/widgets/account';
+import { AddressesSection } from '@/widgets/account/addresses';
 
 interface PageProps {
   params: Promise<{ lang: string }>;

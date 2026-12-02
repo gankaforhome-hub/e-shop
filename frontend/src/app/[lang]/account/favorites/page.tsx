@@ -7,7 +7,7 @@ import { notFound } from 'next/navigation';
 import { getDictionary } from '@/shared/i18n/get-dictionary';
 import { isValidLocale } from '@/shared/i18n/helpers';
 import { AccountShell } from '@/widgets/account';
-import { ProductGridSkeleton } from '@/widgets/sections/products';
+import { ProductGridSkeleton } from '@/widgets/sections/products/grid';
 import { WishlistGrid } from '@/widgets/wishlist';
 
 interface AccountFavoritesPageProps {

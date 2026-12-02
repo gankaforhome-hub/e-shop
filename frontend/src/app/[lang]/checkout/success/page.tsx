@@ -8,7 +8,7 @@ import {
   isOrderId,
   OrderSuccess,
   OrderSuccessSkeleton,
-} from '@/features/checkout';
+} from '@/features/checkout/success';
 import { routes } from '@/shared/config/routes';
 import { getDictionary } from '@/shared/i18n/get-dictionary';
 import { isValidLocale } from '@/shared/i18n/helpers';

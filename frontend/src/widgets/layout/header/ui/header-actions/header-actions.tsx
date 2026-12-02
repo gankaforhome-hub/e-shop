@@ -1,4 +1,4 @@
-import { CartDrawer } from '@/features/cart';
+import { CartDrawer } from '@/features/cart/drawer';
 import { SearchPopover } from '@/features/product-search';
 import { routes } from '@/shared/config/routes';
 import { cn } from '@/shared/lib/utils';

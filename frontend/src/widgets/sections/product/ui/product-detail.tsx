@@ -3,9 +3,9 @@ import {
   getVariantGallery,
   isVariantPurchasable,
   type LocalizedProduct,
-  ProductDetailView,
   type ProductVariantTranslation,
 } from '@/entities/product';
+import { ProductDetailView } from '@/entities/product/detail';
 import { FavoriteButton } from '@/features/add-to-favorite';
 import { getFavoriteSkus } from '@/features/add-to-favorite/server';
 import { AddToCartButton } from '@/features/cart';

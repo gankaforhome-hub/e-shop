@@ -4,11 +4,11 @@ import { type Metadata } from 'next';
 
 import { notFound } from 'next/navigation';
 
-import { SignUpForm } from '@/features/auth';
 import {
   isGoogleSignInEnabled,
   SignedInRedirect,
 } from '@/features/auth/server';
+import { SignUpForm } from '@/features/auth/sign-up';
 import { apiRoutes } from '@/shared/config/routes';
 import { getDictionary } from '@/shared/i18n/get-dictionary';
 import { isValidLocale } from '@/shared/i18n/helpers';

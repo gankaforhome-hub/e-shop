@@ -13,7 +13,10 @@ import { type Locale } from '@/shared/i18n/routing';
 import { Container } from '@/shared/ui/container';
 import { Heading } from '@/shared/ui/heading';
 import { Section } from '@/shared/ui/section';
-import { ProductGrid, ProductGridSkeleton } from '@/widgets/sections/products';
+import {
+  ProductGrid,
+  ProductGridSkeleton,
+} from '@/widgets/sections/products/grid';
 
 /** Cards in the block: two full rows of four from `lg`. */
 const RECOMMENDATIONS_LIMIT = 8;
