@@ -24,12 +24,15 @@ import {
   AdminProductListQueryDto,
   AttributeValueDto,
   CreateProductDto,
+  ProductOrderDto,
   ProductTranslationDto,
   UpdateProductDto,
   VariantDto,
 } from './dto/product.dto';
 import {
+  AdminProductListItem,
   AdminProductListResponse,
+  AdminProductOrderResponse,
   AdminProductResponse,
   AdminVariantResponse,
   ProductCrmResponse,
@@ -38,6 +41,7 @@ import { CrmPushRepository } from './crm/crm-push.repository';
 import { type StoredValue, toAttributeResponses } from './lib/attribute-values';
 import {
   type AdminProduct,
+  type AdminProductListRow,
   type AttributeValueData,
   type ProductCharacteristic,
   ProductNotPublishableError,
@@ -91,29 +95,63 @@ export class AdminProductService {
   async findList(
     query: AdminProductListQueryDto,
   ): Promise<AdminProductListResponse> {
-    const { rows, total } = await this.repository.findList(query);
+    const { rows, total } = await this.repository.findList({
+      ...query,
+      crmProvider: this.provider?.name,
+    });
     return {
-      items: rows.map(row => {
-        const prices = row.variants.filter(v => v.isActive).map(v => v.price);
-        return {
-          id: row.id,
-          slug: row.slug,
-          status: row.status,
-          title: row.translations[0]?.title ?? null,
-          image: row.media[0]
-            ? this.mediaService.toResponse(row.media[0].media)
-            : null,
-          category: this.toCategoryRef(row.category),
-          collection: this.toCollectionRef(row.collection),
-          skus: row.variants.map(v => v.sku),
-          minPrice: prices.length ? Math.min(...prices) : null,
-          maxPrice: prices.length ? Math.max(...prices) : null,
-          updatedAt: row.updatedAt,
-        };
-      }),
+      items: rows.map(row => this.toListItem(row)),
       total,
       page: query.page,
       pageSize: query.pageSize,
+    };
+  }
+
+  async findOrder(): Promise<AdminProductOrderResponse> {
+    const rows = await this.repository.findOrdered();
+    return { items: rows.map(row => this.toListItem(row)) };
+  }
+
+  //COMMENT the whole list in its new order: a stale list (someone added or removed a
+  //COMMENT product meanwhile) is refused instead of leaving gaps
+  async setOrder(
+    { ids }: ProductOrderDto,
+    actor: IProductActor,
+  ): Promise<void> {
+    const total = await this.repository.countAll();
+    if (
+      ids.length !== total ||
+      (await this.repository.countByIds(ids)) !== total
+    ) {
+      throw new BadRequestException('ids must list every product exactly once');
+    }
+    await this.repository.setOrder(ids, {
+      ...actor,
+      action: 'product.reorder',
+      meta: { count: ids.length },
+    });
+    this.notifyStorefront();
+  }
+
+  private toListItem(row: AdminProductListRow): AdminProductListItem {
+    const prices = row.variants.filter(v => v.isActive).map(v => v.price);
+    return {
+      id: row.id,
+      slug: row.slug,
+      status: row.status,
+      showOnSite: row.showOnSite,
+      title: row.translations[0]?.title ?? null,
+      hasEnglish: row._count.translations > 0,
+      image: row.media[0]
+        ? this.mediaService.toResponse(row.media[0].media)
+        : null,
+      category: this.toCategoryRef(row.category),
+      collection: this.toCollectionRef(row.collection),
+      skus: row.variants.map(v => v.sku),
+      minPrice: prices.length ? Math.min(...prices) : null,
+      maxPrice: prices.length ? Math.max(...prices) : null,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
     };
   }
 

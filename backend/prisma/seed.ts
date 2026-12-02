@@ -316,6 +316,10 @@ async function seedProducts(mediaIdByFile: Map<string, string>) {
             slug: product.slug,
             collectionId: collection.id,
             skuSequence: await nextNumber(),
+            // Seed products follow the seed list (a new one after the others); existing ones keep the saved order
+            sortOrder:
+              ((await prisma.product.aggregate({ _max: { sortOrder: true } }))
+                ._max.sortOrder ?? 0) + 1,
           },
         });
 

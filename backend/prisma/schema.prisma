@@ -641,6 +641,7 @@ model Product {
   @@unique([collectionId, skuSequence])
   @@index([status, publishedAt])
   @@index([categoryId])
+  @@index([sortOrder])
   @@map("products")
 }
 

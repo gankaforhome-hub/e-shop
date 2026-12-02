@@ -396,6 +396,41 @@ export class UpdateProductDto extends PartialType(
   translations?: ProductTranslationDto[];
 }
 
+//COMMENT the whole catalog in one list; 2000 UUIDs stay under the 100 KB JSON body limit
+export const MAX_ORDERED_PRODUCTS = 2000;
+
+export class ProductOrderDto {
+  @ApiProperty({
+    description:
+      'Every product id (any status) in the new order; sortOrder becomes the 1-based position',
+    type: [String],
+    format: 'uuid',
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_ORDERED_PRODUCTS)
+  @ArrayUnique({ message: 'ids must not repeat' })
+  @IsUUID('all', { each: true })
+  ids: string[];
+}
+
+/** Badges the CMS list filters by: the manual ones + the computed pre-order. */
+export const PRODUCT_LIST_BADGES = [
+  ...Object.values(E_ProductBadge),
+  'PRE_ORDER',
+] as const;
+export type ProductListBadge = E_ProductBadge | 'PRE_ORDER';
+
+//COMMENT CMS list columns: updated (default), created, uk title, first SKU, lowest active price
+export const PRODUCT_LIST_SORTS = [
+  'updated',
+  'created',
+  'title',
+  'sku',
+  'price',
+] as const;
+export type ProductListSort = (typeof PRODUCT_LIST_SORTS)[number];
+
 export class AdminProductListQueryDto {
   //COMMENT part of a title (any language), a slug or a SKU
   @IsOptional()

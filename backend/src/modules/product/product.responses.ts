@@ -227,7 +227,16 @@ export class AdminProductListItem {
   })
   minPrice: number | null;
   @ApiProperty({ type: Number, nullable: true }) maxPrice: number | null;
+  @ApiProperty() createdAt: Date;
   @ApiProperty() updatedAt: Date;
+}
+
+export class AdminProductOrderResponse {
+  @ApiProperty({
+    type: [AdminProductListItem],
+    description: 'Every product in the storefront order',
+  })
+  items: AdminProductListItem[];
 }
 
 export class AdminProductListResponse {

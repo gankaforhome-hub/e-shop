@@ -32,10 +32,12 @@ import { AdminProductService } from './admin-product.service';
 import {
   AdminProductListQueryDto,
   CreateProductDto,
+  ProductOrderDto,
   UpdateProductDto,
 } from './dto/product.dto';
 import {
   AdminProductListResponse,
+  AdminProductOrderResponse,
   AdminProductResponse,
 } from './product.responses';
 
@@ -67,6 +69,36 @@ export class AdminProductController {
     @Query() query: AdminProductListQueryDto,
   ): Promise<AdminProductListResponse> {
     return this.service.findList(query);
+  }
+
+  //COMMENT both "order" routes are declared before :id, so "order" is not parsed as an id
+  @Get('order')
+  @ApiOperation({
+    summary: 'Every product in the storefront order',
+    description: 'For the drag-and-drop list: any status, no paging',
+  })
+  @ApiOkResponse({ type: AdminProductOrderResponse })
+  findOrder(): Promise<AdminProductOrderResponse> {
+    return this.service.findOrder();
+  }
+
+  @Patch('order')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Reorder products',
+    description:
+      'Every product id in the new order; sortOrder becomes the 1-based position. The storefront shows products in this order within each stock tier.',
+  })
+  @ApiNoContentResponse({ description: 'Saved' })
+  @ApiBadRequestResponse({
+    description: 'The list misses, repeats or adds a product',
+  })
+  setOrder(
+    @Body() dto: ProductOrderDto,
+    @CurrentUser('id') actorId: string,
+    @Ip() ip: string,
+  ): Promise<void> {
+    return this.service.setOrder(dto, { actorId, ip });
   }
 
   @Get(':id')

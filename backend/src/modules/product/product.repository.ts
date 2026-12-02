@@ -303,10 +303,13 @@ export class ProductRepository {
     return this.db.$transaction(async tx => {
       await claimSlug(tx, 'product', core.slug);
       const skuSequence = await this.nextProductNumber(tx, core.collectionId);
+      // A new product goes first (positions may go below 1 until the next saved order)
+      const first = await tx.product.aggregate({ _min: { sortOrder: true } });
       const { id } = await tx.product.create({
         data: {
           ...core,
           skuSequence,
+          sortOrder: (first._min.sortOrder ?? 1) - 1,
           publishedAt:
             core.status === E_ProductStatus.PUBLISHED ? new Date() : null,
         },
