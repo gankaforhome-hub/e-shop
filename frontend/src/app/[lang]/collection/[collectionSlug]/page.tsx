@@ -9,6 +9,7 @@ import { isValidLocale } from '@/shared/i18n/helpers';
 import { defaultLocale, locales } from '@/shared/i18n/routing';
 import { Breadcrumbs } from '@/shared/ui/breadcrumbs';
 import { Container } from '@/shared/ui/container';
+import { EmptyState } from '@/shared/ui/empty-state';
 import { Heading } from '@/shared/ui/heading';
 import { ImageTextPanel } from '@/shared/ui/image-text-panel';
 import { Section } from '@/shared/ui/section';
@@ -101,6 +102,9 @@ export default async function CollectionPage({ params }: PageProps) {
             <ProductGridLoader
               query={{ lang, collectionSlug: collection.slug }}
               limit={12}
+              emptyState={
+                <EmptyState title={dict.collections.collectionProducts.empty} />
+              }
             />
           </Suspense>
         </Container>

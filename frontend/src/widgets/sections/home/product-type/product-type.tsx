@@ -20,6 +20,12 @@ export async function ProductTypeSection({
     getCategories(lang),
     getDictionary(['common'], lang),
   ]);
+  // The list shows only categories with an image; none (empty catalog or the
+  // API is down) → no section, not an empty strip
+  if (!categories.some(category => category.image)) {
+    return null;
+  }
+
   return (
     <Section className="md:pt-15 pt-10 xl:pt-12" aria-labelledby="product-type">
       <Container className="flex w-full min-w-0 justify-center">

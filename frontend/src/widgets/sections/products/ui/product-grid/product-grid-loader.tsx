@@ -1,3 +1,5 @@
+import { type ReactNode } from 'react';
+
 import { getProducts, type GetProductsParams } from '@/entities/product';
 import {
   getFavoriteSkus,
@@ -9,6 +11,8 @@ import { ProductGrid } from './product-grid';
 interface ProductGridLoaderProps {
   query: GetProductsParams;
   limit?: number;
+  /** Rendered instead of the grid when the slice has no products. */
+  emptyState?: ReactNode;
 }
 
 /**
@@ -18,11 +22,16 @@ interface ProductGridLoaderProps {
 export async function ProductGridLoader({
   query,
   limit,
+  emptyState = null,
 }: ProductGridLoaderProps) {
   const [{ data }, favoriteIds] = await Promise.all([
     getProducts(query),
     getFavoriteSkus(),
   ]);
+
+  if (data.length === 0) {
+    return emptyState;
+  }
 
   return (
     <ProductGrid

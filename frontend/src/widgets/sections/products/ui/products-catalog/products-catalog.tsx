@@ -32,6 +32,7 @@ import { AppLink } from '@/shared/ui/app-link';
 import { Breadcrumbs } from '@/shared/ui/breadcrumbs';
 import { Button } from '@/shared/ui/button';
 import { Container } from '@/shared/ui/container';
+import { EmptyState } from '@/shared/ui/empty-state';
 import { Heading } from '@/shared/ui/heading';
 import { Text } from '@/shared/ui/text';
 
@@ -125,6 +126,10 @@ export async function ProductsCatalog({
   };
 
   const activeCategory = categories.find(item => item.slug === category);
+  // No cards at all (nothing published yet, or the API is down: the DAL
+  // serves `[]`): "coming soon" instead of a toolbar with 0 products and
+  // a "no matches" message for filters nobody chose
+  const isCatalogEmpty = !isSearchPage && index.length === 0;
   const tSearch = isSearchPage
     ? await getTranslations({ locale: lang, namespace: 'common.search' })
     : undefined;
@@ -175,7 +180,7 @@ export async function ProductsCatalog({
           `data-catalog-pending`), the results dim and pulse softly: CSS
           only, no shared client state between toolbar and server grid */}
         <div className="group/catalog">
-          {!isSearchPage && (
+          {!isSearchPage && !isCatalogEmpty && (
             <CatalogToolbar
               scrollAnchorId={CATALOG_TOP_ID}
               vocabulary={vocabulary}
@@ -214,7 +219,18 @@ export async function ProductsCatalog({
                   lang={lang}
                 />
               </CatalogFeed>
-            ) : isSearchPage ? null : (
+            ) : isSearchPage ? null : isCatalogEmpty ? (
+              <EmptyState
+                title={common.catalog.emptyCatalog.title}
+                description={common.catalog.emptyCatalog.description}
+              >
+                <Button asChild variant="outline">
+                  <AppLink href={routes.home}>
+                    {common.catalog.emptyCatalog.cta}
+                  </AppLink>
+                </Button>
+              </EmptyState>
+            ) : (
               // Search: the summary above already says nothing was found
               <div className="flex flex-col items-center gap-4 px-4 py-16 text-center">
                 <Text variant="muted" size="document">

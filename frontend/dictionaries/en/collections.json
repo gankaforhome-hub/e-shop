@@ -3,7 +3,8 @@
     "pageTitle": "Ganka collections"
   },
   "collectionProducts": {
-    "sectionTitle": "Collection products"
+    "sectionTitle": "Collection products",
+    "empty": "Products of this collection are coming soon."
   },
   "emptyState": {
     "title": "Collections are coming soon",

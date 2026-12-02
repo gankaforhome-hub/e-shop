@@ -3,7 +3,8 @@
     "pageTitle": "Колекції Ganka"
   },
   "collectionProducts": {
-    "sectionTitle": "Товари колекції"
+    "sectionTitle": "Товари колекції",
+    "empty": "Товари цієї колекції скоро з’являться."
   },
   "emptyState": {
     "title": "Колекції скоро з’являться",

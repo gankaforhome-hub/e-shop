@@ -32,6 +32,11 @@ export async function RecommendedProductsSection({
     getProducts({ lang, limit }),
     getFavoriteSkus(),
   ]);
+  // No products yet (or the API is down): no empty slider and no link to an
+  // empty catalog
+  if (data.length === 0) {
+    return null;
+  }
   const products = withFavorites(data, favoriteIds);
 
   return (
