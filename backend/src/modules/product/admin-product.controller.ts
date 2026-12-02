@@ -83,7 +83,7 @@ export class AdminProductController {
   @ApiOperation({
     summary: 'Create a product (a draft unless status says otherwise)',
     description:
-      'Variants without a SKU get <collection>-<category>-<product>-<variant>, e.g. 001-PL-007-01',
+      'Every variant SKU is built by the API: <collection>-<category>-<product>-<variant>, e.g. 001-PL-007-01',
   })
   @ApiCreatedResponse({ type: AdminProductResponse })
   @ApiBadRequestResponse({ description: BAD_REQUEST })
@@ -100,7 +100,7 @@ export class AdminProductController {
   @ApiOperation({
     summary: 'Change a product',
     description:
-      'Omitted fields stay. Listed translations are replaced whole. media, attributes and variants replace the stored lists (variants matched by id; a stored one missing from the list is deleted). Another category drops the attributes it lacks; another collection gives the product that collection the next number (stored SKUs stay).',
+      'Omitted fields stay. Listed translations are replaced whole. media, attributes and variants replace the stored lists (variants matched by id; a stored one missing from the list is deleted). Another category drops the attributes it lacks; another collection gives the product that collection the next number. After a category or collection change the SKUs not yet sent to the CRM are rebuilt (variant numbers kept; favorites follow).',
   })
   @ApiOkResponse({ type: AdminProductResponse })
   @ApiBadRequestResponse({ description: BAD_REQUEST })

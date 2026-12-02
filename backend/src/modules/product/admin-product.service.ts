@@ -184,10 +184,8 @@ export class AdminProductService {
         {
           ...actor,
           action: 'product.create',
-          meta: {
-            slug: dto.slug,
-            skus: variants.flatMap(v => (v.sku ? [v.sku] : [])),
-          },
+          // SKUs are built inside the transaction
+          meta: { slug: dto.slug, variants: variants.length },
         },
         this.provider?.name,
       )
@@ -429,9 +427,6 @@ export class AdminProductService {
         );
       if (existing?.skuLockedAt) {
         // The CRM can't change them (commerce-integration.md §4)
-        if (item.sku && item.sku !== existing.sku) {
-          fail(index, 'the SKU is fixed once sent to the CRM');
-        }
         if (
           attributes &&
           signature(attributes) !==
@@ -441,16 +436,13 @@ export class AdminProductService {
         }
         attributes = undefined;
       }
-      if (!existing && !item.sku && !context.categorySkuCode) {
-        fail(
-          index,
-          'the category has no SKU code: enter the SKU or set the code',
-        );
+      // SKUs are always built from the counters (<collection>-<category>-<product>-<variant>)
+      if (!existing && !context.categorySkuCode) {
+        fail(index, 'the category has no SKU code: set the code');
       }
 
       return {
         id: existing?.id,
-        sku: existing?.skuLockedAt ? undefined : item.sku,
         price: item.price,
         compareAtPrice: item.compareAtPrice ?? null,
         isActive: item.isActive ?? existing?.isActive ?? true,
@@ -489,15 +481,6 @@ export class AdminProductService {
       fail(repeated, 'another variant has the same attributes');
     }
 
-    const skus = resolved.flatMap(v => (v.sku ? [v.sku] : []));
-    if (new Set(skus).size !== skus.length) {
-      throw new BadRequestException('variants: a SKU is listed twice');
-    }
-    const productId = stored[0]?.productId;
-    const taken = await this.repository.findTakenSkus(skus, productId);
-    if (taken.length > 0) {
-      throw new ConflictException(`SKU already taken: ${taken.join(', ')}`);
-    }
     return resolved;
   }
 

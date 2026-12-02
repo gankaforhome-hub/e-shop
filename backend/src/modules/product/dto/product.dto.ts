@@ -205,21 +205,6 @@ export class VariantDto {
   @IsUUID()
   id?: string;
 
-  @ApiPropertyOptional({
-    description:
-      'Article; empty on a new variant: proposed as <collection>-<category>-<product>-<variant>. Read-only once sent to the CRM',
-    example: '001-PL-007-01',
-  })
-  @IsOptional()
-  @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.trim().toUpperCase() || undefined : value,
-  )
-  @Matches(SKU_PATTERN, {
-    message: 'sku may have Latin letters, digits and single hyphens',
-  })
-  @MaxLength(64)
-  sku?: string;
-
   @ApiProperty({ description: 'Price in kopecks (UAH)', example: 120000 })
   @IsInt()
   @Min(1)

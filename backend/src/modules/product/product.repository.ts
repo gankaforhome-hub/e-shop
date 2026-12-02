@@ -79,6 +79,16 @@ export type AdminProductListRow = Prisma.ProductGetPayload<{
   include: typeof LIST_INCLUDE;
 }>;
 
+/** `<collection 3>-<category 2–3>-<product 3>-<variant 2>`; group 1 = the variant number. */
+const STANDARD_SKU = /^\d{3}-[A-Z]{2,3}-\d{3}-(\d{2})$/;
+
+/** The CMS order; equal positions (two products created at once) put the newest first. */
+const PRODUCT_ORDER = [
+  { sortOrder: 'asc' },
+  { createdAt: 'desc' },
+  { id: 'asc' },
+] satisfies Prisma.ProductOrderByWithRelationInput[];
+
 const PUBLIC_PRODUCT_INCLUDE = {
   translations: { orderBy: { languageCode: 'asc' } },
   category: { select: { slug: true } },
@@ -279,21 +289,6 @@ export class ProductRepository {
   }
 
   //COMMENT SKUs of other products among these
-  async findTakenSkus(
-    skus: string[],
-    exceptProductId?: string,
-  ): Promise<string[]> {
-    if (skus.length === 0) return [];
-    const rows = await this.db.productVariant.findMany({
-      where: {
-        sku: { in: skus },
-        ...(exceptProductId && { productId: { not: exceptProductId } }),
-      },
-      select: { sku: true },
-    });
-    return rows.map(row => row.sku);
-  }
-
   async countMedia(ids: string[]): Promise<number> {
     return this.db.media.count({ where: { id: { in: ids } } });
   }
@@ -334,7 +329,12 @@ export class ProductRepository {
     await this.db.$transaction(async tx => {
       const before = await tx.product.findUniqueOrThrow({
         where: { id },
-        select: { slug: true, collectionId: true, publishedAt: true },
+        select: {
+          slug: true,
+          categoryId: true,
+          collectionId: true,
+          publishedAt: true,
+        },
       });
       const { core } = write;
       if (core.slug) {
@@ -369,10 +369,86 @@ export class ProductRepository {
         });
       }
       await this.writeContent(tx, id, write);
+      const moved =
+        (core.categoryId && core.categoryId !== before.categoryId) ||
+        skuSequence !== undefined;
+      if (moved) await this.rebuildSkus(tx, id);
       await this.assertPublishable(tx, id);
       if (crmProvider) await armProductPush(tx, crmProvider, id);
       await tx.auditLog.create({ data: audit });
     });
+  }
+
+  //COMMENT the product moved to another category or collection: SKUs not yet sent to the CRM follow
+  //COMMENT it (the CRM can't change a sent one). A variant keeps its number when its SKU has the
+  //COMMENT standard shape; any other (e.g. an imported) SKU gets the next number. No category code: kept.
+  private async rebuildSkus(tx: Tx, productId: string) {
+    const product = await tx.product.findUniqueOrThrow({
+      where: { id: productId },
+      select: {
+        skuSequence: true,
+        category: { select: { skuCode: true } },
+        collection: { select: { skuPrefix: true } },
+        variants: {
+          where: { skuLockedAt: null },
+          orderBy: { sortOrder: 'asc' },
+          select: { id: true, sku: true },
+        },
+      },
+    });
+    const categoryCode = product.category.skuCode;
+    if (!categoryCode) return;
+    for (const variant of product.variants) {
+      const kept = STANDARD_SKU.exec(variant.sku)?.[1];
+      const sku = kept
+        ? proposeSku({
+            collectionPrefix: product.collection.skuPrefix,
+            categoryCode,
+            productNumber: product.skuSequence,
+            variantNumber: Number(kept),
+          })
+        : await this.proposeSku(tx, productId);
+      if (sku !== variant.sku) {
+        await tx.productVariant.update({
+          where: { id: variant.id },
+          data: { sku },
+        });
+        // Favorites store the SKU (no FK yet): they follow the variant
+        await tx.customerFavorite.updateMany({
+          where: { sku: variant.sku },
+          data: { sku },
+        });
+      }
+    }
+  }
+
+  //COMMENT every product (any status) in the CMS order, for the drag-and-drop list
+  findOrdered(): Promise<AdminProductListRow[]> {
+    return this.db.product.findMany({
+      orderBy: PRODUCT_ORDER,
+      include: LIST_INCLUDE,
+    });
+  }
+
+  countAll(): Promise<number> {
+    return this.db.product.count();
+  }
+
+  countByIds(ids: string[]): Promise<number> {
+    return this.db.product.count({ where: { id: { in: ids } } });
+  }
+
+  // sortOrder = position in the list, 1-based; updatedAt stays (the list order is not an edit)
+  async setOrder(ids: string[], audit: IAuditEntry): Promise<void> {
+    //COMMENT one statement and no Prisma update: @updatedAt would mark every product as changed
+    await this.db.$transaction([
+      this.db.$executeRaw`
+        UPDATE "products" AS p
+        SET "sort_order" = o.position
+        FROM unnest(${ids}::text[]) WITH ORDINALITY AS o(id, position)
+        WHERE p."id" = o.id`,
+      this.db.auditLog.create({ data: audit }),
+    ]);
   }
 
   async delete(id: string, audit: IAuditEntry): Promise<void> {
@@ -447,14 +523,14 @@ export class ProductRepository {
 
     for (const [
       index,
-      { id, sku, attributes, mediaIds, ...fields },
+      { id, attributes, mediaIds, ...fields },
     ] of variants.entries()) {
       const data = { ...fields, sortOrder: index };
       let variantId: string;
       if (id) {
         await tx.productVariant.update({
           where: { id },
-          data: { ...data, ...(sku && { sku }) },
+          data,
         });
         variantId = id;
       } else {
@@ -462,7 +538,7 @@ export class ProductRepository {
           data: {
             ...data,
             productId,
-            sku: sku ?? (await this.proposeSku(tx, productId)),
+            sku: await this.proposeSku(tx, productId),
           },
           select: { id: true },
         }));
