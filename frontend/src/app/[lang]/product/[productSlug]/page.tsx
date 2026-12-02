@@ -6,7 +6,7 @@ import { getLocalizedProducts, getProductBySlug } from '@/entities/product';
 import { routes } from '@/shared/config/routes';
 import { getDictionary } from '@/shared/i18n/get-dictionary';
 import { isValidLocale } from '@/shared/i18n/helpers';
-import { locales } from '@/shared/i18n/routing';
+import { defaultLocale, locales } from '@/shared/i18n/routing';
 import { Breadcrumbs } from '@/shared/ui/breadcrumbs';
 import {
   ProductDetailSection,
@@ -19,6 +19,8 @@ interface ProductPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }
 
+const EMPTY_CATALOG_SLUG = 'empty-catalog';
+
 export async function generateStaticParams() {
   const perLocale = await Promise.all(
     locales.map(async lang =>
@@ -28,7 +30,12 @@ export async function generateStaticParams() {
       })),
     ),
   );
-  return perLocale.flat();
+  const allParams = perLocale.flat();
+  // Cache Components refuse an empty list (build error); with an empty catalog
+  // one placeholder keeps the build going and prerenders the 404 page
+  return allParams.length > 0
+    ? allParams
+    : [{ lang: defaultLocale, productSlug: EMPTY_CATALOG_SLUG }];
 }
 
 export default async function ProductPage({

@@ -6,7 +6,7 @@ import { getCollectionBySlug, loadCollections } from '@/entities/collection';
 import { routes } from '@/shared/config/routes';
 import { getDictionary } from '@/shared/i18n/get-dictionary';
 import { isValidLocale } from '@/shared/i18n/helpers';
-import { locales } from '@/shared/i18n/routing';
+import { defaultLocale, locales } from '@/shared/i18n/routing';
 import { Breadcrumbs } from '@/shared/ui/breadcrumbs';
 import { Container } from '@/shared/ui/container';
 import { Heading } from '@/shared/ui/heading';
@@ -25,6 +25,8 @@ interface PageProps {
   }>;
 }
 
+const EMPTY_CATALOG_SLUG = 'empty-catalog';
+
 export async function generateStaticParams() {
   // Strict read: a build without the API fails instead of shipping no pages
   const perLocale = await Promise.all(
@@ -35,7 +37,12 @@ export async function generateStaticParams() {
       })),
     ),
   );
-  return perLocale.flat();
+  const allParams = perLocale.flat();
+  // Cache Components refuse an empty list (build error); with no collections
+  // one placeholder keeps the build going and prerenders the 404 page
+  return allParams.length > 0
+    ? allParams
+    : [{ lang: defaultLocale, collectionSlug: EMPTY_CATALOG_SLUG }];
 }
 
 export default async function CollectionPage({ params }: PageProps) {
