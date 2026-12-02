@@ -7,9 +7,8 @@ import {
   ProductCharacteristicResponse,
 } from './product.responses';
 
-/** Storefront badges: the ones set in the CMS plus `new` and `pre_order`, computed. */
+/** Storefront badges: the ones set in the CMS (`new` until its end) plus the computed `pre_order`. */
 export const PUBLIC_BADGES = [
-  'bestseller',
   'limited',
   'most_popular',
   'new',

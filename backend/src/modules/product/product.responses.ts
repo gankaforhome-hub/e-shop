@@ -188,6 +188,12 @@ export class AdminProductResponse {
     isArray: true,
   })
   badges: E_ProductBadge[];
+  @ApiProperty({
+    type: Date,
+    nullable: true,
+    description: 'NEW is shown until this moment; null: no end',
+  })
+  newUntil: Date | null;
   @ApiProperty({ type: Date, nullable: true }) publishedAt: Date | null;
   @ApiProperty({ type: [ProductTranslationResponse] })
   translations: ProductTranslationResponse[];

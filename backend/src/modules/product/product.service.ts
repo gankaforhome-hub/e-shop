@@ -13,11 +13,8 @@ import {
   PublicVariantAttributeResponse,
 } from './public-product.responses';
 
-// "New" stays this long after the first publication (products-design.md §3)
-const NEW_FOR_MS = 30 * 24 * 60 * 60 * 1000;
-
 const MANUAL_BADGES: Record<E_ProductBadge, PublicBadge> = {
-  BESTSELLER: 'bestseller',
+  NEW: 'new',
   LIMITED: 'limited',
   MOST_POPULAR: 'most_popular',
 };
@@ -51,8 +48,15 @@ export class ProductService {
     const available = (variant: Variant) =>
       Math.max(0, variant.stock - variant.crmReserved - variant.reserved);
     const badges: PublicBadge[] = [
-      ...product.badges.map(badge => MANUAL_BADGES[badge]),
-      ...(now - publishedAt.getTime() < NEW_FOR_MS ? (['new'] as const) : []),
+      ...product.badges
+        // "New" ends at `newUntil` (none: until the CMS removes it)
+        .filter(
+          badge =>
+            badge !== E_ProductBadge.NEW ||
+            !product.newUntil ||
+            product.newUntil.getTime() > now,
+        )
+        .map(badge => MANUAL_BADGES[badge]),
       // Nothing in stock, but it can be ordered ahead
       ...(product.variants.every(v => available(v) === 0) &&
       product.variants.some(v => v.allowPreorder)

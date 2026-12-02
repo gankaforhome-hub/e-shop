@@ -527,9 +527,9 @@ enum E_ProductStatus {
   @@map("product_status")
 }
 
-// Badges set by hand; "new", "sale" and "pre-order" are computed (products-design.md §3)
+// Badges set by hand (NEW until `newUntil`); "sale" and "pre-order" are computed (products-design.md §3)
 enum E_ProductBadge {
-  BESTSELLER
+  NEW
   LIMITED
   MOST_POPULAR
 
@@ -626,6 +626,10 @@ model Product {
   // Last variant number handed out (SKU segment); never goes back
   variantSkuCounter Int                     @default(0) @map("variant_sku_counter")
   badges            E_ProductBadge[]        @default([])
+  // "New" is shown until this moment; null with NEW set: no end
+  newUntil          DateTime?               @map("new_until") @db.Timestamptz()
+  // Storefront order (CMS drag and drop), 1-based once saved; a new product goes first (min - 1)
+  sortOrder         Int                     @default(0) @map("sort_order")
   // First publication: the "new" badge and the `newest` sort
   publishedAt       DateTime?               @map("published_at") @db.Timestamptz()
   createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz()

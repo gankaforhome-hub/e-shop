@@ -314,13 +314,25 @@ export class CreateProductDto {
     enum: E_ProductBadge,
     enumName: 'E_ProductBadge',
     isArray: true,
-    description: 'Badges set by hand; new, sale and pre-order are computed',
+    description:
+      'At most one badge set by hand; sale and pre-order are computed',
   })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(1)
   @ArrayUnique()
   @IsEnum(E_ProductBadge, { each: true })
   badges?: E_ProductBadge[];
+
+  @ApiPropertyOptional({
+    description: 'The NEW badge is shown until this moment; null: no end',
+    type: String,
+    format: 'date-time',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsISO8601()
+  newUntil?: string | null;
 
   @ApiProperty({
     description: 'Texts per language, one per languageCode, uk required',

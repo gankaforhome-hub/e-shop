@@ -205,9 +205,11 @@ export class AdminProductService {
         {
           slug: dto.slug,
           status: dto.status ?? E_ProductStatus.DRAFT,
+          showOnSite: dto.showOnSite ?? true,
           categoryId: category.id,
           collectionId: dto.collectionId,
           badges: dto.badges ?? [],
+          newUntil: dto.newUntil ? new Date(dto.newUntil) : null,
         },
         {
           translations: dto.translations.map(toTranslationData),
@@ -291,9 +293,17 @@ export class AdminProductService {
       core: {
         slug: dto.slug,
         status: dto.status,
+        showOnSite: dto.showOnSite,
         categoryId: dto.categoryId,
         collectionId: dto.collectionId,
         badges: dto.badges,
+        // Missing: kept; null: no end
+        newUntil:
+          dto.newUntil === undefined
+            ? undefined
+            : dto.newUntil
+              ? new Date(dto.newUntil)
+              : null,
       },
       translations: (dto.translations ?? []).map(toTranslationData),
       media,

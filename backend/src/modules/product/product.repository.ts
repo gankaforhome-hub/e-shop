@@ -158,9 +158,11 @@ export type VariantData = {
 export type ProductCoreData = {
   slug: string;
   status: E_ProductStatus;
+  showOnSite: boolean;
   categoryId: string;
   collectionId: string;
   badges: E_ProductBadge[];
+  newUntil: Date | null;
 };
 
 export type ProductWrite = {
