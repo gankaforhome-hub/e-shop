@@ -663,7 +663,9 @@ export class AdminProductService {
         ? 'synced'
         : job.status === 'FAILED'
           ? 'failed'
-          : 'pending';
+          : job.status === 'GONE'
+            ? 'gone'
+            : 'pending';
     return {
       state,
       error: job?.lastError ?? null,

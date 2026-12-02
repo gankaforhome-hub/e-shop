@@ -84,6 +84,8 @@ export class CrmStockService {
   /**
    * Every CRM offer against the catalog: stock rows that differ are fixed, a CRM price that
    * differs from the CMS one is sent back, unknown / archived / missing offers go to the run log.
+   * Missing (deleted in the CRM) offers are unlinked, their stock becomes 0 and their product's
+   * push turns GONE (`markGone`).
    */
   async reconcile(
     provider: ICommerceProvider,
@@ -109,11 +111,8 @@ export class CrmStockService {
     };
 
     try {
-      for (
-        let page: number | null = 1, read = 0;
-        page !== null && read < MAX_PAGES;
-        read++
-      ) {
+      let page: number | null = 1;
+      for (let read = 0; page !== null && read < MAX_PAGES; read++) {
         const { items, next } = await provider.listOffers(page);
         page = next;
         for (const offer of items) {
@@ -151,9 +150,12 @@ export class CrmStockService {
           }
         }
       }
-      for (const variant of variants) {
-        if (variant.refId && !seen.has(variant.sku))
-          issue(variant.sku, 'missing');
+      const gone = variants.filter(v => v.refId && !seen.has(v.sku));
+      for (const variant of gone) issue(variant.sku, 'missing');
+      // Only a list read to its end proves an offer is gone
+      if (page === null && gone.length > 0) {
+        await this.repository.markGone(provider.name, gone);
+        for (const variant of gone) slugs.add(variant.product.slug);
       }
       if (reprice.length > 0) {
         await this.repository.repriceInCrm(

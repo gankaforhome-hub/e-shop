@@ -182,7 +182,7 @@ export class CrmPushRepository {
                              AND r.entity_id = p.id)
                OR EXISTS (SELECT 1 FROM integration_jobs j
                           WHERE j.provider = ${provider} AND j.type = ${PRODUCT_PUSH}
-                            AND j.entity_id = p.id AND j.status = 'FAILED'))
+                            AND j.entity_id = p.id AND j.status IN ('FAILED', 'GONE')))
         ON CONFLICT (provider, type, entity_id) DO UPDATE SET
           status = CASE WHEN integration_jobs.status = 'RUNNING' THEN 'RUNNING'::integration_job_status
                         ELSE 'PENDING'::integration_job_status END,
@@ -336,6 +336,54 @@ export class CrmPushRepository {
       });
       for (const productId of new Set(productIds)) {
         await armProductPush(tx, provider, productId, { delaySeconds: 0 });
+      }
+    });
+  }
+
+  /**
+   * Linked offers deleted in the CRM: their links go (a product link too once none of its offers
+   * is left), their CRM stock becomes 0, and the push of a product that lost an active variant
+   * turns GONE with the SKUs as its error. A push queued or running meanwhile keeps its state: it
+   * creates the offers again anyway. A save or "Send again" re-arms a GONE job.
+   */
+  async markGone(
+    provider: string,
+    gone: { id: string; sku: string; productId: string; isActive: boolean }[],
+  ) {
+    if (gone.length === 0) return;
+    const variantIds = gone.map(v => v.id);
+    const productIds = [...new Set(gone.map(v => v.productId))];
+    const goneSkus = new Map<string, string[]>();
+    for (const v of gone.filter(v => v.isActive)) {
+      goneSkus.set(v.productId, [...(goneSkus.get(v.productId) ?? []), v.sku]);
+    }
+    await this.db.$transaction(async tx => {
+      await tx.externalRef.deleteMany({
+        where: {
+          provider,
+          entityType: 'variant',
+          entityId: { in: variantIds },
+        },
+      });
+      await tx.$executeRaw`
+        DELETE FROM external_refs r
+        WHERE r.provider = ${provider} AND r.entity_type = 'product'
+          AND r.entity_id = ANY(${productIds}::text[])
+          AND NOT EXISTS (
+            SELECT 1 FROM external_refs v
+            JOIN product_variants pv ON pv.id = v.entity_id
+            WHERE v.provider = ${provider} AND v.entity_type = 'variant'
+              AND pv.product_id = r.entity_id)`;
+      await tx.productVariant.updateMany({
+        where: { id: { in: variantIds } },
+        data: { stock: 0, crmReserved: 0, stockSyncedAt: new Date() },
+      });
+      for (const [productId, skus] of goneSkus) {
+        await tx.$executeRaw`
+          UPDATE integration_jobs SET status = 'GONE', last_error = ${skus.join(', ').slice(0, 500)},
+            locked_at = NULL, updated_at = now()
+          WHERE provider = ${provider} AND type = ${PRODUCT_PUSH}
+            AND entity_id = ${productId} AND status IN ('DONE', 'FAILED')`;
       }
     });
   }

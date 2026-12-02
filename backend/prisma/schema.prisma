@@ -513,6 +513,8 @@ enum E_IntegrationJobStatus {
   DONE
   // Gave up after the retries; "Send again" in the CMS re-arms it
   FAILED
+  // The reconciliation found its offers deleted in the CRM; a save or "Send again" creates them again
+  GONE
 
   @@map("integration_job_status")
 }

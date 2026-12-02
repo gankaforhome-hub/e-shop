@@ -139,6 +139,7 @@ export const CRM_STATES = [
   'pending',
   'synced',
   'failed',
+  'gone',
 ] as const;
 export type CrmState = (typeof CRM_STATES)[number];
 
@@ -146,7 +147,7 @@ export class ProductCrmResponse {
   @ApiProperty({
     enum: CRM_STATES,
     description:
-      'off: no CRM configured; none: never queued (saved before the CRM was connected, archived or without an active variant); pending: queued or running; synced: the CRM has the last change; failed: gave up after retries',
+      'off: no CRM configured; none: never queued (saved before the CRM was connected, archived or without an active variant); pending: queued or running; synced: the CRM has the last change; failed: gave up after retries; gone: the reconciliation found offers deleted in the CRM (their SKUs in `error`), a save or "Send again" creates them again',
   })
   state: CrmState;
   @ApiProperty({
