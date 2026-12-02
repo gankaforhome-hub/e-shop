@@ -1,3 +1,4 @@
+import { getCategories } from '@/entities/category';
 import {
   getVariantGallery,
   isVariantPurchasable,
@@ -44,11 +45,17 @@ export async function ProductDetailSection({
   searchParams,
 }: ProductDetailSectionProps) {
   // Favorites are per-customer (session): read here, inside the page's Suspense
-  const [{ variant }, { product: dict }, favoriteIds] = await Promise.all([
-    searchParams,
-    getDictionary(['product'], lang),
-    getFavoriteSkus(),
-  ]);
+  const [{ variant }, { product: dict }, favoriteIds, categories] =
+    await Promise.all([
+      searchParams,
+      getDictionary(['product'], lang),
+      getFavoriteSkus(),
+      getCategories(lang),
+    ]);
+  const care =
+    product.care ??
+    categories.find(c => c.slug === product.category.slug)?.care ??
+    undefined;
 
   return (
     <Section>
@@ -56,6 +63,7 @@ export async function ProductDetailSection({
         <ProductDetailView
           product={product}
           lang={lang}
+          care={care}
           selectedVariantSku={typeof variant === 'string' ? variant : undefined}
           renderAction={selected => {
             const purchasable = selected && isVariantPurchasable(selected);

@@ -119,6 +119,8 @@ export type ProductTranslation = {
   title: string;
   description: string;
   characteristics: ProductCharacteristic[];
+  /** "Care and use" of this product; absent: its category's text */
+  care?: string;
   /** Labels of appearance options (`ProductVariant.options`). */
   options?: ProductOptionTranslation[];
   seo?: SeoFields;
@@ -186,6 +188,8 @@ export type LocalizedProduct = Omit<Product, 'badges' | 'variants'> & {
   description: string;
   seo?: SeoFields;
   characteristics: ProductCharacteristic[];
+  /** Own "Care and use"; absent: the category's text (resolved by the page) */
+  care?: string;
   category: ProductCategoryRef;
   primaryCollection: ProductCollectionRef;
   badges: LocalizedProductBadge[];

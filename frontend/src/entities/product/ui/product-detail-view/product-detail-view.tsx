@@ -23,6 +23,8 @@ import {
 export interface ProductDetailViewProps {
   product: LocalizedProduct;
   lang: Locale;
+  /** "Care and use": the product's own text, else its category's (composed by a widget). */
+  care?: string;
   /** SKU from the `?variant=` query; falls back to the main variant. */
   selectedVariantSku?: string;
   /** Renders the purchase action for the resolved variant (composed by a widget). */
@@ -32,6 +34,7 @@ export interface ProductDetailViewProps {
 export async function ProductDetailView({
   product,
   lang,
+  care,
   selectedVariantSku,
   renderAction,
 }: ProductDetailViewProps) {
@@ -86,7 +89,12 @@ export async function ProductDetailView({
           action={renderAction?.(selectedVariant)}
         />
 
-        <ProductAccordions product={product} specs={specs} label={dict} />
+        <ProductAccordions
+          product={product}
+          care={care}
+          specs={specs}
+          label={dict}
+        />
       </div>
     </div>
   );

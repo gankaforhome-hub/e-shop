@@ -14,6 +14,7 @@ export const categoryResponseSchema = z.object({
   title: z.string(),
   description: z.string(),
   image: publicMediaSchema.nullable(),
+  care: z.string().nullish(),
   metaTitle: z.string(),
   metaDescription: z.string(),
 });

@@ -61,6 +61,7 @@ export const productListResponseSchema = z.array(
             value: z.string(),
           }),
         ),
+        care: z.string().nullish(),
         metaTitle: z.string().nullable(),
         metaDescription: z.string().nullable(),
       }),

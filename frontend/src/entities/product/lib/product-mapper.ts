@@ -177,6 +177,7 @@ export function normalizeProduct(
     description: translation?.description ?? '',
     ...(translation?.seo && { seo: translation.seo }),
     characteristics: translation?.characteristics ?? [],
+    ...(translation?.care && { care: translation.care }),
     category: categoryRelation ?? {
       id: '',
       slug: '',

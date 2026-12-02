@@ -27,9 +27,10 @@ async function loadCategories(lang: Locale): Promise<CategoryDTO[]> {
 
   return categoryListResponseSchema
     .parse(result.data)
-    .map(({ image, metaTitle, metaDescription, ...category }) => ({
+    .map(({ image, care, metaTitle, metaDescription, ...category }) => ({
       ...category,
       image: image && toMedia(image),
+      care: care ?? null,
       seo: { title: metaTitle, description: metaDescription },
     }));
 }

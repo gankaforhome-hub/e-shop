@@ -10,5 +10,7 @@ export type CategoryDTO = {
   description: string;
   /** `null` until the CMS sets one: the category stays in the catalog, not on the home list. */
   image: Media | null;
+  /** "Care and use" of its products without a text of their own */
+  care: string | null;
   seo: { title: string; description: string };
 };

@@ -137,6 +137,7 @@ export function mapApiProduct(api: ApiProduct): {
         ...(option.swatch && { swatch: option.swatch }),
       }),
     ),
+    ...(t.care && { care: t.care }),
     ...((t.metaTitle || t.metaDescription) && {
       seo: {
         title: t.metaTitle ?? t.title,

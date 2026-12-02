@@ -31,6 +31,8 @@ const CONTENT_CLASS = 'px-2 pb-3 sm:px-4 md:pb-4';
 
 interface ProductAccordionsProps {
   product: Pick<LocalizedProduct, 'description'>;
+  /** The product's or its category's "Care and use"; absent: the general text */
+  care?: string;
   /** Static specifications (`getProductSpecs`), a section of their own. */
   specs: ProductSpec[];
   label: {
@@ -43,6 +45,7 @@ interface ProductAccordionsProps {
 
 export function ProductAccordions({
   product,
+  care,
   specs,
   label,
 }: ProductAccordionsProps) {
@@ -87,7 +90,8 @@ export function ProductAccordions({
       <AccordionItem value="care" className={ITEM_CLASS}>
         <AccordionTrigger {...TRIGGER_PROPS}>{careAndUse}</AccordionTrigger>
         <AccordionContent className={cn(CONTENT_CLASS, 'space-y-2')}>
-          <p>{careInstructionsText}</p>
+          {/* Line breaks typed in the CMS stay */}
+          <p className="whitespace-pre-line">{care ?? careInstructionsText}</p>
         </AccordionContent>
       </AccordionItem>
     </Accordion>
