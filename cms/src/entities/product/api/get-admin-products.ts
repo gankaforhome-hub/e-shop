@@ -30,6 +30,12 @@ export function getAdminProducts(
     'categoryId',
     'collectionId',
     'status',
+    'badge',
+    'missing',
+    'site',
+    'crm',
+    'sort',
+    'dir',
   ] as const) {
     const value = query[key];
     if (value) {

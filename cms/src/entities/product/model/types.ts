@@ -190,13 +190,18 @@ export type AdminProductListItem = {
   id: string;
   slug: string;
   status: ProductStatus;
+  /** false: sold only through the CRM (Instagram, phone), never on the site */
+  showOnSite: boolean;
   title: string | null;
+  /** Has English texts (without them the storefront shows the Ukrainian ones on /en) */
+  hasEnglish: boolean;
   image: Media | null;
   category: ProductCategoryRef;
   collection: ProductCollectionRef;
   skus: string[];
   minPrice: number | null;
   maxPrice: number | null;
+  createdAt: string;
   updatedAt: string;
 };
 
@@ -214,5 +219,29 @@ export type ProductListQuery = {
   categoryId?: string;
   collectionId?: string;
   status?: ProductStatus;
+  badge?: ProductListBadge;
+  /** Only products without texts in this language */
+  missing?: 'en';
+  /** `off`: only the products sold through the CRM alone */
+  site?: 'off';
+  crm?: 'missing';
+  /** CMS list order (not the storefront one); none = recently updated first */
+  sort?: ProductListSort;
+  dir?: SortDirection;
   page: number;
 };
+
+/** `PRODUCT_LIST_SORTS` of the backend DTO */
+export const PRODUCT_LIST_SORTS = [
+  'updated',
+  'created',
+  'title',
+  'sku',
+  'price',
+] as const;
+export type ProductListSort = (typeof PRODUCT_LIST_SORTS)[number];
+export type SortDirection = 'asc' | 'desc';
+
+/** Dates start with the newest, texts and prices from the start of the alphabet / the cheapest. */
+export const defaultSortDirection = (sort: ProductListSort): SortDirection =>
+  sort === 'updated' || sort === 'created' ? 'desc' : 'asc';

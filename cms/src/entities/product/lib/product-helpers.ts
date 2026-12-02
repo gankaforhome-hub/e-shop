@@ -1,10 +1,14 @@
 import { type Media } from '@/entities/media';
 
 import {
+  PRODUCT_LIST_BADGES,
+  PRODUCT_LIST_SORTS,
   PRODUCT_STATUSES,
   type AdminProduct,
   type LocalizedText,
   type ProductListQuery,
+  type ProductListBadge,
+  type ProductListSort,
   type ProductLocale,
   type ProductStatus,
 } from '../model/types';
@@ -51,11 +55,21 @@ const uuidOf = (value: string | string[] | undefined) => {
 };
 const isStatus = (value: unknown): value is ProductStatus =>
   PRODUCT_STATUSES.some(status => status === value);
+const isSort = (value: unknown): value is ProductListSort =>
+  PRODUCT_LIST_SORTS.some(sort => sort === value);
+const isBadge = (value: unknown): value is ProductListBadge =>
+  PRODUCT_LIST_BADGES.some(badge => badge === value);
 
 /** URL → list filters; anything unexpected is dropped, the API checks again. */
 export function parseProductListQuery(params: SearchParams): ProductListQuery {
   const search = first(params.search)?.trim().slice(0, 100);
   const status = first(params.status);
+  const badge = first(params.badge);
+  const missing = first(params.missing);
+  const site = first(params.site);
+  const crm = first(params.crm);
+  const sort = first(params.sort);
+  const dir = first(params.dir);
   const categoryId = uuidOf(params.categoryId);
   const collectionId = uuidOf(params.collectionId);
   const page = Number.parseInt(first(params.page) ?? '', 10);
@@ -65,6 +79,12 @@ export function parseProductListQuery(params: SearchParams): ProductListQuery {
     ...(categoryId && { categoryId }),
     ...(collectionId && { collectionId }),
     ...(isStatus(status) && { status }),
+    ...(isBadge(badge) && { badge }),
+    ...(missing === 'en' && { missing }),
+    ...(site === 'off' && { site }),
+    ...(crm === 'missing' && { crm }),
+    ...(isSort(sort) && { sort }),
+    ...((dir === 'asc' || dir === 'desc') && { dir }),
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
 }

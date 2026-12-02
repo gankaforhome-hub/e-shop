@@ -83,6 +83,7 @@ export default async function ProductsPage({
             query={query}
             categories={categories.data}
             collections={collections.data}
+            crmConnected={crmSync?.ok ?? false}
           />
           <ProductsTable page={page.data} query={query} />
         </div>

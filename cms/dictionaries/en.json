@@ -976,22 +976,81 @@
       "label": "Search",
       "placeholder": "Title, address or SKU",
       "submit": "Search",
-      "reset": "Reset"
+      "reset": "Reset",
+      "resetCount": "Reset ({count})"
     },
     "filters": {
       "category": "Category",
       "collection": "Collection",
       "status": "Status",
+      "badge": "Badge",
+      "translation": "Translation",
+      "missingEn": "No English",
+      "site": "Channel",
+      "siteOff": "CRM only",
+      "crm": "CRM",
+      "crmMissing": "Not sent",
       "any": "All"
     },
     "table": {
       "product": "Product",
+      "noEnglish": "No EN",
+      "crmOnly": "CRM only",
       "sku": "SKU",
       "price": "Price",
       "status": "Status",
       "category": "Category",
+      "created": "Added",
+      "updated": "Updated",
+      "sortBy": "(sort)",
       "priceFrom": "from {price}",
-      "moreSkus": "+{count}"
+      "moreSkus": "+{count}",
+      "actions": "Actions",
+      "edit": "Edit",
+      "editAria": "Edit the product “{title}”"
+    },
+    "order": {
+      "open": "Order on the site",
+      "title": "Product order",
+      "description": "The site shows products in this order (within availability: in-stock items first). A new product goes first.",
+      "sortLabel": "Order",
+      "sort": {
+        "custom": "Saved order",
+        "alpha": "A–Z",
+        "newest": "Newest"
+      },
+      "hintSorted": "This sort is only a view. “Use as order” turns it into the order to save (with a category chosen, only for its products).",
+      "useAsOrder": "Use as order",
+      "categoryLabel": "Category",
+      "allCategories": "All categories",
+      "count": "{count, plural, one {# product} other {# products}}",
+      "hintDrag": "Drag rows by the handle to change the order, then save.",
+      "hintCategory": "One category is shown: its products swap places only among themselves, the rest of the order stays.",
+      "dragColumn": "Order",
+      "preview": "Photo",
+      "dragHandle": "Move “{title}”",
+      "toTop": "Move “{title}” to the top",
+      "toTopShort": "To the top",
+      "toBottom": "Move “{title}” to the end",
+      "toBottomShort": "To the end",
+      "saveBarLabel": "Unsaved order",
+      "unsaved": "The order has changed but is not saved yet.",
+      "discard": "Discard",
+      "save": "Save order",
+      "saving": "Saving…",
+      "errors": {
+        "stale": "The list changed meanwhile (a product was added or removed). Reload the page and try again.",
+        "forbidden": "You have no access to change the order.",
+        "tooManyRequests": "Too many requests. Wait a minute and try again.",
+        "serverError": "Something went wrong. Try again later."
+      },
+      "a11y": {
+        "instructions": "To pick up a product, press Space or Enter. Move it with the arrow keys, press Space or Enter again to drop it, or Escape to cancel.",
+        "picked": "Picked up “{title}”.",
+        "over": "“{title}” is at position {position}.",
+        "dropped": "“{title}” dropped at position {position}.",
+        "cancelled": "Moving “{title}” was cancelled."
+      }
     },
     "pagination": {
       "label": "Product pages",
