@@ -11,7 +11,7 @@ export function ProductTypeSectionSkeleton({
   count = 6,
 }: IProductTypeSectionSkeletonProps) {
   return (
-    <Section className="md:pt-15 pt-10 xl:pt-12">
+    <Section>
       <Container
         // className="flex flex-col items-center gap-6 lg:flex-row lg:items-center lg:justify-between"
         className="flex w-full min-w-0 justify-center"

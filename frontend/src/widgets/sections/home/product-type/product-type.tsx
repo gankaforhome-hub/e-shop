@@ -27,7 +27,7 @@ export async function ProductTypeSection({
   }
 
   return (
-    <Section className="md:pt-15 pt-10 xl:pt-12" aria-labelledby="product-type">
+    <Section aria-labelledby="product-type">
       <Container className="flex w-full min-w-0 justify-center">
         <Heading
           id="product-type"

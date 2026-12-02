@@ -61,7 +61,9 @@ export function Hero({ banners, ctaLabels, fallback }: HeroProps) {
   );
 
   return (
-    <Section className="overflow-hidden" spacing="none">
+    // Bottom padding owns the gap to the next section, whichever renders first
+    // (the category strip or, without categories, the products / content)
+    <Section className="md:pb-15 overflow-hidden pb-10 xl:pb-12" spacing="none">
       <BannerSlider
         bannerSlides={
           bannerSlides.length > 0 ? bannerSlides : [getFallbackSlide(fallback)]
