@@ -6,7 +6,9 @@ import { Slot } from 'radix-ui';
 import { cn } from '@/shared/lib/utils';
 
 const badgeVariants = cva(
-  'font-text inline-flex select-none items-center justify-center rounded-sm border px-2 py-0.5 text-[10px] font-normal uppercase tracking-widest backdrop-blur-md transition-colors',
+  // No backdrop blur on the opaque variants: each blurred badge over a card photo is
+  // an extra compositing pass while a product grid scrolls, and nothing shows through
+  'font-text inline-flex select-none items-center justify-center rounded-sm border px-2 py-0.5 text-[10px] font-normal uppercase tracking-widest transition-colors',
   {
     variants: {
       variant: {
@@ -17,7 +19,7 @@ const badgeVariants = cva(
           'bg-badge-popular-bg text-badge-popular-text border-white/20 font-medium',
         limited:
           'bg-badge-limited-bg text-badge-limited-text border-white/20 font-medium',
-        sale: 'bg-badge-sale-bg/85 text-badge-sale-text hover:bg-badge-sale-bg border-white/50',
+        sale: 'bg-badge-sale-bg/85 text-badge-sale-text hover:bg-badge-sale-bg border-white/50 backdrop-blur-md',
       },
     },
     defaultVariants: {

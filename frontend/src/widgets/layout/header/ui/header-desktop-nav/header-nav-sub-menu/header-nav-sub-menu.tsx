@@ -53,7 +53,7 @@ export function HeaderNavSubMenu({ item }: IHeaderNavSubMenuProps) {
       <NavigationMenuContent
         className={cn(
           'mt-2 w-max max-w-4xl px-8 py-6',
-          'bg-background shadow-lg backdrop-blur-md',
+          'bg-background shadow-lg',
         )}
       >
         <ul className={cn('grid gap-x-12 gap-y-3.5', gridColsClass)}>
