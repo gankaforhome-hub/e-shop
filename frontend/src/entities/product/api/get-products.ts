@@ -22,11 +22,11 @@ import {
   getMatchingVariants,
   type ProductFilters,
 } from '../lib/catalog-query';
+import { getStockStatus } from '../lib/get-stock-status';
 import {
   getMainVariant,
   mapProductToCard,
   normalizeProduct,
-  STOCK_PRIORITY,
 } from '../lib/product-mapper';
 import {
   type CardSearchTexts,
@@ -301,12 +301,6 @@ const entryPrice = (entry: CatalogEntry) => entry.variant?.price.amount ?? 0;
 const isSoldOut = (entry: CatalogEntry) =>
   entry.variant?.stock.status === 'out_of_stock' || !entry.variant ? 1 : 0;
 
-/** Stock priority of the shown variant (in stock → … → out of stock). */
-const entryStockPriority = (entry: CatalogEntry) =>
-  entry.variant
-    ? STOCK_PRIORITY[entry.variant.stock.status]
-    : STOCK_PRIORITY.out_of_stock;
-
 function sortEntries(
   entries: CatalogEntry[],
   sort: ProductSort | undefined,
@@ -322,16 +316,15 @@ function sortEntries(
       (b.product.createdAt ?? '').localeCompare(a.product.createdAt ?? ''),
   };
 
-  // Default: search relevance (only with `?search=`), then in stock -> low
-  // stock -> pre-order -> out of stock. An explicit order (price, newest)
-  // applies within two tiers: purchasable first, sold out last. Sorts are
-  // stable, so ties keep the catalog order.
+  // Default: search relevance (only with `?search=`), then the CMS order ("Order on the
+  // site") with only sold-out cards moved to the end; low stock and pre-order keep their
+  // place, they can be bought. An explicit order (price, newest) applies within the same
+  // two tiers. Sorts are stable, so ties keep the catalog order.
   return entries.toSorted(
     sort
       ? (a, b) => isSoldOut(a) - isSoldOut(b) || compare[sort](a, b)
       : (a, b) =>
-          (b.score ?? 0) - (a.score ?? 0) ||
-          entryStockPriority(a) - entryStockPriority(b),
+          (b.score ?? 0) - (a.score ?? 0) || isSoldOut(a) - isSoldOut(b),
   );
 }
 
