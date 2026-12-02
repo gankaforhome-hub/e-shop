@@ -45,6 +45,7 @@ const translationSchema = z.object({
   title: z.string().trim().max(100, 'tooLong'),
   description: z.string().trim().max(2000, 'tooLong'),
   imageAlt: z.string().trim().max(250, 'tooLong'),
+  care: z.string().trim().max(2000, 'tooLong'),
   metaTitle: z.string().trim().max(120, 'tooLong'),
   metaDescription: z.string().trim().max(320, 'tooLong'),
 });
@@ -126,6 +127,7 @@ const emptyTranslation: CategoryTranslationValues = {
   title: '',
   description: '',
   imageAlt: '',
+  care: '',
   metaTitle: '',
   metaDescription: '',
 };
@@ -147,6 +149,7 @@ export function toFormValues(
         title: row.title,
         description: row.description,
         imageAlt: row.imageAlt ?? '',
+        care: row.care ?? '',
         metaTitle: row.metaTitle ?? '',
         metaDescription: row.metaDescription ?? '',
       };

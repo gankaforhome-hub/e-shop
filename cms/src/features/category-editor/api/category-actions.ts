@@ -83,12 +83,13 @@ function toRequestBody({
     translations: CATEGORY_LOCALES.filter(
       locale => locale === 'uk' || !isTranslationEmpty(translations[locale]),
     ).map(languageCode => {
-      const { imageAlt, metaTitle, metaDescription, ...texts } =
+      const { imageAlt, care, metaTitle, metaDescription, ...texts } =
         translations[languageCode];
       return {
         languageCode,
         ...texts,
         imageAlt: orNull(imageAlt),
+        care: orNull(care),
         metaTitle: orNull(metaTitle),
         metaDescription: orNull(metaDescription),
       };

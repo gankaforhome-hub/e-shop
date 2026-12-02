@@ -13,6 +13,8 @@ export type AdminCategoryTranslation = {
   title: string;
   description: string;
   imageAlt: string | null;
+  /** "Care and use" of its products without a text of their own */
+  care: string | null;
   metaTitle: string | null;
   metaDescription: string | null;
 };

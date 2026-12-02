@@ -467,6 +467,18 @@ export function CategoryForm({
                   />
                 </FormField>
                 <FormField
+                  id={id('care')}
+                  label={t('form.care')}
+                  hint={t('form.careHint')}
+                  error={errorText(fieldErrors?.care?.message)}
+                >
+                  <Textarea
+                    rows={3}
+                    maxLength={2000}
+                    {...register(`translations.${item}.care`)}
+                  />
+                </FormField>
+                <FormField
                   id={id('meta-title')}
                   label={t('form.metaTitle')}
                   hint={t('form.metaTitleHint')}

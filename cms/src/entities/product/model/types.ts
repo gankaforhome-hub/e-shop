@@ -91,6 +91,8 @@ export type AdminProductTranslation = {
   description: string;
   /** `key`: what a seeded row describes (the storefront skips one an attribute already shows) */
   characteristics: { key?: string; name: string; value: string }[];
+  /** "Care and use"; null: the category's text */
+  care: string | null;
   metaTitle: string | null;
   metaDescription: string | null;
 };

@@ -157,6 +157,8 @@ export function ProductForm({
   );
 
   const category = categories.find(c => c.id === categoryId);
+  const categoryCare = (item: ProductLocale) =>
+    category?.translations.find(row => row.languageCode === item)?.care ?? null;
   const collection = collections.find(c => c.id === collectionId);
   // The start of a proposed SKU; the number of a product that moves to another collection is new
   const skuPreview =
@@ -429,6 +431,24 @@ export function ProductForm({
                   errors={fieldErrors}
                   disabled={isSubmitting}
                 />
+                <FormField
+                  id={id('care')}
+                  label={t('form.care')}
+                  hint={
+                    categoryCare(item)
+                      ? t('form.careFromCategory')
+                      : t('form.careHint')
+                  }
+                  error={errorText(fieldErrors?.care?.message)}
+                >
+                  <Textarea
+                    rows={3}
+                    maxLength={2000}
+                    // The text the site shows while this one is empty
+                    placeholder={categoryCare(item) ?? undefined}
+                    {...register(`translations.${item}.care`)}
+                  />
+                </FormField>
                 <FormField
                   id={id('meta-title')}
                   label={t('form.metaTitle')}

@@ -858,6 +858,8 @@
       "metaTitleHint": "Up to 120 characters. Empty: the name.",
       "metaDescription": "SEO description",
       "metaDescriptionHint": "Up to 320 characters. Empty: the description.",
+      "care": "Care and use",
+      "careHint": "Shown on the page of every product of this category that has no text of its own. Empty: the site’s general text.",
       "image": "Image",
       "imageLabel": "Category card image",
       "saved": "Saved.",

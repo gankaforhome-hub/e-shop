@@ -74,6 +74,7 @@ const translationSchema = z.object({
   title: z.string().trim().max(150, 'tooLong'),
   description: z.string().trim().max(5000, 'tooLong'),
   characteristics: z.array(characteristicSchema).max(30),
+  care: z.string().trim().max(2000, 'tooLong'),
   metaTitle: z.string().trim().max(120, 'tooLong'),
   metaDescription: z.string().trim().max(320, 'tooLong'),
 });
@@ -253,6 +254,7 @@ export const productRequestSchema = z.object({
             }),
           )
           .max(30),
+        care: z.string().max(2000).nullable(),
         metaTitle: z.string().max(120).nullable(),
         metaDescription: z.string().max(320).nullable(),
       }),
@@ -295,6 +297,7 @@ export type ProductRequest = z.output<typeof productRequestSchema>;
 export const isTranslationEmpty = (translation: ProductTranslationValues) =>
   !translation.title &&
   !translation.description &&
+  !translation.care &&
   !translation.metaTitle &&
   !translation.metaDescription &&
   translation.characteristics.every(row => !row.name && !row.value);
@@ -374,6 +377,7 @@ const emptyTranslation: ProductTranslationValues = {
   title: '',
   description: '',
   characteristics: [],
+  care: '',
   metaTitle: '',
   metaDescription: '',
 };
@@ -417,6 +421,7 @@ export function toFormValues(product?: AdminProduct): ProductFormInput {
           title: row.title,
           description: row.description,
           characteristics: row.characteristics,
+          care: row.care ?? '',
           metaTitle: row.metaTitle ?? '',
           metaDescription: row.metaDescription ?? '',
         }
