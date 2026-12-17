@@ -100,6 +100,8 @@ export class ProductService {
         attributes: this.toVariantAttributes(variant),
         mediaIds: variant.media.map(m => m.mediaId),
       })),
+      homePosition: product.homeFeatured?.sortOrder ?? null,
+      recommendedIds: product.recommendations.map(r => r.recommendedId),
     };
   }
 

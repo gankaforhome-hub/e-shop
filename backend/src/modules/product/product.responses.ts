@@ -1,6 +1,10 @@
 import { MediaResponse } from '@modules/media/responses';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  PRODUCT_AVAILABILITY,
+  type ProductAvailability,
+} from './lib/availability';
+import {
   E_AttributeLevel,
   E_AttributeType,
   E_Locale,
@@ -207,6 +211,11 @@ export class AdminProductResponse {
   attributes: AttributeValueResponse[];
   @ApiProperty({ type: [AdminVariantResponse] })
   variants: AdminVariantResponse[];
+  @ApiProperty({
+    type: [String],
+    description: '"You may also like" picked by hand, ordered',
+  })
+  recommendedIds: string[];
   @ApiProperty({ type: ProductCrmResponse }) crm: ProductCrmResponse;
   @ApiProperty() createdAt: Date;
   @ApiProperty() updatedAt: Date;
@@ -243,6 +252,12 @@ export class AdminProductListItem {
   })
   minPrice: number | null;
   @ApiProperty({ type: Number, nullable: true }) maxPrice: number | null;
+  @ApiProperty({
+    enum: PRODUCT_AVAILABILITY,
+    description:
+      'Active variants as the storefront sees them: stock left (in_stock), else pre-order (pre_order), else out_of_stock',
+  })
+  availability: ProductAvailability;
   @ApiProperty() createdAt: Date;
   @ApiProperty() updatedAt: Date;
 }

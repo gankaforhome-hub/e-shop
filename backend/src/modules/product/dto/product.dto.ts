@@ -40,6 +40,8 @@ import {
 export const PRODUCT_SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const SKU_PATTERN = /^[A-Z0-9]+(-[A-Z0-9]+)*$/;
 export const MAX_PAGE_SIZE = 50;
+/** One row of the product page block */
+export const PRODUCT_RECOMMENDATION_LIMIT = 4;
 const LOCALE_COUNT = Object.values(E_Locale).length;
 // Decimal(10, 2)
 const MAX_NUMBER_VALUE = 99_999_999.99;
@@ -391,6 +393,17 @@ export class CreateProductDto {
   @ValidateNested({ each: true })
   @Type(() => VariantDto)
   variants?: VariantDto[];
+
+  @ApiPropertyOptional({
+    description: `"You may also like" picked by hand, ordered (max ${PRODUCT_RECOMMENDATION_LIMIT}); the storefront fills the rest`,
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(PRODUCT_RECOMMENDATION_LIMIT)
+  @ArrayUnique({ message: 'recommendedIds must not repeat' })
+  @IsUUID('all', { each: true })
+  recommendedIds?: string[];
 }
 
 /**

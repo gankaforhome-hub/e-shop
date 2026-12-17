@@ -38,6 +38,7 @@ import {
   ProductCrmResponse,
 } from './product.responses';
 import { CrmPushRepository } from './crm/crm-push.repository';
+import { getAvailability } from './lib/availability';
 import { type StoredValue, toAttributeResponses } from './lib/attribute-values';
 import {
   type AdminProduct,
@@ -150,6 +151,7 @@ export class AdminProductService {
       skus: row.variants.map(v => v.sku),
       minPrice: prices.length ? Math.min(...prices) : null,
       maxPrice: prices.length ? Math.max(...prices) : null,
+      availability: getAvailability(row.variants),
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     };
@@ -197,7 +199,6 @@ export class AdminProductService {
       attributes,
       mediaIds: media.map(m => m.mediaId),
       stored: [],
-      categorySkuCode: category.skuCode,
     });
 
     const id = await this.repository
@@ -220,6 +221,7 @@ export class AdminProductService {
             E_AttributeLevel.PRODUCT,
           ),
           variants,
+          recommendedIds: await this.resolveRecommendations(dto.recommendedIds),
         },
         {
           ...actor,
@@ -248,6 +250,7 @@ export class AdminProductService {
       'categoryId',
       'collectionId',
       'badges',
+      'recommendedIds',
     ] as const) {
       if (dto[key] === null) {
         throw new BadRequestException(`${key} can not be null`);
@@ -287,7 +290,6 @@ export class AdminProductService {
         attributes,
         mediaIds: (media ?? current.media).map(m => m.mediaId),
         stored: current.variants,
-        categorySkuCode: category.skuCode,
       }));
 
     const write: ProductWrite = {
@@ -319,6 +321,7 @@ export class AdminProductService {
       keepAttributeKeys: categoryChanged
         ? attributes.map(a => a.key)
         : undefined,
+      recommendedIds: await this.resolveRecommendations(dto.recommendedIds, id),
     };
     await this.repository
       .update(
@@ -368,6 +371,24 @@ export class AdminProductService {
       })
       .catch(error => this.rethrow(error));
     this.notifyStorefront(product.slug);
+  }
+
+  //COMMENT products picked for "You may also like": they must exist and never be the product itself.
+  //COMMENT A hidden or unpublished one may stay listed: the storefront skips it until it shows
+  private async resolveRecommendations(
+    ids: string[] | null | undefined,
+    productId?: string,
+  ): Promise<string[] | undefined> {
+    if (!ids) return undefined;
+    if (productId && ids.includes(productId)) {
+      throw new BadRequestException(
+        'recommendedIds: a product can not recommend itself',
+      );
+    }
+    if ((await this.repository.countByIds(ids)) !== ids.length) {
+      throw new BadRequestException('recommendedIds: product not found');
+    }
+    return ids;
   }
 
   private async resolveMedia(media: NonNullable<CreateProductDto['media']>) {
@@ -438,7 +459,6 @@ export class AdminProductService {
       attributes: CategoryAttributes;
       mediaIds: string[];
       stored: AdminProduct['variants'];
-      categorySkuCode: string | null;
     },
   ): Promise<VariantData[]> {
     const { stored } = context;
@@ -485,11 +505,6 @@ export class AdminProductService {
         }
         attributes = undefined;
       }
-      // SKUs are always built from the counters (<collection>-<category>-<product>-<variant>)
-      if (!existing && !context.categorySkuCode) {
-        fail(index, 'the category has no SKU code: set the code');
-      }
-
       return {
         id: existing?.id,
         price: item.price,
@@ -706,6 +721,7 @@ export class AdminProductService {
       })),
       attributes: toAttributeResponses(product.attributeValues),
       variants: product.variants.map(v => this.toVariantResponse(v)),
+      recommendedIds: product.recommendations.map(r => r.recommendedId),
       crm,
       createdAt: product.createdAt,
       updatedAt: product.updatedAt,

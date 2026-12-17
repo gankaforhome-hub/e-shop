@@ -9,6 +9,7 @@ import { AdminCustomerModule } from '@modules/admin-customer/admin-customer.modu
 import { AuthModule } from '@modules/auth/auth.module';
 import { BannerModule } from '@modules/banner/banner.module';
 import { CategoryModule } from '@modules/category/category.module';
+import { HomeModule } from '@modules/home/home.module';
 import { ProductModule } from '@modules/product/product.module';
 import { SlugRedirectModule } from '@modules/slug-redirect/slug-redirect.module';
 import { TranslationModule } from '@modules/translation/translation.module';
@@ -35,6 +36,7 @@ import { APP_GUARD } from '@nestjs/core';
     BannerModule,
     CategoryModule,
     ProductModule,
+    HomeModule,
     TranslationModule,
     SlugRedirectModule,
   ],

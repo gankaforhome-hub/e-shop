@@ -58,6 +58,10 @@ export const ADMIN_PRODUCT_INCLUDE = {
       media: { orderBy: { sortOrder: 'asc' }, select: { mediaId: true } },
     },
   },
+  recommendations: {
+    orderBy: { sortOrder: 'asc' },
+    select: { recommendedId: true },
+  },
 } satisfies Prisma.ProductInclude;
 
 export type AdminProduct = Prisma.ProductGetPayload<{
@@ -74,7 +78,15 @@ const LIST_INCLUDE = {
   media: { orderBy: { sortOrder: 'asc' }, take: 1, include: { media: true } },
   variants: {
     orderBy: { sortOrder: 'asc' },
-    select: { sku: true, price: true, isActive: true },
+    select: {
+      sku: true,
+      price: true,
+      isActive: true,
+      stock: true,
+      crmReserved: true,
+      reserved: true,
+      allowPreorder: true,
+    },
   },
 } satisfies Prisma.ProductInclude;
 
@@ -82,8 +94,11 @@ export type AdminProductListRow = Prisma.ProductGetPayload<{
   include: typeof LIST_INCLUDE;
 }>;
 
-/** `<collection 3>-<category 2–3>-<product 3>-<variant 2>`; group 1 = the variant number. */
-const STANDARD_SKU = /^\d{3}-[A-Z]{2,3}-\d{3}-(\d{2})$/;
+/**
+ * `<collection 3>-<category 2>-<product 3>-<variant 2>`; group 1 = the variant number. Letter
+ * category codes (2–3 capitals) are the old shape, still carried by SKUs sent to the CRM.
+ */
+const STANDARD_SKU = /^\d{3}-(?:\d{2}|[A-Z]{2,3})-\d{3}-(\d{2})$/;
 
 /** The CMS order; equal positions (two products created at once) put the newest first. */
 const PRODUCT_ORDER = [
@@ -111,6 +126,11 @@ const PUBLIC_PRODUCT_INCLUDE = {
       },
       media: { orderBy: { sortOrder: 'asc' }, select: { mediaId: true } },
     },
+  },
+  homeFeatured: { select: { sortOrder: true } },
+  recommendations: {
+    orderBy: { sortOrder: 'asc' },
+    select: { recommendedId: true },
   },
 } satisfies Prisma.ProductInclude;
 
@@ -177,6 +197,8 @@ export type ProductWrite = {
   variants?: VariantData[];
   // A new category: stored attributes it doesn't have are dropped
   keepAttributeKeys?: string[];
+  // "You may also like" picked by hand, ordered; missing: kept
+  recommendedIds?: string[];
 };
 
 export type ProductListFilter = {
@@ -492,7 +514,7 @@ export class ProductRepository {
 
   //COMMENT the product moved to another category or collection: SKUs not yet sent to the CRM follow
   //COMMENT it (the CRM can't change a sent one). A variant keeps its number when its SKU has the
-  //COMMENT standard shape; any other (e.g. an imported) SKU gets the next number. No category code: kept.
+  //COMMENT standard shape; any other (e.g. an imported) SKU gets the next number.
   private async rebuildSkus(tx: Tx, productId: string) {
     const product = await tx.product.findUniqueOrThrow({
       where: { id: productId },
@@ -508,7 +530,6 @@ export class ProductRepository {
       },
     });
     const categoryCode = product.category.skuCode;
-    if (!categoryCode) return;
     for (const variant of product.variants) {
       const kept = STANDARD_SKU.exec(variant.sku)?.[1];
       const sku = kept
@@ -586,7 +607,13 @@ export class ProductRepository {
   private async writeContent(
     tx: Tx,
     productId: string,
-    { translations, media, attributes, variants }: Omit<ProductWrite, 'core'>,
+    {
+      translations,
+      media,
+      attributes,
+      variants,
+      recommendedIds,
+    }: Omit<ProductWrite, 'core'>,
   ) {
     for (const { languageCode, ...fields } of translations) {
       await tx.productTranslation.upsert({
@@ -619,6 +646,17 @@ export class ProductRepository {
 
     if (variants) {
       await this.writeVariants(tx, productId, variants);
+    }
+
+    if (recommendedIds) {
+      await tx.productRecommendation.deleteMany({ where: { productId } });
+      await tx.productRecommendation.createMany({
+        data: recommendedIds.map((recommendedId, index) => ({
+          productId,
+          recommendedId,
+          sortOrder: index,
+        })),
+      });
     }
   }
 
@@ -672,7 +710,7 @@ export class ProductRepository {
     }
   }
 
-  // The service checks first that the category has a SKU code; 99 is the CHECK limit
+  // 99 is the CHECK limit of the variant counter
   private async proposeSku(tx: Tx, productId: string): Promise<string> {
     const product = await tx.product.update({
       where: { id: productId },
@@ -686,7 +724,7 @@ export class ProductRepository {
     });
     return proposeSku({
       collectionPrefix: product.collection.skuPrefix,
-      categoryCode: product.category.skuCode ?? '',
+      categoryCode: product.category.skuCode,
       productNumber: product.skuSequence,
       variantNumber: product.variantSkuCounter,
     });

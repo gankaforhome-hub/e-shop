@@ -92,4 +92,17 @@ export class PublicProductResponse {
     description: 'Active ones, selector order',
   })
   variants: PublicVariantResponse[];
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      'Place in the home "Recommended" block picked in the CMS (0 first); null: not pinned',
+  })
+  homePosition: number | null;
+  @ApiProperty({
+    type: [String],
+    description:
+      '"You may also like" picked in the CMS, ordered; ids of hidden products may appear',
+  })
+  recommendedIds: string[];
 }
