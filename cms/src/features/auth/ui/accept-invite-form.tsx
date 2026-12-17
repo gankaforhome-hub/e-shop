@@ -36,6 +36,11 @@ export function AcceptInviteForm() {
     mode: 'onTouched',
   });
 
+  const passwordToggle = {
+    show: t('fields.showPassword'),
+    hide: t('fields.hidePassword'),
+  };
+
   const fieldError = (message?: string) =>
     message ? t(`errors.${message as AuthErrorKey}`) : undefined;
 
@@ -71,7 +76,7 @@ export function AcceptInviteForm() {
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <AuthField
           id="password"
-          type="password"
+          passwordToggle={passwordToggle}
           autoComplete="new-password"
           label={t('fields.password')}
           error={fieldError(errors.password?.message)}
@@ -79,7 +84,7 @@ export function AcceptInviteForm() {
         />
         <AuthField
           id="passwordRepeat"
-          type="password"
+          passwordToggle={passwordToggle}
           autoComplete="new-password"
           label={t('fields.passwordRepeat')}
           error={fieldError(errors.passwordRepeat?.message)}

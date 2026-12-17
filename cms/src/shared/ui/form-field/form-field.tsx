@@ -11,6 +11,8 @@ interface FormFieldProps {
   hint?: ReactNode;
   /** Marks the label with `*` and the control with `aria-required`. */
   required?: boolean;
+  /** Character counter under the control, red above `max`. */
+  counter?: { length: number; max: number };
   /** The control (Input, Textarea, Select): receives `id` and the ARIA links. */
   children: ReactElement<{
     id?: string;
@@ -27,6 +29,7 @@ export function FormField({
   error,
   hint,
   required = false,
+  counter,
   children,
 }: FormFieldProps) {
   const hintId = `${id}-hint`;
@@ -51,10 +54,24 @@ export function FormField({
         'aria-invalid': Boolean(error),
         'aria-describedby': describedBy,
       })}
-      {hint ? (
-        <Text id={hintId} size="xs" variant="muted">
-          {hint}
-        </Text>
+      {hint || counter ? (
+        <div className="flex items-start justify-between gap-3">
+          {hint ? (
+            <Text id={hintId} size="xs" variant="muted">
+              {hint}
+            </Text>
+          ) : null}
+          {counter ? (
+            <Text
+              as="span"
+              size="xs"
+              variant={counter.length > counter.max ? 'destructive' : 'muted'}
+              className="ms-auto shrink-0 tabular-nums"
+            >
+              {counter.length} / {counter.max}
+            </Text>
+          ) : null}
+        </div>
       ) : null}
       {error ? (
         <Text id={errorId} size="xs" variant="destructive">

@@ -58,9 +58,12 @@ export function SignInForm() {
         />
         <AuthField
           id="password"
-          type="password"
           autoComplete="current-password"
           label={t('fields.password')}
+          passwordToggle={{
+            show: t('fields.showPassword'),
+            hide: t('fields.hidePassword'),
+          }}
           error={fieldError(errors.password?.message)}
           {...register('password')}
         />

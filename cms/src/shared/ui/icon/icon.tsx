@@ -13,6 +13,8 @@ import {
   ChevronDown,
   ChevronsUpDown,
   CircleUserRound,
+  Eye,
+  EyeOff,
   FileChartColumn,
   Files,
   GripVertical,
@@ -22,6 +24,7 @@ import {
   ZoomOut,
   FolderTree,
   GalleryHorizontalEnd,
+  House,
   Inbox,
   KeyRound,
   Languages,
@@ -73,6 +76,7 @@ export const ICON_MAP = {
   overview: LayoutGrid,
 
   // Content
+  home: House,
   pages: Files,
   blog: Newspaper,
   banners: GalleryHorizontalEnd,
@@ -128,6 +132,8 @@ export const ICON_MAP = {
   'zoom-out': ZoomOut,
   'chevron-down': ChevronDown,
   lock: Lock,
+  eye: Eye,
+  'eye-off': EyeOff,
   sort: ChevronsUpDown,
   'to-top': ArrowUpToLine,
   'to-bottom': ArrowDownToLine,

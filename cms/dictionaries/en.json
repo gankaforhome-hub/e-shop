@@ -9,7 +9,9 @@
       "password": "Password",
       "passwordRepeat": "Repeat the password",
       "currentPassword": "Current password",
-      "newPassword": "New password"
+      "newPassword": "New password",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
     },
     "signIn": {
       "title": "Sign in to the CMS",
@@ -205,6 +207,10 @@
       "forms": {
         "title": "Forms",
         "description": "Submissions from the contact and lead forms of the site."
+      },
+      "home": {
+        "title": "Home page",
+        "description": "Recommended products on the home page of the site."
       }
     },
     "system": {
@@ -324,7 +330,8 @@
       "main": "Main",
       "slugHint": "Latin letters, digits and hyphens.",
       "skuPrefix": "SKU prefix",
-      "skuPrefixHint": "Assigned automatically in creation order and never changes. The first part of product codes.",
+      "skuPrefixHint": "Three digits, the first part of product SKUs: 001-01-007-01. Can change while the collection has no products.",
+      "skuPrefixFixed": "The collection has {count, plural, one {# product} other {# products}}: the prefix is in their SKUs and can’t change.",
       "season": "Season",
       "noSeason": "No season",
       "sortOrder": "Order",
@@ -340,10 +347,11 @@
       "ukHint": "Required. Also shown in English when there is no English text.",
       "enHint": "Optional: fill in title, short and full description, or leave all empty.",
       "title": "Title",
+      "titleHint": "About 30 characters show in full on the collection card.",
       "shortDescription": "Short description",
       "shortDescriptionHint": "Under the title on the collection page.",
       "description": "Description",
-      "descriptionHint": "A blank line starts a new paragraph.",
+      "descriptionHint": "Sits next to the cover on the collection page, so it has to fit beside it. At most 3 paragraphs: a blank line starts a new one.",
       "metaTitle": "Meta title",
       "metaTitleHint": "For search engines. The title is used when empty.",
       "metaDescription": "Meta description",
@@ -355,7 +363,7 @@
       "create": "Create collection",
       "saving": "Saving…",
       "saved": "Saved.",
-      "skuPrefixNewHint": "Assigned on save: the next free number from 001 to 999.",
+      "skuPrefixNewHint": "Leave empty to get the next free number from 001 to 999 on save, or type three digits.",
       "skuPrefixAuto": "auto",
       "createSeason": "Create a season",
       "inBanners": "{count, plural, =0 {No home hero banner links to this collection.} one {# home hero banner links to this collection.} other {# home hero banners link to this collection.}}",
@@ -387,10 +395,14 @@
     "errors": {
       "required": "This field is required.",
       "tooLong": "This text is too long.",
+      "tooManyParagraphs": "At most 3 paragraphs: remove extra blank lines.",
       "invalidSlug": "Use lowercase Latin letters, digits and single hyphens between them.",
       "invalidNumber": "Enter a whole number from 0.",
       "translationIncomplete": "Fill in this field or leave the whole language empty.",
       "slugTaken": "Another collection already uses this slug.",
+      "invalidSkuPrefix": "Three digits, e.g. 004.",
+      "skuPrefixTaken": "Another collection has this prefix, or product SKUs still carry it.",
+      "skuPrefixFixed": "The prefix can’t change: the collection has products.",
       "seasonNotFound": "This season no longer exists. Choose another one.",
       "mediaNotFound": "One of the images was deleted from the library. Upload it again.",
       "forbidden": "You do not have access to change collections.",
@@ -444,13 +456,6 @@
         "forbidden": "You do not have access to change the order.",
         "tooManyRequests": "Too many requests. Wait a minute and try again.",
         "serverError": "Something went wrong. Try again later."
-      },
-      "a11y": {
-        "instructions": "To pick up a collection, press Space or Enter. Move it with the arrow keys, press Space or Enter again to drop it, or Escape to cancel.",
-        "picked": "Picked up “{title}”.",
-        "over": "“{title}” moved to position {position}.",
-        "dropped": "“{title}” dropped at position {position}.",
-        "cancelled": "Moving “{title}” was cancelled."
       }
     }
   },
@@ -468,14 +473,7 @@
     "list": {
       "hint": "Drag a row by the handle to change the order in the catalog season filter: it is saved at once.",
       "dragHandle": "Move \"{title}\"",
-      "collections": "{count, plural, =0 {not used} one {# collection} other {# collections}}",
-      "a11y": {
-        "instructions": "To pick up a season, press Space or Enter. Move it with the arrow keys, press Space or Enter again to drop it, or Escape to cancel.",
-        "picked": "Picked up \"{title}\".",
-        "over": "\"{title}\" moved to position {position}.",
-        "dropped": "\"{title}\" dropped at position {position}.",
-        "cancelled": "Moving \"{title}\" was cancelled."
-      }
+      "collections": "{count, plural, =0 {not used} one {# collection} other {# collections}}"
     },
     "dialog": {
       "newTitle": "New season",
@@ -882,7 +880,9 @@
         "en": "From the English title"
       },
       "skuCode": "SKU code",
-      "skuCodeHint": "2–3 Latin letters, e.g. PL. Part of the product SKUs: 001-PL-007-01. Fixed once the category has products.",
+      "skuCodeHint": "Two digits, e.g. 01. Part of the product SKUs: 001-01-007-01. Fixed once the category has products.",
+      "skuCodeNewHint": "Leave empty to get the next free number from 01 to 99 on save, or type two digits.",
+      "skuCodeAuto": "auto",
       "skuCodeFixed": "The category has {count, plural, one {# product} other {# products}}: the code is in their SKUs and can’t change."
     },
     "errors": {
@@ -900,8 +900,8 @@
       "serverError": "Could not save. Please try again.",
       "crmFailed": "The CRM did not answer. The category is saved; send it to the CRM later.",
       "crmOff": "No CRM connected",
-      "invalidSkuCode": "2–3 Latin capitals",
-      "skuCodeTaken": "Another category has this code",
+      "invalidSkuCode": "Two digits, e.g. 01",
+      "skuCodeTaken": "Another category has this code, or product SKUs still carry it",
       "skuCodeFixed": "The code can’t change: the category has products",
       "hasProducts": "The category has products: move them to another category"
     },
@@ -921,14 +921,7 @@
       "crmNone": "not linked to the CRM",
       "edit": "Edit \"{title}\"",
       "hint": "Drag a row by the handle to change the order on the site: it is saved at once.",
-      "dragHandle": "Move \"{title}\"",
-      "a11y": {
-        "instructions": "To pick up a category, press Space or Enter. Move it with the arrow keys, press Space or Enter again to drop it, or Escape to cancel.",
-        "picked": "Picked up \"{title}\".",
-        "over": "\"{title}\" moved to position {position}.",
-        "dropped": "\"{title}\" dropped at position {position}.",
-        "cancelled": "Moving \"{title}\" was cancelled."
-      }
+      "dragHandle": "Move \"{title}\""
     },
     "manageErrors": {
       "forbidden": "No access",
@@ -1043,13 +1036,6 @@
         "forbidden": "You have no access to change the order.",
         "tooManyRequests": "Too many requests. Wait a minute and try again.",
         "serverError": "Something went wrong. Try again later."
-      },
-      "a11y": {
-        "instructions": "To pick up a product, press Space or Enter. Move it with the arrow keys, press Space or Enter again to drop it, or Escape to cancel.",
-        "picked": "Picked up “{title}”.",
-        "over": "“{title}” is at position {position}.",
-        "dropped": "“{title}” dropped at position {position}.",
-        "cancelled": "Moving “{title}” was cancelled."
       }
     },
     "pagination": {
@@ -1073,7 +1059,6 @@
     "form": {
       "main": "Basics",
       "category": "Category",
-      "categoryNoSkuCode": "The category has no SKU code: set it in the category editor, then the SKUs are built.",
       "collection": "Collection",
       "collectionMoved": "After saving, the product gets a new number in this collection. Saved SKUs stay.",
       "choose": "Choose…",
@@ -1146,7 +1131,21 @@
       "invalid": "Not saved: fix the fields marked in red.",
       "saving": "Saving…",
       "save": "Save",
-      "create": "Create product"
+      "create": "Create product",
+      "recommendations": "You may also like",
+      "recommendationsHint": "Up to {max} products in the block below the product on the site, in this order. The site fills the other places itself: the same collection, then the category. One-way: a product picked here does not show this one back.",
+      "recommendationsSearch": "Find a product by title or SKU",
+      "recommendationsNoResults": "Nothing found",
+      "recommendationsFull": "The maximum is picked: {max}. Remove a product to add another.",
+      "recommendationsEmpty": "Nothing picked: the block fills itself.",
+      "recommendationsRemove": "Remove from the list",
+      "recommendationsHidden": "not on the site",
+      "dragHandle": "Drag to reorder",
+      "availability": {
+        "in_stock": "In stock",
+        "pre_order": "Pre-order",
+        "out_of_stock": "Out of stock"
+      }
     },
     "characteristics": {
       "label": "Details",
@@ -1257,7 +1256,6 @@
       "skuTaken": "Another product already has this SKU. Save again.",
       "variantDuplicate": "Variant {detail} has the same attributes as another",
       "variantLocked": "A variant sent to the CRM can’t be deleted, nor its SKU and attributes changed",
-      "noSkuCode": "The category has no SKU code: set it in the category editor",
       "noProductNumber": "The collection has no product numbers left (999)",
       "noVariantNumber": "The product has no variant numbers left (99)",
       "notPublishable": "The product can’t be published yet:",
@@ -1274,7 +1272,8 @@
         "noVariant": "no active variant",
         "categoryHidden": "the category is hidden",
         "collectionHidden": "the collection is hidden"
-      }
+      },
+      "recommendationNotFound": "One of the recommended products is gone. Reload the page."
     },
     "crm": {
       "title": "KeyCRM",
@@ -1461,13 +1460,6 @@
       "create": "Add",
       "saving": "Saving…"
     },
-    "a11y": {
-      "instructions": "To pick up a value, press Space or Enter. Move it with the arrow keys, press Space or Enter again to drop it, Escape to cancel.",
-      "picked": "Picked up “{title}”.",
-      "over": "“{title}” is over position {position}.",
-      "dropped": "“{title}” is now at position {position}.",
-      "cancelled": "Moving “{title}” cancelled."
-    },
     "errors": {
       "required": "Fill in the field.",
       "tooLong": "Too long.",
@@ -1490,5 +1482,53 @@
       "title": "Attribute order",
       "hint": "Specifications on the product page and variant options follow this order. Drag a row by its handle: the order is saved at once. Filter order is set per category."
     }
+  },
+  "home": {
+    "description": "The \"Recommended\" block on the home page of the site, as customers see it. Until you save a list of your own, the site shows new products automatically.",
+    "forbidden": {
+      "title": "No access",
+      "description": "The home page is edited by content editors and catalog managers."
+    },
+    "featured": {
+      "title": "Cards of the block",
+      "hint": "Drag the cards to reorder; ✕ on the photo removes a card. Add any product with the search (up to {max} cards). The site shows whole rows of four only.",
+      "autoNote": "The site shows new products automatically now. Change the list and save it to show exactly this one.",
+      "emptyList": "The list is empty: the site will show new products automatically.",
+      "tooFew": "Fewer than 4 cards visible on the site: until there are 4, the site shows new products automatically.",
+      "partial": "The site will show {shown} cards (whole rows of four only). Add {missing} more to have {next}.",
+      "shown": "The site will show {shown} cards.",
+      "notShown": "not shown",
+      "full": "The block has {max} cards: remove one (✕) to add another",
+      "dragHandle": "Drag the card",
+      "remove": "Remove from the block",
+      "fillNew": "Fill with new products",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "unsaved": "Unsaved changes",
+      "errors": {
+        "notFound": "One of the products is gone. Reload the page.",
+        "forbidden": "No access. Sign in again.",
+        "tooManyRequests": "Too many requests. Try again in a minute.",
+        "serverError": "Could not save. Try again."
+      },
+      "search": "Find a product by title or SKU",
+      "noResults": "Nothing found",
+      "hidden": "not on the site",
+      "addTitle": "Add a product",
+      "new": "New",
+      "availability": {
+        "in_stock": "In stock",
+        "pre_order": "Pre-order",
+        "out_of_stock": "Out of stock"
+      }
+    }
+  },
+  "sortable": {
+    "instructions": "To pick up, press Space or Enter. Move with the arrow keys, press Space or Enter again to drop, or Escape to cancel.",
+    "picked": "Picked up \"{title}\".",
+    "over": "\"{title}\" is at position {position}.",
+    "dropped": "\"{title}\" dropped at position {position}.",
+    "cancelled": "Moving \"{title}\" was cancelled."
   }
 }

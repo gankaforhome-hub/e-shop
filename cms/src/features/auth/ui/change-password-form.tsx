@@ -33,6 +33,11 @@ export function ChangePasswordForm() {
     mode: 'onTouched',
   });
 
+  const passwordToggle = {
+    show: t('fields.showPassword'),
+    hide: t('fields.hidePassword'),
+  };
+
   const fieldError = (message?: string) =>
     message ? t(`errors.${message as AuthErrorKey}`) : undefined;
 
@@ -56,7 +61,7 @@ export function ChangePasswordForm() {
     >
       <AuthField
         id="currentPassword"
-        type="password"
+        passwordToggle={passwordToggle}
         autoComplete="current-password"
         label={t('fields.currentPassword')}
         error={fieldError(errors.currentPassword?.message)}
@@ -64,7 +69,7 @@ export function ChangePasswordForm() {
       />
       <AuthField
         id="newPassword"
-        type="password"
+        passwordToggle={passwordToggle}
         autoComplete="new-password"
         label={t('fields.newPassword')}
         error={fieldError(errors.password?.message)}
@@ -72,7 +77,7 @@ export function ChangePasswordForm() {
       />
       <AuthField
         id="newPasswordRepeat"
-        type="password"
+        passwordToggle={passwordToggle}
         autoComplete="new-password"
         label={t('fields.passwordRepeat')}
         error={fieldError(errors.passwordRepeat?.message)}
