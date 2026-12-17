@@ -14,6 +14,7 @@ import {
   getLinkTargetTitle,
 } from '@/entities/banner';
 import { type Media } from '@/entities/media';
+import { applyFieldErrors } from '@/shared/lib/form';
 import { SCHEDULE_TIME_ZONE } from '@/shared/lib/kyiv-time';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
@@ -21,16 +22,13 @@ import { Card } from '@/shared/ui/card';
 import { FormField } from '@/shared/ui/form-field';
 import { Heading } from '@/shared/ui/heading';
 import { Input } from '@/shared/ui/input';
+import { findLocaleWithErrors, LocaleTabs } from '@/shared/ui/locale-tabs';
 import { Segmented, segmentedItemVariants } from '@/shared/ui/segmented';
 import { Select } from '@/shared/ui/select';
 import { Text } from '@/shared/ui/text';
 
 import { DeleteBannerButton } from './delete-banner-button';
-import {
-  type BannerErrorField,
-  createBannerAction,
-  updateBannerAction,
-} from '../api/banner-actions';
+import { createBannerAction, updateBannerAction } from '../api/banner-actions';
 import {
   BANNER_LOCALES,
   type BannerErrorKey,
@@ -56,13 +54,6 @@ export interface BannerFormProps {
   linkTargets: BannerLinkTarget[];
   ImageField: ComponentType<BannerImageFieldProps>;
 }
-
-const SERVER_FIELDS: readonly BannerErrorField[] = [
-  'collectionId',
-  'url',
-  'endsAt',
-  'translations.uk.title',
-];
 
 export function BannerForm({
   banner,
@@ -109,17 +100,12 @@ export function BannerForm({
         setSaved(true);
         return;
       }
-      SERVER_FIELDS.forEach(field => {
-        const message = result.fieldErrors?.[field];
-        if (message) {
-          setError(field, { message }, { shouldFocus: true });
-        }
-      });
+      applyFieldErrors(setError, result.fieldErrors);
       setFormError(result.formError ?? null);
     },
     // Hidden language fields can't take focus: show the language that has the error
     invalid => {
-      const failed = BANNER_LOCALES.find(item => invalid.translations?.[item]);
+      const failed = findLocaleWithErrors(BANNER_LOCALES, invalid.translations);
       if (failed) {
         setLocale(failed);
       }
@@ -206,25 +192,14 @@ export function BannerForm({
             <Heading headingLevel="h2" variant="card">
               {t('form.texts')}
             </Heading>
-            <Segmented aria-label={t('form.language')}>
-              {BANNER_LOCALES.map(item => (
-                <button
-                  key={item}
-                  type="button"
-                  aria-pressed={locale === item}
-                  onClick={() => setLocale(item)}
-                  className={segmentedItemVariants({ active: locale === item })}
-                >
-                  {t(`form.locales.${item}`)}
-                  {errors.translations?.[item] ? (
-                    <span
-                      aria-hidden="true"
-                      className="size-1.5 rounded-full bg-destructive"
-                    />
-                  ) : null}
-                </button>
-              ))}
-            </Segmented>
+            <LocaleTabs
+              locales={BANNER_LOCALES}
+              value={locale}
+              onChange={setLocale}
+              labelOf={item => t(`form.locales.${item}`)}
+              hasError={item => Boolean(errors.translations?.[item])}
+              label={t('form.language')}
+            />
           </div>
           <Text size="xs" variant="muted">
             {t(

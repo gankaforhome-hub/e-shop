@@ -17,6 +17,7 @@ import {
 } from '@/entities/collection';
 import { type Media } from '@/entities/media';
 import { routes } from '@/shared/config';
+import { applyFieldErrors } from '@/shared/lib/form';
 import {
   freeSlug,
   hasSameTitle,
@@ -31,7 +32,7 @@ import { Card } from '@/shared/ui/card';
 import { FormField } from '@/shared/ui/form-field';
 import { Heading } from '@/shared/ui/heading';
 import { Input } from '@/shared/ui/input';
-import { Segmented, segmentedItemVariants } from '@/shared/ui/segmented';
+import { findLocaleWithErrors, LocaleTabs } from '@/shared/ui/locale-tabs';
 import { Select } from '@/shared/ui/select';
 import { SlugField } from '@/shared/ui/slug-field';
 import { Text } from '@/shared/ui/text';
@@ -41,7 +42,6 @@ import { DeleteCollectionButton } from './delete-collection-button';
 import {
   createCollectionAction,
   updateCollectionAction,
-  type CollectionErrorField,
 } from '../api/collection-actions';
 import {
   COLLECTION_LOCALES,
@@ -79,12 +79,6 @@ export interface CollectionFormProps {
   ImageField: ComponentType<ImageFieldProps>;
   SeasonCreator?: ComponentType<SeasonCreatorProps>;
 }
-
-const SERVER_FIELDS: readonly CollectionErrorField[] = [
-  'slug',
-  'skuPrefix',
-  'seasonSlug',
-];
 
 export function CollectionForm({
   collection,
@@ -168,18 +162,14 @@ export function CollectionForm({
         setSaved(true);
         return;
       }
-      SERVER_FIELDS.forEach(field => {
-        const message = result.fieldErrors?.[field];
-        if (message) {
-          setError(field, { message }, { shouldFocus: true });
-        }
-      });
+      applyFieldErrors(setError, result.fieldErrors);
       setFormError(result.formError ?? null);
     },
     // Hidden language fields can't take focus: show the language that has the error
     invalid => {
-      const failed = COLLECTION_LOCALES.find(
-        item => invalid.translations?.[item],
+      const failed = findLocaleWithErrors(
+        COLLECTION_LOCALES,
+        invalid.translations,
       );
       if (failed) {
         setLocale(failed);
@@ -339,25 +329,14 @@ export function CollectionForm({
             <Heading headingLevel="h2" variant="card">
               {t('form.texts')}
             </Heading>
-            <Segmented aria-label={t('form.language')}>
-              {COLLECTION_LOCALES.map(item => (
-                <button
-                  key={item}
-                  type="button"
-                  aria-pressed={locale === item}
-                  onClick={() => setLocale(item)}
-                  className={segmentedItemVariants({ active: locale === item })}
-                >
-                  {t(`form.locales.${item}`)}
-                  {errors.translations?.[item] ? (
-                    <span
-                      aria-hidden="true"
-                      className="size-1.5 rounded-full bg-destructive"
-                    />
-                  ) : null}
-                </button>
-              ))}
-            </Segmented>
+            <LocaleTabs
+              locales={COLLECTION_LOCALES}
+              value={locale}
+              onChange={setLocale}
+              labelOf={item => t(`form.locales.${item}`)}
+              hasError={item => Boolean(errors.translations?.[item])}
+              label={t('form.language')}
+            />
           </div>
           <Text size="xs" variant="muted">
             {t(locale === 'uk' ? 'form.ukHint' : 'form.enHint')}

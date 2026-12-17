@@ -15,6 +15,7 @@ import {
 } from '@/entities/category';
 import { type Media } from '@/entities/media';
 import { useRouter } from '@/shared/i18n/navigation';
+import { applyFieldErrors } from '@/shared/lib/form';
 import {
   freeSlug,
   hasSameTitle,
@@ -28,7 +29,7 @@ import { Card } from '@/shared/ui/card';
 import { FormField } from '@/shared/ui/form-field';
 import { Heading } from '@/shared/ui/heading';
 import { Input } from '@/shared/ui/input';
-import { Segmented, segmentedItemVariants } from '@/shared/ui/segmented';
+import { findLocaleWithErrors, LocaleTabs } from '@/shared/ui/locale-tabs';
 import { Select } from '@/shared/ui/select';
 import { SlugField } from '@/shared/ui/slug-field';
 import { Text } from '@/shared/ui/text';
@@ -39,7 +40,6 @@ import {
   createCategoryAction,
   pushCategoryToCrmAction,
   updateCategoryAction,
-  type CategoryErrorField,
 } from '../api/category-actions';
 import {
   CATEGORY_LOCALES,
@@ -71,12 +71,6 @@ export interface CategoryFormProps {
   externalCategories: ExternalCategory[] | null;
   ImageField: ComponentType<CategoryImageFieldProps>;
 }
-
-const SERVER_FIELDS: readonly CategoryErrorField[] = [
-  'slug',
-  'externalCategoryId',
-  'skuCode',
-];
 
 export function CategoryForm({
   category,
@@ -187,18 +181,14 @@ export function CategoryForm({
         router.refresh();
         return;
       }
-      SERVER_FIELDS.forEach(field => {
-        const message = result.fieldErrors?.[field];
-        if (message) {
-          setError(field, { message }, { shouldFocus: true });
-        }
-      });
+      applyFieldErrors(setError, result.fieldErrors);
       setFormError(result.formError ?? null);
     },
     // Hidden language fields can't take focus: show the language that has the error
     invalid => {
-      const failed = CATEGORY_LOCALES.find(
-        item => invalid.translations?.[item],
+      const failed = findLocaleWithErrors(
+        CATEGORY_LOCALES,
+        invalid.translations,
       );
       if (failed) {
         setLocale(failed);
@@ -393,25 +383,14 @@ export function CategoryForm({
             <Heading headingLevel="h2" variant="card">
               {t('form.texts')}
             </Heading>
-            <Segmented aria-label={t('form.language')}>
-              {CATEGORY_LOCALES.map(item => (
-                <button
-                  key={item}
-                  type="button"
-                  aria-pressed={locale === item}
-                  onClick={() => setLocale(item)}
-                  className={segmentedItemVariants({ active: locale === item })}
-                >
-                  {t(`form.locales.${item}`)}
-                  {errors.translations?.[item] ? (
-                    <span
-                      aria-hidden="true"
-                      className="size-1.5 rounded-full bg-destructive"
-                    />
-                  ) : null}
-                </button>
-              ))}
-            </Segmented>
+            <LocaleTabs
+              locales={CATEGORY_LOCALES}
+              value={locale}
+              onChange={setLocale}
+              labelOf={item => t(`form.locales.${item}`)}
+              hasError={item => Boolean(errors.translations?.[item])}
+              label={t('form.language')}
+            />
           </div>
           <Text size="xs" variant="muted">
             {t(locale === 'uk' ? 'form.ukHint' : 'form.enHint')}
