@@ -46,6 +46,7 @@ type CategoryCoreDto = Omit<UpdateCategoryDto, 'translations'>;
 const NOT_NULLABLE = [
   'slug',
   'isActive',
+  'skuCode',
 ] as const satisfies (keyof CategoryCoreDto)[];
 
 // A translation replaces the row as a whole, so omitted optional fields are cleared
@@ -398,6 +399,15 @@ export class AdminCategoryService {
     if (isPrismaError(error, 'P2002')) {
       throw new ConflictException(
         'slug, SKU code or CRM category is already taken',
+      );
+    }
+    //COMMENT the SKU code sequence stops at 99 (two digits)
+    if (
+      error instanceof Error &&
+      error.message.includes('category_sku_code_seq')
+    ) {
+      throw new ConflictException(
+        'No free category SKU code: 01-99 are all used',
       );
     }
     if (isPrismaError(error, 'P2003')) {

@@ -1,5 +1,5 @@
 /**
- * The proposed article of a variant: `<collection>-<category>-<product>-<variant>`, e.g. `001-PL-007-02`
+ * The proposed article of a variant: `<collection>-<category>-<product>-<variant>`, e.g. `001-01-007-02`
  * (products-design.md §4). Pure; the numbers come from counters that never go back.
  */
 export function proposeSku({

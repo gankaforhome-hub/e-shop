@@ -111,6 +111,6 @@ export class AdminCustomerDetail extends AdminCustomerListItem {
 }
 
 export class TopFavoriteResponse {
-  @ApiProperty({ example: 'NDP-01-23' }) sku: string;
+  @ApiProperty({ example: '001-01-007-02' }) sku: string;
   @ApiProperty({ description: 'Customers who saved it' }) count: number;
 }

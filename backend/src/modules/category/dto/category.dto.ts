@@ -27,7 +27,7 @@ import {
 //COMMENT the same rule as the CHECK on categories.slug
 export const CATEGORY_SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 //COMMENT the same rule as the CHECK on categories.sku_code
-export const CATEGORY_SKU_CODE_PATTERN = /^[A-Z]{2,3}$/;
+export const CATEGORY_SKU_CODE_PATTERN = /^[0-9]{2}$/;
 const LOCALE_COUNT = Object.values(E_Locale).length;
 
 // A full translation: on PATCH it replaces that language's row as a whole
@@ -132,16 +132,15 @@ export class CreateCategoryDto {
 
   @ApiPropertyOptional({
     description:
-      'SKU segment of its products, 2-3 Latin capitals; fixed once the category has products',
+      'SKU segment of its products, two digits, unique among categories; omitted on create = the next free number. Fixed once the category has products',
     type: String,
-    nullable: true,
-    example: 'PL',
+    example: '01',
   })
   @IsOptional()
   @Matches(CATEGORY_SKU_CODE_PATTERN, {
-    message: 'skuCode must be 2-3 Latin capitals',
+    message: 'skuCode must be two digits',
   })
-  skuCode?: string | null;
+  skuCode?: string;
 
   @ApiProperty({
     description: 'Texts per language, one per languageCode, uk required',

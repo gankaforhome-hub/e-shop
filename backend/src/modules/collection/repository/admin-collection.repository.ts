@@ -72,6 +72,25 @@ export class AdminCollectionRepository {
     return count > 0;
   }
 
+  //COMMENT another collection has it, or a SKU still carries it (a product moved away keeps a SKU
+  //COMMENT already sent to the CRM), so a new SKU could repeat that one
+  async skuPrefixTaken(
+    skuPrefix: string,
+    exceptId?: string,
+    client: Prisma.TransactionClient = this.db,
+  ): Promise<boolean> {
+    const collections = await client.collection.count({
+      where: { skuPrefix, ...(exceptId && { id: { not: exceptId } }) },
+    });
+    if (collections > 0) return true;
+    // Standard shape only: `<collection>-<category 2>-…`
+    const [skus] = await client.$queryRaw<[{ used: boolean }]>`
+      SELECT EXISTS (
+        SELECT 1 FROM "product_variants" WHERE "sku" ~ ${`^${skuPrefix}-[0-9A-Z]{2,3}-[0-9]{3}-[0-9]{2}$`}
+      ) AS "used"`;
+    return skus.used;
+  }
+
   countAll(): Promise<number> {
     return this.db.collection.count();
   }
@@ -88,7 +107,11 @@ export class AdminCollectionRepository {
     return this.db.$transaction(async tx => {
       await claimSlug(tx, 'collection', data.slug);
       const { id } = await tx.collection.create({
-        data: { ...data, translations: { create: translations } },
+        data: {
+          ...data,
+          skuPrefix: data.skuPrefix ?? (await this.nextFreeSkuPrefix(tx)),
+          translations: { create: translations },
+        },
         select: { id: true },
       });
       await tx.auditLog.create({ data: { ...audit, targetId: id } });
@@ -123,6 +146,18 @@ export class AdminCollectionRepository {
       }
       await tx.auditLog.create({ data: audit });
     });
+  }
+
+  //COMMENT the sequence's next number nobody uses yet: a prefix typed in the CMS may sit ahead of
+  //COMMENT it. Past 999 nextval fails (collection_sku_prefix_seq), the service answers 409
+  private async nextFreeSkuPrefix(
+    tx: Prisma.TransactionClient,
+  ): Promise<string> {
+    for (;;) {
+      const [{ code }] = await tx.$queryRaw<[{ code: string }]>`
+        SELECT lpad(nextval('collection_sku_prefix_seq')::text, 3, '0') AS "code"`;
+      if (!(await this.skuPrefixTaken(code, undefined, tx))) return code;
+    }
   }
 
   // sortOrder = position in the list, 1-based

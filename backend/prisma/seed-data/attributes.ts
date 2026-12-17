@@ -341,13 +341,3 @@ export const SEED_CATEGORY_ATTRIBUTES: Record<string, string[]> = {
     'isMicrowaveSafe',
   ],
 };
-
-// SKU segment of each seed category (products-design.md §4)
-export const SEED_CATEGORY_SKU_CODES: Record<string, string> = {
-  plates: 'PL',
-  sets: 'ST',
-  kettles: 'KT',
-  cups: 'CP',
-  candlesticks: 'CN',
-  glass: 'GL',
-};

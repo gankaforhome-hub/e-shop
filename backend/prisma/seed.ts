@@ -14,11 +14,11 @@ import { hash } from 'bcrypt';
 import { TERMS_VERSION } from '../src/common/constants/terms.constants';
 import { mediaKey } from '../src/modules/media/lib/media.util';
 import { processImage } from '../src/modules/media/lib/process-image';
+import { proposeSku } from '../src/modules/product/lib/sku';
 import { createSupabaseMediaStorage } from '../src/modules/media/storage/supabase-media.storage';
 import {
   SEED_ATTRIBUTES,
   SEED_CATEGORY_ATTRIBUTES,
-  SEED_CATEGORY_SKU_CODES,
 } from './seed-data/attributes';
 import { SEED_BANNERS } from './seed-data/banners';
 import { SEED_CATEGORIES } from './seed-data/categories';
@@ -212,16 +212,9 @@ async function seedAttributes() {
   for (const [slug, keys] of Object.entries(SEED_CATEGORY_ATTRIBUTES)) {
     const category = await prisma.category.findUnique({
       where: { slug },
-      select: { id: true, skuCode: true },
+      select: { id: true },
     });
     if (!category) throw new Error(`Seed category ${slug} missing`);
-    // A code chosen in the CMS stays
-    if (!category.skuCode) {
-      await prisma.category.update({
-        where: { id: category.id },
-        data: { skuCode: SEED_CATEGORY_SKU_CODES[slug] },
-      });
-    }
     for (const [order, attributeKey] of keys.entries()) {
       await prisma.categoryAttribute.upsert({
         where: {
@@ -262,6 +255,26 @@ async function toAttributeRows(values: SeedAttributeValues) {
 
 // Matched by slug, variants by SKU; the seed values win. A new product takes the next number of its
 // collection; variants missing from the seed stay
+// The next standard SKU of a product, like the API's ProductRepository.proposeSku
+async function nextVariantSku(productId: string) {
+  const product = await prisma.product.update({
+    where: { id: productId },
+    data: { variantSkuCounter: { increment: 1 } },
+    select: {
+      skuSequence: true,
+      variantSkuCounter: true,
+      collection: { select: { skuPrefix: true } },
+      category: { select: { skuCode: true } },
+    },
+  });
+  return proposeSku({
+    collectionPrefix: product.collection.skuPrefix,
+    categoryCode: product.category.skuCode,
+    productNumber: product.skuSequence,
+    variantNumber: product.variantSkuCounter,
+  });
+}
+
 async function seedProducts(mediaIdByFile: Map<string, string>) {
   const mediaId = (file: string) => {
     const id = mediaIdByFile.get(file);
@@ -351,18 +364,26 @@ async function seedProducts(mediaIdByFile: Map<string, string>) {
     });
 
     for (const [index, variant] of product.variants.entries()) {
-      const { sku, attributes, mediaFiles, ...fields } = variant;
+      const { attributes, mediaFiles, ...fields } = variant;
       const variantData = {
         ...fields,
         productId,
         sortOrder: index,
         isActive: true,
       };
-      const { id: variantId } = await prisma.productVariant.upsert({
-        where: { sku },
-        create: { sku, ...variantData },
-        update: variantData,
+      // A variant is matched by its position and keeps its SKU; a new one gets the next standard SKU
+      const existingVariant = await prisma.productVariant.findFirst({
+        where: { productId, sortOrder: index },
+        select: { id: true },
       });
+      const { id: variantId } = existingVariant
+        ? await prisma.productVariant.update({
+            where: { id: existingVariant.id },
+            data: variantData,
+          })
+        : await prisma.productVariant.create({
+            data: { ...variantData, sku: await nextVariantSku(productId) },
+          });
       await prisma.variantAttributeValue.deleteMany({ where: { variantId } });
       await prisma.variantAttributeValue.createMany({
         data: (await toAttributeRows(attributes)).map(row => ({

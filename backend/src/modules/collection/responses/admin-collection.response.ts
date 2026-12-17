@@ -46,7 +46,7 @@ export class AdminCollectionResponse {
 
   @ApiProperty({
     description:
-      'Collection segment of generated SKUs: three digits in creation order',
+      'Collection segment of generated SKUs: three digits, editable while the collection has no products',
     example: '007',
   })
   skuPrefix: string;

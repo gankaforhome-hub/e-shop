@@ -22,6 +22,8 @@ import {
 import { CollectionTranslationDto } from './collection-translation.dto';
 
 export const COLLECTION_SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+//COMMENT the same rule as the CHECK on collections.sku_prefix
+export const COLLECTION_SKU_PREFIX_PATTERN = /^[0-9]{3}$/;
 const LOCALE_COUNT = Object.values(E_Locale).length;
 
 // The fallback language must always have a text
@@ -41,7 +43,6 @@ export class HasUkTranslationConstraint implements ValidatorConstraintInterface 
   }
 }
 
-//COMMENT no skuPrefix: the database assigns it (three digits in creation order) and it never changes
 export class CreateCollectionDto {
   @ApiProperty({
     description: 'URL slug, kebab-case',
@@ -69,6 +70,18 @@ export class CreateCollectionDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'SKU segment of its products, three digits, unique among collections; omitted on create = the next free number. Fixed once the collection has products',
+    type: String,
+    example: '001',
+  })
+  @IsOptional()
+  @Matches(COLLECTION_SKU_PREFIX_PATTERN, {
+    message: 'skuPrefix must be three digits',
+  })
+  skuPrefix?: string;
 
   @ApiPropertyOptional({
     description: 'Season slug; null removes the season',

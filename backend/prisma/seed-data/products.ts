@@ -1,8 +1,8 @@
 import { type E_MediaFit, type E_ProductBadge } from '@prisma/client';
 
 // Demo products, generated once from the storefront mocks (frontend/src/entities/product/mock/products.ts).
-// Mock ids are dropped: rows are matched by slug and SKU. Prices in kopecks; the mock SKUs are kept as
-// manually entered ones (favorites point at them). Duplicate images of a gallery are merged.
+// Mock ids and mock SKUs are dropped: products are matched by slug, variants by their position, and new
+// variants get standard SKUs like the API builds. Prices in kopecks. Duplicate images of a gallery are merged.
 
 export type SeedAttributeValues = Record<
   string,
@@ -16,7 +16,6 @@ export interface ISeedProductTexts {
 }
 
 export interface ISeedVariant {
-  sku: string;
   price: number;
   compareAtPrice: number | null;
   stock: number;
@@ -108,7 +107,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-01-23',
         price: 120000,
         compareAtPrice: 320000,
         stock: 10,
@@ -124,7 +122,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
         ],
       },
       {
-        sku: 'NDP-01-27',
         price: 158000,
         compareAtPrice: null,
         stock: 10,
@@ -137,7 +134,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
         mediaFiles: ['/images/products/p-eggplant.webp'],
       },
       {
-        sku: 'NDP-01-23Y',
         price: 160000,
         compareAtPrice: 320000,
         stock: 10,
@@ -214,7 +210,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-02-12',
         price: 195000,
         compareAtPrice: 230000,
         stock: 5,
@@ -294,7 +289,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-03-250',
         price: 48000,
         compareAtPrice: null,
         stock: 2,
@@ -309,7 +303,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
         ],
       },
       {
-        sku: 'NDP-03-300',
         price: 56000,
         compareAtPrice: null,
         stock: 6,
@@ -384,7 +377,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-04-50',
         price: 89000,
         compareAtPrice: 110000,
         stock: 0,
@@ -401,7 +393,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
         ],
       },
       {
-        sku: 'NDP-04-75',
         price: 119000,
         compareAtPrice: null,
         stock: 4,
@@ -478,7 +469,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-05-400',
         price: 62000,
         compareAtPrice: null,
         stock: 12,
@@ -493,7 +483,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
         ],
       },
       {
-        sku: 'NDP-05-500',
         price: 74000,
         compareAtPrice: null,
         stock: 8,
@@ -574,7 +563,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-06',
         price: 840000,
         compareAtPrice: 960000,
         stock: 15,
@@ -652,7 +640,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-07',
         price: 79000,
         compareAtPrice: null,
         stock: 20,
@@ -724,7 +711,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-08-800',
         price: 135000,
         compareAtPrice: null,
         stock: 2,
@@ -740,7 +726,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
         ],
       },
       {
-        sku: 'NDP-08-1000',
         price: 165000,
         compareAtPrice: null,
         stock: 5,
@@ -818,7 +803,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-09',
         price: 69000,
         compareAtPrice: 85000,
         stock: 10,
@@ -880,7 +864,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-10',
         price: 125000,
         compareAtPrice: null,
         stock: 7,
@@ -944,7 +927,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-11',
         price: 98000,
         compareAtPrice: null,
         stock: 14,
@@ -1013,7 +995,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-12',
         price: 345000,
         compareAtPrice: 410000,
         stock: 6,
@@ -1080,7 +1061,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-13',
         price: 185000,
         compareAtPrice: null,
         stock: 1,
@@ -1141,7 +1121,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-14',
         price: 240000,
         compareAtPrice: null,
         stock: 0,
@@ -1207,7 +1186,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-15',
         price: 55000,
         compareAtPrice: null,
         stock: 18,
@@ -1269,7 +1247,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-16',
         price: 72000,
         compareAtPrice: 90000,
         stock: 8,
@@ -1333,7 +1310,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-17',
         price: 51000,
         compareAtPrice: null,
         stock: 25,
@@ -1401,7 +1377,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-18',
         price: 390000,
         compareAtPrice: null,
         stock: 4,
@@ -1468,7 +1443,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-19',
         price: 42000,
         compareAtPrice: null,
         stock: 11,
@@ -1530,7 +1504,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-20',
         price: 285000,
         compareAtPrice: 310000,
         stock: 2,
@@ -1595,7 +1568,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-21',
         price: 84000,
         compareAtPrice: null,
         stock: 9,
@@ -1657,7 +1629,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-22',
         price: 310000,
         compareAtPrice: null,
         stock: 0,
@@ -1721,7 +1692,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-23',
         price: 46000,
         compareAtPrice: 58000,
         stock: 1,
@@ -1790,7 +1760,6 @@ export const SEED_PRODUCTS: ISeedProduct[] = [
     },
     variants: [
       {
-        sku: 'NDP-24',
         price: 128000,
         compareAtPrice: null,
         stock: 0,

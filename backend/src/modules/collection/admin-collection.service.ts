@@ -33,6 +33,7 @@ const NOT_NULLABLE = [
   'slug',
   'sortOrder',
   'isActive',
+  'skuPrefix',
 ] as const satisfies (keyof CollectionCoreDto)[];
 
 // A translation replaces the row as a whole, so omitted optional fields are cleared
@@ -65,6 +66,7 @@ export class AdminCollectionService {
   ): Promise<AdminCollectionResponse> {
     await this.assertReferences(core);
     await this.assertUnique(core);
+    if (core.skuPrefix) await this.assertFreeSkuPrefix(core.skuPrefix);
 
     const id = await this.repository
       .create(core, translations.map(toTranslationData), {
@@ -92,6 +94,15 @@ export class AdminCollectionService {
     await this.assertReferences(core);
 
     await this.assertUnique(core, id);
+    if (core.skuPrefix && core.skuPrefix !== current.skuPrefix) {
+      // Printed labels and the CRM already carry the old prefix
+      if (current._count.products > 0) {
+        throw new ConflictException(
+          'skuPrefix is fixed once the collection has products',
+        );
+      }
+      await this.assertFreeSkuPrefix(core.skuPrefix, id);
+    }
 
     await this.repository
       .update(id, core, (translations ?? []).map(toTranslationData), {
@@ -198,10 +209,20 @@ export class AdminCollectionService {
     }
   }
 
+  private async assertFreeSkuPrefix(skuPrefix: string, exceptId?: string) {
+    if (await this.repository.skuPrefixTaken(skuPrefix, exceptId)) {
+      throw new ConflictException('skuPrefix is already taken');
+    }
+  }
+
   //COMMENT the same checks lost a race with another request
   private rethrow(error: unknown): never {
     if (isPrismaError(error, 'P2002')) {
-      throw new ConflictException('slug is already taken');
+      throw new ConflictException(
+        error instanceof Error && /sku_?prefix/i.test(error.message)
+          ? 'skuPrefix is already taken'
+          : 'slug is already taken',
+      );
     }
     //COMMENT the SKU prefix sequence stops at 999 (three digits)
     if (

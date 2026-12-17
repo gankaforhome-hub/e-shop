@@ -384,8 +384,8 @@ model Collection {
   slug              String                  @unique @db.VarChar(100)
   sortOrder         Int                     @default(0) @map("sort_order")
   isActive          Boolean                 @default(false) @map("is_active")
-  // Three digits in creation order (001, 002, …) from a sequence that never reuses a number.
-  // CHECK (three digits) and the sequence live in the migrations
+  // Three digits (001, 002, …) from a sequence, or typed in the CMS; fixed once the collection has
+  // products. CHECK (three digits) and the sequence live in the migrations
   skuPrefix         String                  @unique @default(dbgenerated("lpad((nextval('collection_sku_prefix_seq'::regclass))::text, 3, '0'::text)")) @map("sku_prefix") @db.VarChar(3)
   seasonSlug        String?                 @map("season_slug") @db.VarChar(50)
   // Last product number handed out in this collection (SKU segment); never goes back, so a
@@ -452,8 +452,9 @@ model Category {
   // Card image; media in use can't be deleted (Restrict)
   imageId            String?               @map("image_id")
   externalCategoryId String?               @unique @map("external_category_id")
-  // SKU segment (2-3 Latin capitals, CHECK in the migration); fixed once the category has products
-  skuCode            String?               @unique @map("sku_code") @db.VarChar(3)
+  // SKU segment: two digits (01, 02, …) from a sequence, or typed in the CMS; fixed once the
+  // category has products. CHECK (two digits) and the sequence live in the migrations
+  skuCode            String                @unique @default(dbgenerated("lpad((nextval('category_sku_code_seq'::regclass))::text, 2, '0'::text)")) @map("sku_code") @db.VarChar(2)
   createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt          DateTime              @updatedAt @map("updated_at") @db.Timestamptz()
   image              Media?                @relation("CategoryImage", fields: [imageId], references: [id], onDelete: Restrict)
@@ -645,12 +646,40 @@ model Product {
   media             ProductMedia[]
   attributeValues   ProductAttributeValue[]
   variants          ProductVariant[]
+  homeFeatured      HomeFeaturedProduct?
+  recommendations   ProductRecommendation[] @relation("ProductRecommendations")
+  recommendedIn     ProductRecommendation[] @relation("RecommendedProducts")
 
   @@unique([collectionId, skuSequence])
   @@index([status, publishedAt])
   @@index([categoryId])
   @@index([sortOrder])
   @@map("products")
+}
+
+// The home "Recommended" block set in the CMS (max 8), in order; the storefront shows whole rows of
+// four. Empty, or fewer than 4 visible: the storefront shows new products automatically
+model HomeFeaturedProduct {
+  productId String   @id @map("product_id")
+  sortOrder Int      @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("home_featured_products")
+}
+
+// "You may also like" of a product page picked in the CMS (max 4), in order; one-way (A → B does
+// not make B → A); the storefront fills the rest automatically. CHECK: never the product itself
+model ProductRecommendation {
+  productId     String  @map("product_id")
+  recommendedId String  @map("recommended_id")
+  sortOrder     Int     @map("sort_order")
+  product       Product @relation("ProductRecommendations", fields: [productId], references: [id], onDelete: Cascade)
+  recommended   Product @relation("RecommendedProducts", fields: [recommendedId], references: [id], onDelete: Cascade)
+
+  @@id([productId, recommendedId])
+  @@index([recommendedId])
+  @@map("product_recommendations")
 }
 
 // uk required; en all or nothing; the API falls back to uk

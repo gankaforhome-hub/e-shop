@@ -6,6 +6,6 @@ export const SKU_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 export class FavoriteSkuParamDto {
   @Matches(SKU_PATTERN, { message: 'sku has an invalid format' })
-  @ApiProperty({ example: 'NDP-01-23' })
+  @ApiProperty({ example: '001-01-007-02' })
   sku: string;
 }

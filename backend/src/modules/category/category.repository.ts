@@ -101,11 +101,33 @@ export class CategoryRepository {
     });
   }
 
-  async skuCodeTaken(skuCode: string, exceptId?: string): Promise<boolean> {
-    const count = await this.db.category.count({
+  //COMMENT another category has it, or a SKU still carries it (a product moved away keeps a SKU
+  //COMMENT already sent to the CRM), so a new SKU could repeat that one
+  async skuCodeTaken(
+    skuCode: string,
+    exceptId?: string,
+    client: Prisma.TransactionClient = this.db,
+  ): Promise<boolean> {
+    const categories = await client.category.count({
       where: { skuCode, ...(exceptId && { id: { not: exceptId } }) },
     });
-    return count > 0;
+    if (categories > 0) return true;
+    // Standard shape only: `<collection 3>-<category>-…`
+    const [skus] = await client.$queryRaw<[{ used: boolean }]>`
+      SELECT EXISTS (
+        SELECT 1 FROM "product_variants" WHERE "sku" ~ ${`^[0-9]{3}-${skuCode}-[0-9]{3}-[0-9]{2}$`}
+      ) AS "used"`;
+    return skus.used;
+  }
+
+  //COMMENT the sequence's next number nobody uses yet: a code typed in the CMS may sit ahead of it.
+  //COMMENT Past 99 nextval fails (category_sku_code_seq), the service answers 409
+  private async nextFreeSkuCode(tx: Prisma.TransactionClient): Promise<string> {
+    for (;;) {
+      const [{ code }] = await tx.$queryRaw<[{ code: string }]>`
+        SELECT lpad(nextval('category_sku_code_seq')::text, 2, '0') AS "code"`;
+      if (!(await this.skuCodeTaken(code, undefined, tx))) return code;
+    }
   }
 
   async slugTaken(slug: string, exceptId?: string): Promise<boolean> {
@@ -137,6 +159,7 @@ export class CategoryRepository {
       const { id } = await tx.category.create({
         data: {
           ...data,
+          skuCode: data.skuCode ?? (await this.nextFreeSkuCode(tx)),
           sortOrder: (_max.sortOrder ?? 0) + 1,
           translations: { create: translations },
         },
