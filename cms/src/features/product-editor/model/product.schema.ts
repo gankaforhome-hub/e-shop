@@ -36,12 +36,12 @@ export type ProductErrorKey =
   | 'skuTaken'
   | 'variantDuplicate'
   | 'variantLocked'
-  | 'noSkuCode'
   | 'noProductNumber'
   | 'noVariantNumber'
   | 'notPublishable'
   | 'cannotDelete'
   | 'mediaNotFound'
+  | 'recommendationNotFound'
   | 'forbidden'
   | 'notFound'
   | 'tooManyRequests'
@@ -64,6 +64,9 @@ export const PRODUCT_LOCALES = [
 ] as const satisfies readonly ProductLocale[];
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** "You may also like" picked by hand: one row of the product page block (API max). */
+export const PRODUCT_RECOMMENDATION_LIMIT = 4;
 // Hryvnias as people type them: 1200, 1 200, 1200,50
 const MONEY_PATTERN = /^\d(\s?\d){0,6}([.,]\d{1,2})?$/;
 const INTEGER_PATTERN = /^\d{1,7}$/;
@@ -175,6 +178,7 @@ export const productFormSchema = z
     ),
     attributes: attributesSchema,
     variants: z.array(variantSchema).max(50),
+    recommendedIds: z.array(z.string()).max(PRODUCT_RECOMMENDATION_LIMIT),
   })
   .superRefine(({ translations, status, showOnSite, media, variants }, ctx) => {
     // The API checks the same on publishing; here the form shows it at the field. A CRM-only
@@ -305,6 +309,7 @@ export const productRequestSchema = z.object({
       }),
     )
     .max(50),
+  recommendedIds: z.array(z.string().uuid()).max(PRODUCT_RECOMMENDATION_LIMIT),
 });
 
 export type ProductRequest = z.output<typeof productRequestSchema>;
@@ -467,6 +472,7 @@ export function toFormValues(product?: AdminProduct): ProductFormInput {
     variants: product
       ? product.variants.map(toVariantValues)
       : [newVariantValues()],
+    recommendedIds: product?.recommendedIds ?? [],
   };
 }
 
@@ -529,5 +535,6 @@ export function toProductRequest(
       // A removed gallery image leaves the variant too
       mediaIds: variant.mediaIds.filter(id => mediaIds.has(id)),
     })),
+    recommendedIds: values.recommendedIds,
   };
 }

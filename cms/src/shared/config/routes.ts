@@ -51,6 +51,7 @@ export const routes = {
       `/catalog/attributes/${encodeURIComponent(key)}` as const,
   },
   content: {
+    home: '/content/home',
     banners: '/content/banners',
     newBanner: '/content/banners/new',
     banner: (id: string) => `/content/banners/${id}` as const,

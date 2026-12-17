@@ -119,6 +119,7 @@ export const NAV_BLOCKS = [
     icon: 'content',
     roles: ['content-editor'],
     items: [
+      { section: 'content.home', href: routes.content.home, icon: 'home' },
       {
         section: 'content.banners',
         href: routes.content.banners,

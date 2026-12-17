@@ -17,6 +17,7 @@ export {
   defaultSortDirection,
   type AdminProduct,
   type AdminProductListItem,
+  type ProductAvailability,
   type AdminProductPage,
   type AdminProductTranslation,
   type AdminVariant,

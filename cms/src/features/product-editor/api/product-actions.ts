@@ -4,6 +4,7 @@ import { getLocale } from 'next-intl/server';
 
 import { type AdminProduct } from '@/entities/product';
 import { apiRequest } from '@/shared/api/api-client';
+import { statusErrorKey } from '@/shared/api/status-error-key';
 import { routes } from '@/shared/config';
 import { redirect } from '@/shared/i18n/navigation';
 
@@ -81,20 +82,19 @@ function toFailure(status: number, message = ''): ProductActionFailure {
         detail: String(Number(duplicate[1]) + 1),
       };
     }
-    if (message.includes('has no SKU code')) {
-      return { ok: false, formError: 'noSkuCode' };
-    }
     if (message.startsWith('media')) {
       return { ok: false, formError: 'mediaNotFound' };
     }
+    if (message.startsWith('recommendedIds')) {
+      return { ok: false, formError: 'recommendationNotFound' };
+    }
   }
-  const byStatus: Partial<Record<number, ProductErrorKey>> = {
-    401: 'forbidden',
-    403: 'forbidden',
-    404: 'notFound',
-    429: 'tooManyRequests',
+  return {
+    ok: false,
+    formError: statusErrorKey(status, {
+      404: 'notFound',
+    }),
   };
-  return { ok: false, formError: byStatus[status] ?? 'serverError' };
 }
 
 /** Creates a product and opens its editor. */

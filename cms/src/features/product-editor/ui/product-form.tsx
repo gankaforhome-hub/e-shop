@@ -13,22 +13,27 @@ import {
   type AdminCollection,
 } from '@/entities/collection';
 import {
+  getMediaThumbnail,
   getProductTitle,
   pickText,
   PRODUCT_BADGES,
   PRODUCT_STATUSES,
   type AdminProduct,
+  type AdminProductListItem,
   type Attribute,
   type ProductLocale,
 } from '@/entities/product';
 import { useRouter } from '@/shared/i18n/navigation';
+import { useSortableTexts } from '@/shared/i18n/use-sortable-texts';
 import { freeSlug, proposeSlug, toSlug } from '@/shared/lib/slug';
+import { useLeaveWarning } from '@/shared/lib/use-leave-warning';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 import { FormField } from '@/shared/ui/form-field';
 import { Heading } from '@/shared/ui/heading';
 import { Icon } from '@/shared/ui/icon';
 import { Input } from '@/shared/ui/input';
+import { ItemPicker, type ItemPickerOption } from '@/shared/ui/item-picker';
 import { Segmented, segmentedItemVariants } from '@/shared/ui/segmented';
 import { Select } from '@/shared/ui/select';
 import { SlugField } from '@/shared/ui/slug-field';
@@ -49,6 +54,7 @@ import { translateTextsAction } from '../api/translate-action';
 import {
   getCategoryAttributes,
   PRODUCT_LOCALES,
+  PRODUCT_RECOMMENDATION_LIMIT,
   productFormSchema,
   toFormValues,
   toProductRequest,
@@ -68,6 +74,8 @@ export interface ProductFormProps {
   crmConnected: boolean;
   /** The machine translation set up in the API: the English texts get "Translate from Ukrainian" */
   translator?: 'azure' | 'deepl' | null;
+  /** Every product (`GET /admin/products/order`): the choice for "You may also like" */
+  products: AdminProductListItem[];
   ImageField: ComponentType<ProductImageFieldProps>;
 }
 
@@ -80,9 +88,34 @@ export function ProductForm({
   attributes,
   crmConnected,
   translator = null,
+  products,
   ImageField,
 }: ProductFormProps) {
   const t = useTranslations('products');
+  const sortableTexts = useSortableTexts();
+  // Archived products are offered no more (an already chosen one stays visible to be removed);
+  // the product itself can't recommend itself
+  const recommendationOptions: ItemPickerOption[] = products
+    .filter(
+      item =>
+        item.id !== product?.id &&
+        (item.status !== 'ARCHIVED' ||
+          !!product?.recommendedIds.includes(item.id)),
+    )
+    .map(item => ({
+      id: item.id,
+      title: item.title ?? item.slug,
+      subtitle: item.skus[0],
+      imageUrl: getMediaThumbnail(item.image)?.publicUrl,
+      // What gets added: stock state and whether the site shows it at all
+      note: [
+        t(`form.availability.${item.availability}`),
+        (item.status !== 'PUBLISHED' || !item.showOnSite) &&
+          t('form.recommendationsHidden'),
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    }));
   const pageLocale = useLocale();
   const router = useRouter();
   const [locale, setLocale] = useState<ProductLocale>('uk');
@@ -115,6 +148,8 @@ export function ProductForm({
     defaultValues: toFormValues(product),
     mode: 'onTouched',
   });
+  // A long form: leaving with unsaved edits asks first
+  useLeaveWarning(isDirty && !isSubmitting);
 
   const [
     slug,
@@ -320,11 +355,6 @@ export function ProductForm({
               id={fieldId('category')}
               label={t('form.category')}
               required
-              hint={
-                category && !category.skuCode
-                  ? t('form.categoryNoSkuCode')
-                  : undefined
-              }
               error={errorText(errors.categoryId?.message)}
             >
               <Select disabled={isSubmitting} {...register('categoryId')}>
@@ -725,6 +755,42 @@ export function ProductForm({
                 onChange={field.onChange}
                 ImageField={ImageField}
                 disabled={isSubmitting}
+              />
+            )}
+          />
+        </Card>
+
+        <Card>
+          <Heading headingLevel="h2" variant="card">
+            {t('form.recommendations')}
+          </Heading>
+          <Text size="xs" variant="muted">
+            {t('form.recommendationsHint', {
+              max: PRODUCT_RECOMMENDATION_LIMIT,
+            })}
+          </Text>
+          <Controller
+            control={control}
+            name="recommendedIds"
+            render={({ field }) => (
+              <ItemPicker
+                options={recommendationOptions}
+                value={field.value}
+                onChange={field.onChange}
+                max={PRODUCT_RECOMMENDATION_LIMIT}
+                disabled={isSubmitting}
+                texts={{
+                  searchLabel: t('form.recommendationsSearch'),
+                  searchPlaceholder: t('form.recommendationsSearch'),
+                  noResults: t('form.recommendationsNoResults'),
+                  limitReached: t('form.recommendationsFull', {
+                    max: PRODUCT_RECOMMENDATION_LIMIT,
+                  }),
+                  empty: t('form.recommendationsEmpty'),
+                  dragHandle: t('form.dragHandle'),
+                  sortable: sortableTexts,
+                  remove: t('form.recommendationsRemove'),
+                }}
               />
             )}
           />

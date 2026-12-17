@@ -7,15 +7,20 @@ import { getTranslations } from 'next-intl/server';
 import { getAdminCategories } from '@/entities/category/server';
 import { getAdminCollections } from '@/entities/collection/server';
 import { getProductTitle } from '@/entities/product';
-import { getAdminProduct, getAttributes } from '@/entities/product/server';
+import {
+  getAdminProduct,
+  getAdminProductOrder,
+  getAttributes,
+} from '@/entities/product/server';
 import { CrmStatus } from '@/features/product-editor';
+import { throwOnApiError } from '@/shared/api/throw-on-api-error';
 import { getTranslationProvider } from '@/shared/api/translation';
 import { routes } from '@/shared/config';
 import { getPageTitle } from '@/shared/i18n/get-section-metadata';
-import { AppLink } from '@/shared/ui/app-link';
+import { BackLink } from '@/shared/ui/back-link';
 import { EmptyState } from '@/shared/ui/empty-state';
-import { Icon } from '@/shared/ui/icon';
 import { PageHeader } from '@/shared/ui/page-header';
+import { pageLayout } from '@/shared/ui/page-layout';
 import { ProductEditor } from '@/widgets/product-editor';
 
 interface EditProductPageProps {
@@ -46,7 +51,7 @@ export default async function EditProductPage({
   params,
 }: EditProductPageProps) {
   const { id } = await params;
-  const [result, categories, collections, attributes, t, translator] =
+  const [result, categories, collections, attributes, t, translator, products] =
     await Promise.all([
       getAdminProduct(id),
       getAdminCategories(),
@@ -54,6 +59,7 @@ export default async function EditProductPage({
       getAttributes(),
       getTranslations(),
       getTranslationProvider(),
+      getAdminProductOrder(),
     ]);
 
   // A malformed id answers 400, an unknown one 404: both are a missing page
@@ -61,24 +67,26 @@ export default async function EditProductPage({
     notFound();
   }
 
-  const layout =
-    'flex animate-in flex-col gap-6 duration-(--dur-normal) ease-subtle fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none';
+  const layout = pageLayout({ spacing: 'editor' });
   const backLink = (
-    <AppLink
-      href={routes.catalog.products}
-      className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground-emphasis"
-    >
-      <Icon name="arrow-left" />
-      {t('products.back')}
-    </AppLink>
+    <BackLink href={routes.catalog.products}>{t('products.back')}</BackLink>
   );
 
-  for (const other of [result, categories, collections, attributes]) {
-    if (!other.ok && other.status !== 401 && other.status !== 403) {
-      throw new Error(`GET for the product editor failed with ${other.status}`);
-    }
-  }
-  if (!result.ok || !categories.ok || !collections.ok || !attributes.ok) {
+  throwOnApiError(
+    'GET for the product editor',
+    result,
+    categories,
+    collections,
+    attributes,
+    products,
+  );
+  if (
+    !result.ok ||
+    !categories.ok ||
+    !collections.ok ||
+    !attributes.ok ||
+    !products.ok
+  ) {
     return (
       <div className={layout}>
         {backLink}
@@ -113,6 +121,7 @@ export default async function EditProductPage({
         attributes={attributes.data}
         crmConnected={product.crm.state !== 'off'}
         translator={translator}
+        products={products.data}
       />
     </div>
   );

@@ -4,14 +4,19 @@ import { getTranslations } from 'next-intl/server';
 
 import { getAdminCategories } from '@/entities/category/server';
 import { getAdminCollections } from '@/entities/collection/server';
-import { getAttributes, getCrmSync } from '@/entities/product/server';
+import {
+  getAdminProductOrder,
+  getAttributes,
+  getCrmSync,
+} from '@/entities/product/server';
+import { throwOnApiError } from '@/shared/api/throw-on-api-error';
 import { getTranslationProvider } from '@/shared/api/translation';
 import { routes } from '@/shared/config';
 import { getPageTitle } from '@/shared/i18n/get-section-metadata';
-import { AppLink } from '@/shared/ui/app-link';
+import { BackLink } from '@/shared/ui/back-link';
 import { EmptyState } from '@/shared/ui/empty-state';
-import { Icon } from '@/shared/ui/icon';
 import { PageHeader } from '@/shared/ui/page-header';
+import { pageLayout } from '@/shared/ui/page-layout';
 import { ProductEditor } from '@/widgets/product-editor';
 
 // Reads the session and fresh API data: blocks like the shell instead of streaming
@@ -23,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function NewProductPage() {
-  const [t, categories, collections, attributes, crm, translator] =
+  const [t, categories, collections, attributes, crm, translator, products] =
     await Promise.all([
       getTranslations(),
       getAdminCategories(),
@@ -31,29 +36,26 @@ export default async function NewProductPage() {
       getAttributes(),
       getCrmSync(),
       getTranslationProvider(),
+      getAdminProductOrder(),
     ]);
 
-  for (const result of [categories, collections, attributes]) {
-    if (!result.ok && result.status !== 401 && result.status !== 403) {
-      throw new Error(`GET for the product form failed with ${result.status}`);
-    }
-  }
+  throwOnApiError(
+    'GET for the product form',
+    categories,
+    collections,
+    attributes,
+    products,
+  );
 
   return (
-    <div className="flex animate-in flex-col gap-6 duration-(--dur-normal) ease-subtle fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none">
-      <AppLink
-        href={routes.catalog.products}
-        className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground-emphasis"
-      >
-        <Icon name="arrow-left" />
-        {t('products.back')}
-      </AppLink>
+    <div className={pageLayout({ spacing: 'editor' })}>
+      <BackLink href={routes.catalog.products}>{t('products.back')}</BackLink>
       <PageHeader
         eyebrow={t('nav.groups.catalog.label')}
         title={t('products.newTitle')}
         description={t('products.newDescription')}
       />
-      {categories.ok && collections.ok && attributes.ok ? (
+      {categories.ok && collections.ok && attributes.ok && products.ok ? (
         <ProductEditor
           categories={categories.data}
           collections={collections.data}
@@ -61,6 +63,7 @@ export default async function NewProductPage() {
           // 503: no CRM, the stock is entered here
           crmConnected={crm.ok}
           translator={translator}
+          products={products.data}
         />
       ) : (
         <EmptyState

@@ -10,6 +10,9 @@ export type ProductLocale = 'uk' | 'en';
 export const PRODUCT_STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
 
+/** In stock (a variant has stock left) → open for pre-order → sold out (backend `getAvailability`). */
+export type ProductAvailability = 'in_stock' | 'pre_order' | 'out_of_stock';
+
 /** Badges set by hand ("new" until `newUntil`); "sale" and "pre-order" are computed. */
 export const PRODUCT_BADGES = ['NEW', 'LIMITED', 'MOST_POPULAR'] as const;
 export type ProductBadge = (typeof PRODUCT_BADGES)[number];
@@ -184,6 +187,8 @@ export type AdminProduct = {
   attributes: AttributeValue[];
   /** Selector order */
   variants: AdminVariant[];
+  /** "You may also like" picked by hand, ordered */
+  recommendedIds: string[];
   crm: ProductCrm;
   createdAt: string;
   updatedAt: string;
@@ -205,6 +210,8 @@ export type AdminProductListItem = {
   skus: string[];
   minPrice: number | null;
   maxPrice: number | null;
+  /** Active variants as the storefront sees them (backend `getAvailability`) */
+  availability: ProductAvailability;
   createdAt: string;
   updatedAt: string;
 };
