@@ -3,7 +3,7 @@ import { toSentenceCase } from '@/shared/lib/utils';
 
 import { type DescribeVariantAttribute } from './attribute-labels';
 import { getStockStatus } from './get-stock-status';
-import { isVariantPurchasable } from './variant-options';
+import { getAppearanceSlices, isVariantPurchasable } from './variant-options';
 import {
   STOCK_TRANSLATIONS,
   WEIGHT_UNITS_TRANSLATIONS,
@@ -55,7 +55,7 @@ export function getProductStockTranslation(
 
 export { isVariantPurchasable };
 
-/** First purchasable variant, else the first one. */
+/** First variant in stock, else the first open for pre-order, else the first one. */
 export function getMainVariant(
   variants?: readonly ProductVariantTranslation[] | null,
 ): ProductVariantTranslation | undefined {
@@ -63,11 +63,12 @@ export function getMainVariant(
     return undefined;
   }
 
-  const availableVariant = variants.find(
+  const inStockVariant = variants.find(v => v?.stock && v.stock.quantity > 0);
+  const purchasableVariant = variants.find(
     v => v?.stock && isVariantPurchasable(v),
   );
 
-  return availableVariant ?? variants[0];
+  return inStockVariant ?? purchasableVariant ?? variants[0];
 }
 
 /** Variant chosen via `?variant=<sku>`, else the main (first purchasable) variant. */
@@ -304,4 +305,19 @@ export function mapProductToCard(
     ...(variantLabel && { variantLabel }),
     isFavorite: false,
   };
+}
+
+/**
+ * A product's card outside the filtered catalog (home block, recommendations): its first
+ * colour/glaze slice and that slice's main variant, as the catalog shows it without filters.
+ */
+export function mapProductToDefaultCard(
+  product: LocalizedProduct,
+): ProductCardDTO {
+  const [slice] = getAppearanceSlices(product.variants);
+  return mapProductToCard(
+    product,
+    getMainVariant(slice?.variants ?? product.variants),
+    slice?.label,
+  );
 }

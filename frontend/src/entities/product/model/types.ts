@@ -91,6 +91,10 @@ export type Product = EntityMeta & {
   variants: ProductVariant[];
   /** Sequence number used by `buildSku` when the CMS generates variant SKUs. */
   skuSequence?: number;
+  /** Place in the home "Recommended" block pinned in the CMS (0 first); absent: not pinned. */
+  homePosition?: number;
+  /** "You may also like" picked in the CMS, ordered (ids of hidden products may appear). */
+  recommendedIds?: string[];
 };
 
 /* ------------------------------------------------------------------ */

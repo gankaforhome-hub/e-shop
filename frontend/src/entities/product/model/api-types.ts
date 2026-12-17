@@ -85,6 +85,9 @@ export const productListResponseSchema = z.array(
         mediaIds: z.array(z.string()),
       }),
     ),
+    // Optional: an older API without them still parses (no pins, automatic recommendations)
+    homePosition: z.number().nullish(),
+    recommendedIds: z.array(z.string()).optional(),
   }),
 );
 

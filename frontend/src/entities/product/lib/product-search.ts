@@ -17,14 +17,14 @@ export const SEARCH_QUERY_MIN_LENGTH = 2;
 const SEARCH_QUERY_MAX_LENGTH = 80;
 const SEARCH_QUERY_MAX_TOKENS = 6;
 
-/** Fewest letters/digits compared with SKUs ("ndp" → `NDP-01-23`). */
+/** Fewest letters/digits compared with SKUs ("007" → `001-01-007-02`). */
 const SKU_QUERY_MIN_LENGTH = 3;
 
 /** Validated query shared by the catalog `?search=` and the header search. */
 export type ProductSearchQuery = {
   /** Normalized words: `"Plate  Agro"` → `['plate', 'agro']`. */
   tokens: readonly string[];
-  /** Letters and digits only, for SKU lookups: `"NDP-01-23"` → `'ndp0123'`. */
+  /** Letters and digits only, for SKU lookups: `"001-01-007-02"` → `'0010100702'`. */
   compact: string;
 };
 

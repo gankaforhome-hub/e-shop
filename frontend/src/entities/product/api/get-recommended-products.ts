@@ -6,12 +6,7 @@ import { cacheTags } from '@/shared/config/cache-tags';
 import { type Locale } from '@/shared/i18n/routing';
 
 import { getLocalizedProducts } from './get-products';
-import {
-  getMainVariant,
-  mapProductToCard,
-  STOCK_PRIORITY,
-} from '../lib/product-mapper';
-import { getAppearanceSlices } from '../lib/variant-options';
+import { mapProductToDefaultCard, STOCK_PRIORITY } from '../lib/product-mapper';
 import { type ProductCardDTO } from '../model/product-card.dto';
 import { type LocalizedProduct } from '../model/types';
 
@@ -43,28 +38,17 @@ const getRelevance = (
   return candidate.category.id === source.category.id ? 1 : 2;
 };
 
-/** Catalog card of a product: its first colour/glaze slice, as in the catalog. */
-const toRecommendationCard = (product: LocalizedProduct): ProductCardDTO => {
-  const [slice] = getAppearanceSlices(product.variants);
-  return mapProductToCard(
-    product,
-    getMainVariant(slice?.variants ?? product.variants),
-    slice?.label,
-  );
-};
-
 /** Stock priority of the card's SKU (in stock first, sold out last). */
 const cardStockPriority = (card: ProductCardDTO) =>
   STOCK_PRIORITY[card.variant.stock.status];
 
 /**
- * Recommended products for a PDP: one card per product, ranked by relevance
- * tier, then availability (stable within a tier, so catalog order breaks ties).
+ * Recommended products for a PDP: one card per product. With `group: 'all'` the products picked
+ * in the CMS (`recommendedIds`, visible ones only) come first, in their order; the rest is ranked
+ * by relevance tier, then availability (stable within a tier, so catalog order breaks ties).
  *
- * The single data entry point for recommendations: swap the body for an API
- * call (e.g. `GET /products/:id/recommendations`) and keep the signature —
- * the UI only consumes `ProductCardDTO[]`. Returns user-agnostic cards
- * (`isFavorite: false`); callers merge per-user state.
+ * The single data entry point for recommendations: the UI only consumes `ProductCardDTO[]`.
+ * Returns user-agnostic cards (`isFavorite: false`); callers merge per-user state.
  */
 export async function getRecommendedProducts({
   productId,
@@ -83,8 +67,19 @@ export async function getRecommendedProducts({
     return [];
   }
 
-  return products
-    .filter(p => p.id !== productId)
+  // `getLocalizedProducts` holds only visible products, so hidden picks drop out here
+  const byId = new Map(products.map(product => [product.id, product]));
+  const picked =
+    group === 'all'
+      ? (source.recommendedIds ?? []).flatMap(id => {
+          const product = byId.get(id);
+          return product && product.id !== productId ? [product] : [];
+        })
+      : [];
+  const pickedIds = new Set(picked.map(product => product.id));
+
+  const ranked = products
+    .filter(p => p.id !== productId && !pickedIds.has(p.id))
     .map(product => ({
       relevance: getRelevance(product, source),
       product,
@@ -92,13 +87,17 @@ export async function getRecommendedProducts({
     .filter(({ relevance }) => isInGroup(relevance, group))
     .map(({ relevance, product }) => ({
       relevance,
-      card: toRecommendationCard(product),
+      card: mapProductToDefaultCard(product),
     }))
     .toSorted(
       (a, b) =>
         a.relevance - b.relevance ||
         cardStockPriority(a.card) - cardStockPriority(b.card),
     )
-    .slice(0, Math.max(0, limit))
     .map(({ card }) => card);
+
+  return [...picked.map(mapProductToDefaultCard), ...ranked].slice(
+    0,
+    Math.max(0, limit),
+  );
 }

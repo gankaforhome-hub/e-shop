@@ -159,6 +159,12 @@ export function mapApiProduct(api: ApiProduct): {
       attributes: toAttributes(api.attributes),
       variants,
       skuSequence: api.skuSequence,
+      ...(typeof api.homePosition === 'number' && {
+        homePosition: api.homePosition,
+      }),
+      ...(api.recommendedIds?.length && {
+        recommendedIds: api.recommendedIds,
+      }),
     },
     translations,
   };

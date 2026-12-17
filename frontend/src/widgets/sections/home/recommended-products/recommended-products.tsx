@@ -1,4 +1,4 @@
-import { getProducts, ProductCard } from '@/entities/product';
+import { getFeaturedProducts, ProductCard } from '@/entities/product';
 import { FavoriteButton } from '@/features/add-to-favorite';
 import {
   getFavoriteSkus,
@@ -28,8 +28,9 @@ export async function RecommendedProductsSection({
   limit = 8,
   btnViewAllCatalog,
 }: IRecommendedProductsSectionProps) {
-  const [{ data }, favoriteIds] = await Promise.all([
-    getProducts({ lang, limit }),
+  // Pinned in the CMS first, then new products, then the newest (`getFeaturedProducts`)
+  const [data, favoriteIds] = await Promise.all([
+    getFeaturedProducts(lang, limit),
     getFavoriteSkus(),
   ]);
   // No products yet (or the API is down): no empty slider and no link to an

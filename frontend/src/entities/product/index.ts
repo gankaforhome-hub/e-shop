@@ -13,6 +13,10 @@ export {
   type PaginatedProductsDTO,
 } from './api/get-products';
 export {
+  getFeaturedProducts,
+  HOME_FEATURED_LIMIT,
+} from './api/get-featured-products';
+export {
   getRecommendedProducts,
   type GetRecommendedProductsParams,
   type RecommendationGroup,
@@ -27,6 +31,7 @@ export {
   getVariantGallery,
   isVariantPurchasable,
   mapProductToCard,
+  mapProductToDefaultCard,
   resolveSelectedVariant,
 } from './lib/product-mapper';
 export { buildSku, type BuildSkuParams } from './lib/sku';
