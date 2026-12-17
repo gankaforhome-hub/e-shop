@@ -2,6 +2,7 @@
 
 import { type Attribute } from '@/entities/product';
 import { apiRequest } from '@/shared/api/api-client';
+import { statusErrorKey } from '@/shared/api/status-error-key';
 
 import {
   ATTRIBUTE_KEY_PATTERN,
@@ -24,13 +25,6 @@ export type AttributeActionResult =
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const byStatus: Partial<Record<number, AttributeErrorKey>> = {
-  401: 'forbidden',
-  403: 'forbidden',
-  404: 'notFound',
-  429: 'tooManyRequests',
-};
 
 /** API answer → a form error; the Nest message tells the 400 / 409 cases apart. */
 function toFailure(status: number, message?: string): AttributeFailure {
@@ -59,7 +53,7 @@ function toFailure(status: number, message?: string): AttributeFailure {
     }
     return { ok: false, error: 'serverError' };
   }
-  return { ok: false, error: byStatus[status] ?? 'serverError' };
+  return { ok: false, error: statusErrorKey(status, { 404: 'notFound' }) };
 }
 
 const keyPath = (key: string) => `/admin/attributes/${encodeURIComponent(key)}`;

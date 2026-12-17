@@ -1,6 +1,7 @@
 'use server';
 
 import { apiRequest } from '@/shared/api/api-client';
+import { statusErrorKey } from '@/shared/api/status-error-key';
 
 import {
   inviteSchema,
@@ -16,16 +17,15 @@ function toFailure(
   status: number,
   known: Partial<Record<number, TeamErrorKey>> = {},
 ): TeamActionResult {
-  const byStatus: Partial<Record<number, TeamErrorKey>> = {
-    400: 'revoked',
-    401: 'forbidden',
-    403: 'forbidden',
-    404: 'notFound',
-    409: 'alreadyStaff',
-    429: 'tooManyRequests',
-    ...known,
+  return {
+    ok: false,
+    error: statusErrorKey(status, {
+      400: 'revoked',
+      404: 'notFound',
+      409: 'alreadyStaff',
+      ...known,
+    }),
   };
-  return { ok: false, error: byStatus[status] ?? 'serverError' };
 }
 
 /** Lost or stolen device: removes every key and session; the password still signs in. */

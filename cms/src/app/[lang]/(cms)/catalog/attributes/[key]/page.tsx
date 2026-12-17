@@ -13,14 +13,16 @@ import {
   DeleteAttributeButton,
   ValuesList,
 } from '@/features/attribute-editor';
+import { throwOnApiError } from '@/shared/api/throw-on-api-error';
 import { routes } from '@/shared/config';
 import { getPageTitle } from '@/shared/i18n/get-section-metadata';
 import { AppLink } from '@/shared/ui/app-link';
+import { BackLink } from '@/shared/ui/back-link';
 import { Card } from '@/shared/ui/card';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Heading } from '@/shared/ui/heading';
-import { Icon } from '@/shared/ui/icon';
 import { PageHeader } from '@/shared/ui/page-header';
+import { pageLayout } from '@/shared/ui/page-layout';
 import { Text } from '@/shared/ui/text';
 
 interface EditAttributePageProps {
@@ -65,24 +67,13 @@ export default async function EditAttributePage({
     notFound();
   }
 
-  const layout =
-    'flex animate-in flex-col gap-6 duration-(--dur-normal) ease-subtle fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none';
+  const layout = pageLayout({ spacing: 'editor' });
   const backLink = (
-    <AppLink
-      href={routes.catalog.attributes}
-      className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground-emphasis"
-    >
-      <Icon name="arrow-left" />
-      {t('attributes.back')}
-    </AppLink>
+    <BackLink href={routes.catalog.attributes}>{t('attributes.back')}</BackLink>
   );
 
   if (!result.ok) {
-    if (result.status !== 401 && result.status !== 403) {
-      throw new Error(
-        `GET /admin/attributes/:key failed with ${result.status}`,
-      );
-    }
+    throwOnApiError('GET /admin/attributes/:key', result);
     return (
       <div className={layout}>
         {backLink}

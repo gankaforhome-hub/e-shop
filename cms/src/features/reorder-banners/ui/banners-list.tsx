@@ -17,6 +17,7 @@ import { AppLink } from '@/shared/ui/app-link';
 import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icon';
 import { Text } from '@/shared/ui/text';
+import { Thumbnail } from '@/shared/ui/thumbnail';
 
 import {
   type BannerOrderErrorKey,
@@ -161,19 +162,11 @@ export function BannersList({ banners }: { banners: AdminBanner[] }) {
               >
                 {index + 1}
               </Text>
-              <span className="block aspect-video w-full shrink-0 overflow-hidden rounded-md bg-muted sm:w-48">
-                {preview ? (
-                  // Storage files are served as they are: the CMS has no image optimizer
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={preview.publicUrl}
-                    alt=""
-                    loading="lazy"
-                    style={{ objectPosition: item.image.objectPosition }}
-                    className="size-full object-cover"
-                  />
-                ) : null}
-              </span>
+              <Thumbnail
+                src={preview?.publicUrl}
+                objectPosition={item.image.objectPosition}
+                className="aspect-video w-full sm:w-48"
+              />
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 {subtitle ? (
                   <Text size="eyebrow" variant="muted">

@@ -9,6 +9,7 @@ import { getAdminProducts, getCrmSync } from '@/entities/product/server';
 import { canAccess } from '@/entities/user';
 import { getCurrentUser } from '@/entities/user/server';
 import { CrmSyncPanel } from '@/features/crm-sync';
+import { throwOnApiError } from '@/shared/api/throw-on-api-error';
 import { routes } from '@/shared/config';
 import { getSectionMetadata } from '@/shared/i18n/get-section-metadata';
 import { AppLink } from '@/shared/ui/app-link';
@@ -16,6 +17,7 @@ import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Icon } from '@/shared/ui/icon';
 import { PageHeader } from '@/shared/ui/page-header';
+import { pageLayout } from '@/shared/ui/page-layout';
 import { ProductFilters, ProductsTable } from '@/widgets/products';
 
 interface ProductsPageProps {
@@ -50,19 +52,10 @@ export default async function ProductsPage({
       ])
     : [null, null, null, null];
 
-  for (const result of [page, categories, collections]) {
-    if (
-      result &&
-      !result.ok &&
-      result.status !== 401 &&
-      result.status !== 403
-    ) {
-      throw new Error(`GET /admin/products failed with ${result.status}`);
-    }
-  }
+  throwOnApiError('GET /admin/products', page, categories, collections);
 
   return (
-    <div className="flex animate-in flex-col gap-8 duration-(--dur-normal) ease-subtle fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none">
+    <div className={pageLayout()}>
       <PageHeader
         eyebrow={t('nav.groups.catalog.label')}
         title={t('sections.catalog.products.title')}

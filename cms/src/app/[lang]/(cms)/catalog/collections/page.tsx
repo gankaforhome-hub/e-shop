@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 
 import { getAdminCollections, getSeasons } from '@/entities/collection/server';
 import { CollectionsBoard } from '@/features/reorder-collections';
+import { throwOnApiError } from '@/shared/api/throw-on-api-error';
 import { routes } from '@/shared/config';
 import { getSectionMetadata } from '@/shared/i18n/get-section-metadata';
 import { AppLink } from '@/shared/ui/app-link';
@@ -11,6 +12,7 @@ import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Icon } from '@/shared/ui/icon';
 import { PageHeader } from '@/shared/ui/page-header';
+import { pageLayout } from '@/shared/ui/page-layout';
 
 // Reads the session and fresh API data: blocks like the shell instead of streaming
 export const instant = false;
@@ -33,13 +35,10 @@ export default async function CollectionsPage() {
       description={t('sections.catalog.collections.description')}
     />
   );
-  const layout =
-    'flex animate-in flex-col gap-8 duration-(--dur-normal) ease-subtle fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none';
+  const layout = pageLayout();
 
   if (!result.ok) {
-    if (result.status !== 401 && result.status !== 403) {
-      throw new Error(`GET /admin/collections failed with ${result.status}`);
-    }
+    throwOnApiError('GET /admin/collections', result);
     return (
       <div className={layout}>
         {header}

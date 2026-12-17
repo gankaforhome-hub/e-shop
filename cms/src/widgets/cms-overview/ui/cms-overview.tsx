@@ -8,6 +8,7 @@ import { Card } from '@/shared/ui/card';
 import { Heading } from '@/shared/ui/heading';
 import { Icon } from '@/shared/ui/icon';
 import { PageHeader } from '@/shared/ui/page-header';
+import { pageLayout } from '@/shared/ui/page-layout';
 import { Text } from '@/shared/ui/text';
 
 /** CMS home (overview): one card per README block the user can access, with its sections. */
@@ -21,7 +22,7 @@ export async function CmsOverview() {
   });
 
   return (
-    <div className="flex animate-in flex-col gap-8 duration-(--dur-normal) ease-subtle fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none">
+    <div className={pageLayout()}>
       <PageHeader
         title={t('sections.overview.home.title')}
         description={t('sections.overview.home.description')}

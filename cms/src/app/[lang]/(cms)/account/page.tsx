@@ -7,6 +7,7 @@ import { AddKey, ChangePasswordForm } from '@/features/auth';
 import { getSectionMetadata } from '@/shared/i18n/get-section-metadata';
 import { Heading } from '@/shared/ui/heading';
 import { PageHeader } from '@/shared/ui/page-header';
+import { pageLayout } from '@/shared/ui/page-layout';
 import { Text } from '@/shared/ui/text';
 
 // Reads the session: blocks like the shell instead of streaming
@@ -21,7 +22,7 @@ export default async function AccountPage() {
   const [t, user] = await Promise.all([getTranslations(), getCurrentUser()]);
 
   return (
-    <div className="flex animate-in flex-col gap-8 duration-(--dur-normal) ease-subtle fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none">
+    <div className={pageLayout()}>
       <PageHeader
         eyebrow={t('nav.groups.system.label')}
         title={t('sections.system.account.title')}

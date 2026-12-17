@@ -1,8 +1,5 @@
 'use client';
 
-import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-
 import { useTranslations } from 'next-intl';
 
 import {
@@ -14,7 +11,9 @@ import { cn } from '@/shared/lib/utils';
 import { AppLink } from '@/shared/ui/app-link';
 import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icon';
+import { DragHandle, useSortableItem } from '@/shared/ui/sortable';
 import { Text } from '@/shared/ui/text';
+import { Thumbnail } from '@/shared/ui/thumbnail';
 
 interface ProductOrderRowProps {
   product: AdminProductListItem;
@@ -42,15 +41,10 @@ export function ProductOrderRow({
   onMoveToBottom,
 }: ProductOrderRowProps) {
   const t = useTranslations('products');
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: product.id, disabled: !draggable });
+  const { itemRef, itemStyle, isDragging, handleProps } = useSortableItem(
+    product.id,
+    !draggable,
+  );
   const thumbnail = getMediaThumbnail(product.image);
   const collection = product.collection.title ?? product.collection.slug;
   const category = product.category.title ?? product.category.slug;
@@ -58,11 +52,8 @@ export function ProductOrderRow({
 
   return (
     <tr
-      ref={setNodeRef}
-      style={{
-        transform: CSS.Translate.toString(transform),
-        transition,
-      }}
+      ref={itemRef}
+      style={itemStyle}
       className={cn(
         'border-b border-border bg-card last:border-b-0',
         isDragging && 'relative z-10 shadow-lg',
@@ -70,16 +61,10 @@ export function ProductOrderRow({
     >
       {draggable ? (
         <td className={cn(ROW_CELL, 'w-10 pr-0')}>
-          <button
-            ref={setActivatorNodeRef}
-            type="button"
-            aria-label={t('order.dragHandle', { title })}
-            className="flex size-8 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground-emphasis focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
-            {...attributes}
-            {...listeners}
-          >
-            <Icon name="drag-handle" />
-          </button>
+          <DragHandle
+            handleProps={handleProps}
+            label={t('order.dragHandle', { title })}
+          />
         </td>
       ) : null}
       <td
@@ -91,24 +76,11 @@ export function ProductOrderRow({
         {position}
       </td>
       <td className={cn(ROW_CELL, 'w-16')}>
-        <span className="flex size-12 items-center justify-center overflow-hidden rounded-md bg-muted">
-          {thumbnail ? (
-            // Storage files are served as they are: the CMS has no image optimizer
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={thumbnail.publicUrl}
-              alt=""
-              loading="lazy"
-              draggable={false}
-              width={48}
-              height={48}
-              style={{ objectPosition: product.image?.objectPosition }}
-              className="size-full object-cover"
-            />
-          ) : (
-            <Icon name="products" className="size-5 text-muted-foreground" />
-          )}
-        </span>
+        <Thumbnail
+          src={thumbnail?.publicUrl}
+          objectPosition={product.image?.objectPosition}
+          fallback="products"
+        />
       </td>
       <td className={ROW_CELL}>
         <div className="flex min-w-0 flex-col gap-0.5">

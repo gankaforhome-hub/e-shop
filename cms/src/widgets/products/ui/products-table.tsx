@@ -16,6 +16,7 @@ import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Icon } from '@/shared/ui/icon';
 import { Text } from '@/shared/ui/text';
+import { Thumbnail } from '@/shared/ui/thumbnail';
 
 import { ProductsPagination } from './products-pagination';
 
@@ -165,28 +166,11 @@ export async function ProductsTable({ page, query }: ProductsTableProps) {
                       href={routes.catalog.product(product.id)}
                       className="flex items-center gap-3 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
-                        {thumbnail ? (
-                          // Storage files are served as they are: the CMS has no image optimizer
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={thumbnail.publicUrl}
-                            alt=""
-                            loading="lazy"
-                            width={48}
-                            height={48}
-                            style={{
-                              objectPosition: product.image?.objectPosition,
-                            }}
-                            className="size-full object-cover"
-                          />
-                        ) : (
-                          <Icon
-                            name="products"
-                            className="size-5 text-muted-foreground"
-                          />
-                        )}
-                      </span>
+                      <Thumbnail
+                        src={thumbnail?.publicUrl}
+                        objectPosition={product.image?.objectPosition}
+                        fallback="products"
+                      />
                       <span className="flex min-w-0 flex-col gap-0.5">
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span className="font-medium text-foreground-emphasis">

@@ -6,9 +6,11 @@ import { parseCustomerListQuery } from '@/entities/customer';
 import { getAdminCustomers, getTopFavorites } from '@/entities/customer/server';
 import { canAccess } from '@/entities/user';
 import { getCurrentUser } from '@/entities/user/server';
+import { throwOnApiError } from '@/shared/api/throw-on-api-error';
 import { getSectionMetadata } from '@/shared/i18n/get-section-metadata';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { PageHeader } from '@/shared/ui/page-header';
+import { pageLayout } from '@/shared/ui/page-layout';
 import {
   CustomerFilters,
   CustomersTable,
@@ -41,19 +43,10 @@ export default async function CustomersPage({
     ? await Promise.all([getAdminCustomers(query), getTopFavorites()])
     : [null, null];
 
-  for (const result of [page, top]) {
-    if (
-      result &&
-      !result.ok &&
-      result.status !== 401 &&
-      result.status !== 403
-    ) {
-      throw new Error(`GET /admin/customers failed with ${result.status}`);
-    }
-  }
+  throwOnApiError('GET /admin/customers', page, top);
 
   return (
-    <div className="flex animate-in flex-col gap-8 duration-(--dur-normal) ease-subtle fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none">
+    <div className={pageLayout()}>
       <PageHeader
         eyebrow={t('nav.groups.marketing.label')}
         title={t('sections.marketing.customers.title')}

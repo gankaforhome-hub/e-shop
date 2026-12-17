@@ -4,6 +4,7 @@ import { getLocale } from 'next-intl/server';
 
 import { type AdminBanner } from '@/entities/banner';
 import { apiRequest } from '@/shared/api/api-client';
+import { statusErrorKey } from '@/shared/api/status-error-key';
 import { routes } from '@/shared/config';
 import { redirect } from '@/shared/i18n/navigation';
 
@@ -52,13 +53,12 @@ function toFailure(status: number, message = ''): Failure {
       return { ok: false, formError: 'mediaNotFound' };
     }
   }
-  const byStatus: Partial<Record<number, BannerErrorKey>> = {
-    401: 'forbidden',
-    403: 'forbidden',
-    404: 'notFound',
-    429: 'tooManyRequests',
+  return {
+    ok: false,
+    formError: statusErrorKey(status, {
+      404: 'notFound',
+    }),
   };
-  return { ok: false, formError: byStatus[status] ?? 'serverError' };
 }
 
 /** Creates a banner (it goes last in the hero) and opens its editor. */

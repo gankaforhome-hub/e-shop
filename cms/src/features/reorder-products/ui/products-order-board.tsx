@@ -1,31 +1,19 @@
 'use client';
 
-import { useEffect, useId, useMemo, useState, useTransition } from 'react';
-
-import {
-  closestCenter,
-  DndContext,
-  type DragEndEvent,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
+import { useMemo, useState, useTransition } from 'react';
 
 import { useTranslations } from 'next-intl';
 
 import { type AdminProductListItem } from '@/entities/product';
 import { useRouter } from '@/shared/i18n/navigation';
+import { useSortableTexts } from '@/shared/i18n/use-sortable-texts';
+import { useLeaveWarning } from '@/shared/lib/use-leave-warning';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { Label } from '@/shared/ui/label';
 import { Segmented, segmentedItemVariants } from '@/shared/ui/segmented';
 import { Select } from '@/shared/ui/select';
+import { SortableList } from '@/shared/ui/sortable';
 import { Text } from '@/shared/ui/text';
 
 import { ProductOrderRow, WIDE_CELL } from './product-order-row';
@@ -76,15 +64,7 @@ export function ProductsOrderBoard({ products }: ProductsOrderBoardProps) {
   const [sort, setSort] = useState<ProductSort>('custom');
   const [error, setError] = useState<ProductOrderErrorKey | null>(null);
   const [isSaving, startSaving] = useTransition();
-  // dnd-kit numbers its aria-describedby ids with a global counter, which differs between
-  // the server and the client render: a stable id avoids the hydration mismatch
-  const dndId = useId();
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
+  const sortableTexts = useSortableTexts();
 
   const isDirty = !isSameOrder(order, savedOrder);
   const shownIds = categoryId
@@ -100,29 +80,22 @@ export function ProductsOrderBoard({ products }: ProductsOrderBoardProps) {
     sort,
   );
   const draggable = sort === 'custom';
-  const titleOf = (id: string | number) => {
-    const product = byId.get(String(id));
-    return product ? (product.title ?? product.slug) : String(id);
+  const titleOf = (id: string) => {
+    const product = byId.get(id);
+    return product ? (product.title ?? product.slug) : id;
   };
   const positionOf = (id: string | number) => order.indexOf(String(id)) + 1;
 
   // Leaving the page would drop the unsaved order: let the browser ask first
-  useEffect(() => {
-    if (!isDirty) {
-      return;
-    }
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [isDirty]);
+  useLeaveWarning(isDirty);
 
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) {
-      return;
+  // Indexes of the shown rows → a move within the chosen category's places
+  const onMove = (from: number, to: number) => {
+    const moved = shown[from];
+    const target = shown[to];
+    if (moved !== undefined && target !== undefined) {
+      setOrder(current => moveInOrder(current, moved, target, shownIds));
     }
-    setOrder(current =>
-      moveInOrder(current, String(active.id), String(over.id), shownIds),
-    );
   };
 
   // To the first / last place of the shown list (within the chosen category's places)
@@ -216,34 +189,12 @@ export function ProductsOrderBoard({ products }: ProductsOrderBoardProps) {
       </div>
 
       <div className="@container overflow-x-auto rounded-xl border border-border bg-card shadow-card">
-        <DndContext
-          id={dndId}
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={onDragEnd}
-          accessibility={{
-            screenReaderInstructions: { draggable: t('a11y.instructions') },
-            announcements: {
-              onDragStart: ({ active }) =>
-                t('a11y.picked', { title: titleOf(active.id) }),
-              onDragOver: ({ active, over }) =>
-                over
-                  ? t('a11y.over', {
-                      title: titleOf(active.id),
-                      position: positionOf(over.id),
-                    })
-                  : undefined,
-              onDragEnd: ({ active, over }) =>
-                over
-                  ? t('a11y.dropped', {
-                      title: titleOf(active.id),
-                      position: positionOf(over.id),
-                    })
-                  : undefined,
-              onDragCancel: ({ active }) =>
-                t('a11y.cancelled', { title: titleOf(active.id) }),
-            },
-          }}
+        <SortableList
+          ids={shown}
+          onMove={onMove}
+          titleOf={titleOf}
+          texts={sortableTexts}
+          disabled={!draggable}
         >
           <table className="w-full border-collapse text-sm">
             <thead className="border-b border-border">
@@ -277,33 +228,27 @@ export function ProductsOrderBoard({ products }: ProductsOrderBoardProps) {
               </tr>
             </thead>
             <tbody>
-              <SortableContext
-                items={shown}
-                strategy={verticalListSortingStrategy}
-                disabled={!draggable}
-              >
-                {shown.map((id, index) => {
-                  const product = byId.get(id);
-                  return product ? (
-                    <ProductOrderRow
-                      key={id}
-                      product={product}
-                      title={titleOf(id)}
-                      position={positionOf(id)}
-                      draggable={draggable}
-                      {...(index > 0 && {
-                        onMoveToTop: () => moveTo(id, shown[0]),
-                      })}
-                      {...(index < shown.length - 1 && {
-                        onMoveToBottom: () => moveTo(id, shown.at(-1)),
-                      })}
-                    />
-                  ) : null;
-                })}
-              </SortableContext>
+              {shown.map((id, index) => {
+                const product = byId.get(id);
+                return product ? (
+                  <ProductOrderRow
+                    key={id}
+                    product={product}
+                    title={titleOf(id)}
+                    position={positionOf(id)}
+                    draggable={draggable}
+                    {...(index > 0 && {
+                      onMoveToTop: () => moveTo(id, shown[0]),
+                    })}
+                    {...(index < shown.length - 1 && {
+                      onMoveToBottom: () => moveTo(id, shown.at(-1)),
+                    })}
+                  />
+                ) : null;
+              })}
             </tbody>
           </table>
-        </DndContext>
+        </SortableList>
       </div>
 
       {isDirty ? (

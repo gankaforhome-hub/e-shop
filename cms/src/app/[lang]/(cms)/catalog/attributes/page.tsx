@@ -6,6 +6,7 @@ import { getCategoryTitle } from '@/entities/category';
 import { getAdminCategories } from '@/entities/category/server';
 import { getAttributes } from '@/entities/product/server';
 import { AttributesOrder } from '@/features/attribute-editor';
+import { throwOnApiError } from '@/shared/api/throw-on-api-error';
 import { routes } from '@/shared/config';
 import { getSectionMetadata } from '@/shared/i18n/get-section-metadata';
 import { AppLink } from '@/shared/ui/app-link';
@@ -13,6 +14,7 @@ import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Icon } from '@/shared/ui/icon';
 import { PageHeader } from '@/shared/ui/page-header';
+import { pageLayout } from '@/shared/ui/page-layout';
 import { AttributesTable } from '@/widgets/attributes';
 
 // Reads the session and fresh API data: blocks like the shell instead of streaming
@@ -29,16 +31,10 @@ export default async function AttributesPage() {
     getAdminCategories(),
   ]);
 
-  for (const result of [attributes, categories]) {
-    if (!result.ok && result.status !== 401 && result.status !== 403) {
-      throw new Error(
-        `GET for the attributes page failed with ${result.status}`,
-      );
-    }
-  }
+  throwOnApiError('GET for the attributes page', attributes, categories);
 
   return (
-    <div className="flex animate-in flex-col gap-8 duration-(--dur-normal) ease-subtle fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none">
+    <div className={pageLayout()}>
       <PageHeader
         eyebrow={t('nav.groups.catalog.label')}
         title={t('sections.catalog.attributes.title')}

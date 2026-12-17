@@ -6,12 +6,13 @@ import { getLocale, getTranslations } from 'next-intl/server';
 
 import { getBannerTitle } from '@/entities/banner';
 import { getAdminBanner, getBannerLinkTargets } from '@/entities/banner/server';
+import { throwOnApiError } from '@/shared/api/throw-on-api-error';
 import { routes } from '@/shared/config';
 import { getPageTitle } from '@/shared/i18n/get-section-metadata';
-import { AppLink } from '@/shared/ui/app-link';
+import { BackLink } from '@/shared/ui/back-link';
 import { EmptyState } from '@/shared/ui/empty-state';
-import { Icon } from '@/shared/ui/icon';
 import { PageHeader } from '@/shared/ui/page-header';
+import { pageLayout } from '@/shared/ui/page-layout';
 import { BannerEditor } from '@/widgets/banner-editor';
 
 interface EditBannerPageProps {
@@ -53,22 +54,13 @@ export default async function EditBannerPage({ params }: EditBannerPageProps) {
     notFound();
   }
 
-  const layout =
-    'flex animate-in flex-col gap-6 duration-(--dur-normal) ease-subtle fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none';
+  const layout = pageLayout({ spacing: 'editor' });
   const backLink = (
-    <AppLink
-      href={routes.content.banners}
-      className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground-emphasis"
-    >
-      <Icon name="arrow-left" />
-      {t('banners.back')}
-    </AppLink>
+    <BackLink href={routes.content.banners}>{t('banners.back')}</BackLink>
   );
 
   if (!result.ok) {
-    if (result.status !== 401 && result.status !== 403) {
-      throw new Error(`GET /admin/banners/:id failed with ${result.status}`);
-    }
+    throwOnApiError('GET /admin/banners/:id', result);
     return (
       <div className={layout}>
         {backLink}

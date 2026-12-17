@@ -1,6 +1,7 @@
 'use server';
 
 import { apiRequest } from '@/shared/api/api-client';
+import { statusErrorKey } from '@/shared/api/status-error-key';
 
 export type ProductOrderErrorKey =
   'stale' | 'forbidden' | 'tooManyRequests' | 'serverError';
@@ -23,11 +24,10 @@ export async function saveProductOrderAction(
     return { ok: true };
   }
 
-  const byStatus: Partial<Record<number, ProductOrderErrorKey>> = {
-    400: 'stale',
-    401: 'forbidden',
-    403: 'forbidden',
-    429: 'tooManyRequests',
+  return {
+    ok: false,
+    error: statusErrorKey(result.status, {
+      400: 'stale',
+    }),
   };
-  return { ok: false, error: byStatus[result.status] ?? 'serverError' };
 }

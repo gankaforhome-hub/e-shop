@@ -10,13 +10,14 @@ import {
   getAdminCollections,
   getSeasons,
 } from '@/entities/collection/server';
+import { throwOnApiError } from '@/shared/api/throw-on-api-error';
 import { routes } from '@/shared/config';
 import { getPageTitle } from '@/shared/i18n/get-section-metadata';
 import { toSlugSiblings } from '@/shared/lib/slug';
-import { AppLink } from '@/shared/ui/app-link';
+import { BackLink } from '@/shared/ui/back-link';
 import { EmptyState } from '@/shared/ui/empty-state';
-import { Icon } from '@/shared/ui/icon';
 import { PageHeader } from '@/shared/ui/page-header';
+import { pageLayout } from '@/shared/ui/page-layout';
 import { CollectionEditor } from '@/widgets/collection-editor';
 
 interface EditCollectionPageProps {
@@ -59,24 +60,15 @@ export default async function EditCollectionPage({
     notFound();
   }
 
-  const layout =
-    'flex animate-in flex-col gap-6 duration-(--dur-normal) ease-subtle fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none';
+  const layout = pageLayout({ spacing: 'editor' });
   const backLink = (
-    <AppLink
-      href={routes.catalog.collections}
-      className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground-emphasis"
-    >
-      <Icon name="arrow-left" />
+    <BackLink href={routes.catalog.collections}>
       {t('collections.back')}
-    </AppLink>
+    </BackLink>
   );
 
   if (!result.ok) {
-    if (result.status !== 401 && result.status !== 403) {
-      throw new Error(
-        `GET /admin/collections/:id failed with ${result.status}`,
-      );
-    }
+    throwOnApiError('GET /admin/collections/:id', result);
     return (
       <div className={layout}>
         {backLink}

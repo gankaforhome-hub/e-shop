@@ -6,9 +6,9 @@ import { getAttributes } from '@/entities/product/server';
 import { AttributeForm } from '@/features/attribute-editor';
 import { routes } from '@/shared/config';
 import { getPageTitle } from '@/shared/i18n/get-section-metadata';
-import { AppLink } from '@/shared/ui/app-link';
-import { Icon } from '@/shared/ui/icon';
+import { BackLink } from '@/shared/ui/back-link';
 import { PageHeader } from '@/shared/ui/page-header';
+import { pageLayout } from '@/shared/ui/page-layout';
 
 // Behind the session like every CMS page: blocks like the shell instead of streaming
 export const instant = false;
@@ -25,14 +25,10 @@ export default async function NewAttributePage() {
   ]);
 
   return (
-    <div className="flex animate-in flex-col gap-6 duration-(--dur-normal) ease-subtle fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none">
-      <AppLink
-        href={routes.catalog.attributes}
-        className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground-emphasis"
-      >
-        <Icon name="arrow-left" />
+    <div className={pageLayout({ spacing: 'editor' })}>
+      <BackLink href={routes.catalog.attributes}>
         {t('attributes.back')}
-      </AppLink>
+      </BackLink>
       <PageHeader
         eyebrow={t('nav.groups.catalog.label')}
         title={t('attributes.newTitle')}

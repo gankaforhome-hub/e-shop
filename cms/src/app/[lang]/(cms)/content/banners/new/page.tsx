@@ -7,10 +7,10 @@ import { canAccess } from '@/entities/user';
 import { getCurrentUser } from '@/entities/user/server';
 import { routes } from '@/shared/config';
 import { getPageTitle } from '@/shared/i18n/get-section-metadata';
-import { AppLink } from '@/shared/ui/app-link';
+import { BackLink } from '@/shared/ui/back-link';
 import { EmptyState } from '@/shared/ui/empty-state';
-import { Icon } from '@/shared/ui/icon';
 import { PageHeader } from '@/shared/ui/page-header';
+import { pageLayout } from '@/shared/ui/page-layout';
 import { BannerEditor } from '@/widgets/banner-editor';
 
 // Reads the session and fresh API data: blocks like the shell instead of streaming
@@ -28,14 +28,8 @@ export default async function NewBannerPage() {
   const linkTargets = canEdit ? await getBannerLinkTargets() : [];
 
   return (
-    <div className="flex animate-in flex-col gap-6 duration-(--dur-normal) ease-subtle fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none">
-      <AppLink
-        href={routes.content.banners}
-        className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground-emphasis"
-      >
-        <Icon name="arrow-left" />
-        {t('banners.back')}
-      </AppLink>
+    <div className={pageLayout({ spacing: 'editor' })}>
+      <BackLink href={routes.content.banners}>{t('banners.back')}</BackLink>
       <PageHeader
         eyebrow={t('nav.groups.content.label')}
         title={t('banners.newTitle')}

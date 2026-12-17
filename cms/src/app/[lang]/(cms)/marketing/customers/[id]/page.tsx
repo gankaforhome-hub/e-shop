@@ -8,12 +8,13 @@ import { getCustomerName } from '@/entities/customer';
 import { getAdminCustomer } from '@/entities/customer/server';
 import { canAccess } from '@/entities/user';
 import { getCurrentUser } from '@/entities/user/server';
+import { throwOnApiError } from '@/shared/api/throw-on-api-error';
 import { routes } from '@/shared/config';
 import { getPageTitle } from '@/shared/i18n/get-section-metadata';
-import { AppLink } from '@/shared/ui/app-link';
+import { BackLink } from '@/shared/ui/back-link';
 import { EmptyState } from '@/shared/ui/empty-state';
-import { Icon } from '@/shared/ui/icon';
 import { PageHeader } from '@/shared/ui/page-header';
+import { pageLayout } from '@/shared/ui/page-layout';
 import { Text } from '@/shared/ui/text';
 import { CustomerDetail } from '@/widgets/customers';
 
@@ -48,19 +49,13 @@ export default async function CustomerPage({ params }: CustomerPageProps) {
   ) {
     notFound();
   }
-  if (result && !result.ok && result.status !== 401 && result.status !== 403) {
-    throw new Error(`GET /admin/customers/:id failed with ${result.status}`);
-  }
+  throwOnApiError('GET /admin/customers/:id', result);
 
   return (
-    <div className="flex animate-in flex-col gap-6 duration-(--dur-normal) ease-subtle fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none">
-      <AppLink
-        href={routes.marketing.customers}
-        className="inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground"
-      >
-        <Icon name="arrow-left" className="size-4" />
+    <div className={pageLayout({ spacing: 'editor' })}>
+      <BackLink href={routes.marketing.customers}>
         {t('customers.detail.back')}
-      </AppLink>
+      </BackLink>
       {result?.ok ? (
         <>
           <PageHeader

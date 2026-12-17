@@ -1,29 +1,14 @@
 'use client';
 
-import { useId, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 
-import {
-  closestCenter,
-  DndContext,
-  type DragEndEvent,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
-import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+import { arrayMove } from '@dnd-kit/sortable';
 
 import { useTranslations } from 'next-intl';
 
 import { type Attribute, type AttributeOption } from '@/entities/product';
 import { useRouter } from '@/shared/i18n/navigation';
+import { useSortableTexts } from '@/shared/i18n/use-sortable-texts';
 import { cn } from '@/shared/lib/utils';
 import {
   AlertDialog,
@@ -39,6 +24,11 @@ import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 import { Heading } from '@/shared/ui/heading';
 import { Icon } from '@/shared/ui/icon';
+import {
+  DragHandle,
+  SortableList,
+  useSortableItem,
+} from '@/shared/ui/sortable';
 import { Text } from '@/shared/ui/text';
 
 import { ValueDialog } from './value-dialog';
@@ -142,37 +132,25 @@ function ValueRow({
   onChanged: () => void;
 }) {
   const t = useTranslations('attributes');
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: value.id });
+  const { itemRef, itemStyle, isDragging, handleProps } = useSortableItem(
+    value.id,
+  );
   const title = titleOf(value);
   const labelEn = labelOf(value, 'en');
 
   return (
     <li
-      ref={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
+      ref={itemRef}
+      style={itemStyle}
       className={cn(
         'flex items-center gap-3 border-b border-border bg-card px-3 py-2.5 first:rounded-t-xl last:rounded-b-xl last:border-b-0',
         isDragging && 'relative z-10 shadow-lg',
       )}
     >
-      <button
-        ref={setActivatorNodeRef}
-        type="button"
-        aria-label={t('values.dragHandle', { title })}
-        className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground-emphasis focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
-        {...attributes}
-        {...listeners}
-      >
-        <Icon name="drag-handle" />
-      </button>
+      <DragHandle
+        handleProps={handleProps}
+        label={t('values.dragHandle', { title })}
+      />
       {value.swatch ? (
         <span
           aria-hidden="true"
@@ -242,30 +220,15 @@ export function ValuesList({ attribute }: { attribute: Attribute }) {
   }
   const [error, setError] = useState<AttributeErrorKey | null>(null);
   const [isPending, startTransition] = useTransition();
-  // dnd-kit numbers its aria-describedby ids with a global counter: a stable id avoids a hydration mismatch
-  const dndId = useId();
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
+  const sortableTexts = useSortableTexts();
   const ids = items.map(item => item.id);
   const nameOf = (id: string | number) => {
     const value = items.find(item => item.id === id);
     return value ? titleOf(value) : String(id);
   };
-  const positionOf = (id: string | number) => ids.indexOf(String(id)) + 1;
 
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) {
-      return;
-    }
-    const next = arrayMove(
-      items,
-      ids.indexOf(String(active.id)),
-      ids.indexOf(String(over.id)),
-    );
+  const onMove = (from: number, to: number) => {
+    const next = arrayMove(items, from, to);
     setItems(next);
     startTransition(async () => {
       setError(null);
@@ -312,36 +275,12 @@ export function ValuesList({ attribute }: { attribute: Attribute }) {
               {t(`errors.${error}`)}
             </Text>
           ) : null}
-          <DndContext
-            id={dndId}
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={onDragEnd}
-            accessibility={{
-              screenReaderInstructions: {
-                draggable: t('a11y.instructions'),
-              },
-              announcements: {
-                onDragStart: ({ active }) =>
-                  t('a11y.picked', { title: nameOf(active.id) }),
-                onDragOver: ({ active, over }) =>
-                  over
-                    ? t('a11y.over', {
-                        title: nameOf(active.id),
-                        position: positionOf(over.id),
-                      })
-                    : undefined,
-                onDragEnd: ({ active, over }) =>
-                  over
-                    ? t('a11y.dropped', {
-                        title: nameOf(active.id),
-                        position: positionOf(over.id),
-                      })
-                    : undefined,
-                onDragCancel: ({ active }) =>
-                  t('a11y.cancelled', { title: nameOf(active.id) }),
-              },
-            }}
+          <SortableList
+            ids={ids}
+            onMove={onMove}
+            titleOf={nameOf}
+            texts={sortableTexts}
+            disabled={isPending}
           >
             <ol
               className={cn(
@@ -349,22 +288,16 @@ export function ValuesList({ attribute }: { attribute: Attribute }) {
                 isPending && 'opacity-60',
               )}
             >
-              <SortableContext
-                items={ids}
-                strategy={verticalListSortingStrategy}
-                disabled={isPending}
-              >
-                {items.map(value => (
-                  <ValueRow
-                    key={value.id}
-                    attributeKey={attribute.key}
-                    value={value}
-                    onChanged={refresh}
-                  />
-                ))}
-              </SortableContext>
+              {items.map(value => (
+                <ValueRow
+                  key={value.id}
+                  attributeKey={attribute.key}
+                  value={value}
+                  onChanged={refresh}
+                />
+              ))}
             </ol>
-          </DndContext>
+          </SortableList>
         </div>
       )}
     </Card>

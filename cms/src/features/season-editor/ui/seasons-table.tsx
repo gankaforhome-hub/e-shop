@@ -1,29 +1,14 @@
 'use client';
 
-import { useId, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 
-import {
-  closestCenter,
-  DndContext,
-  type DragEndEvent,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
-import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+import { arrayMove } from '@dnd-kit/sortable';
 
 import { useTranslations } from 'next-intl';
 
 import { type AdminSeason } from '@/entities/collection';
 import { useRouter } from '@/shared/i18n/navigation';
+import { useSortableTexts } from '@/shared/i18n/use-sortable-texts';
 import { cn } from '@/shared/lib/utils';
 import {
   AlertDialog,
@@ -38,6 +23,11 @@ import {
 import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Icon } from '@/shared/ui/icon';
+import {
+  DragHandle,
+  SortableList,
+  useSortableItem,
+} from '@/shared/ui/sortable';
 import { Text } from '@/shared/ui/text';
 
 import { SeasonDialog } from './season-dialog';
@@ -130,37 +120,25 @@ function SeasonRow({
   onSaved: () => void;
 }) {
   const t = useTranslations('seasons');
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: season.slug });
+  const { itemRef, itemStyle, isDragging, handleProps } = useSortableItem(
+    season.slug,
+  );
   const title = titleOf(season);
   const labelEn = labelOf(season, 'en');
 
   return (
     <li
-      ref={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
+      ref={itemRef}
+      style={itemStyle}
       className={cn(
         'flex items-center gap-3 border-b border-border bg-card px-3 py-2.5 first:rounded-t-xl last:rounded-b-xl last:border-b-0',
         isDragging && 'relative z-10 shadow-lg',
       )}
     >
-      <button
-        ref={setActivatorNodeRef}
-        type="button"
-        aria-label={t('list.dragHandle', { title })}
-        className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground-emphasis focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
-        {...attributes}
-        {...listeners}
-      >
-        <Icon name="drag-handle" />
-      </button>
+      <DragHandle
+        handleProps={handleProps}
+        label={t('list.dragHandle', { title })}
+      />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate font-medium text-foreground-emphasis">
           {title}
@@ -216,32 +194,17 @@ export function SeasonsTable({ seasons }: { seasons: AdminSeason[] }) {
   }
   const [error, setError] = useState<SeasonErrorKey | null>(null);
   const [isPending, startTransition] = useTransition();
-  // dnd-kit numbers its aria-describedby ids with a global counter: a stable id avoids a hydration mismatch
-  const dndId = useId();
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
+  const sortableTexts = useSortableTexts();
   const slugs = items.map(item => item.slug);
   const nameOf = (slug: string | number) => {
     const season = items.find(item => item.slug === slug);
     return season ? titleOf(season) : String(slug);
   };
-  const positionOf = (slug: string | number) => slugs.indexOf(String(slug)) + 1;
   const nextSortOrder =
     Math.max(0, ...seasons.map(season => season.sortOrder)) + 1;
 
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) {
-      return;
-    }
-    const next = arrayMove(
-      items,
-      slugs.indexOf(String(active.id)),
-      slugs.indexOf(String(over.id)),
-    );
+  const onMove = (from: number, to: number) => {
+    const next = arrayMove(items, from, to);
     setItems(next);
     startTransition(async () => {
       setError(null);
@@ -284,36 +247,12 @@ export function SeasonsTable({ seasons }: { seasons: AdminSeason[] }) {
               {t(`errors.${error}`)}
             </Text>
           ) : null}
-          <DndContext
-            id={dndId}
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={onDragEnd}
-            accessibility={{
-              screenReaderInstructions: {
-                draggable: t('list.a11y.instructions'),
-              },
-              announcements: {
-                onDragStart: ({ active }) =>
-                  t('list.a11y.picked', { title: nameOf(active.id) }),
-                onDragOver: ({ active, over }) =>
-                  over
-                    ? t('list.a11y.over', {
-                        title: nameOf(active.id),
-                        position: positionOf(over.id),
-                      })
-                    : undefined,
-                onDragEnd: ({ active, over }) =>
-                  over
-                    ? t('list.a11y.dropped', {
-                        title: nameOf(active.id),
-                        position: positionOf(over.id),
-                      })
-                    : undefined,
-                onDragCancel: ({ active }) =>
-                  t('list.a11y.cancelled', { title: nameOf(active.id) }),
-              },
-            }}
+          <SortableList
+            ids={slugs}
+            onMove={onMove}
+            titleOf={nameOf}
+            texts={sortableTexts}
+            disabled={isPending}
           >
             <ol
               className={cn(
@@ -321,21 +260,15 @@ export function SeasonsTable({ seasons }: { seasons: AdminSeason[] }) {
                 isPending && 'opacity-60',
               )}
             >
-              <SortableContext
-                items={slugs}
-                strategy={verticalListSortingStrategy}
-                disabled={isPending}
-              >
-                {items.map(season => (
-                  <SeasonRow
-                    key={season.slug}
-                    season={season}
-                    onSaved={refresh}
-                  />
-                ))}
-              </SortableContext>
+              {items.map(season => (
+                <SeasonRow
+                  key={season.slug}
+                  season={season}
+                  onSaved={refresh}
+                />
+              ))}
             </ol>
-          </DndContext>
+          </SortableList>
         </div>
       )}
     </div>

@@ -1,22 +1,8 @@
 'use client';
 
-import { useEffect, useId, useMemo, useState, useTransition } from 'react';
+import { useMemo, useState, useTransition } from 'react';
 
-import {
-  closestCenter,
-  DndContext,
-  type DragEndEvent,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
-import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
+import { arrayMove } from '@dnd-kit/sortable';
 
 import { useTranslations } from 'next-intl';
 
@@ -26,10 +12,13 @@ import {
   type Season,
 } from '@/entities/collection';
 import { useRouter } from '@/shared/i18n/navigation';
+import { useSortableTexts } from '@/shared/i18n/use-sortable-texts';
+import { useLeaveWarning } from '@/shared/lib/use-leave-warning';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Segmented, segmentedItemVariants } from '@/shared/ui/segmented';
+import { SortableList } from '@/shared/ui/sortable';
 import { Text } from '@/shared/ui/text';
 
 import { CollectionRow, WIDE_CELL } from './collection-row';
@@ -79,46 +68,31 @@ export function CollectionsBoard({
   const [view, setView] = useState<ListView>(DEFAULT_VIEW);
   const [error, setError] = useState<OrderErrorKey | null>(null);
   const [isSaving, startSaving] = useTransition();
-  // dnd-kit numbers its aria-describedby ids with a global counter, which differs between
-  // the server and the client render: a stable id avoids the hydration mismatch
-  const dndId = useId();
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
+  const sortableTexts = useSortableTexts();
 
   const isDirty = !isSameOrder(order, savedOrder);
   const draggable = canReorder(view);
   const seasonLabels = new Map(seasons.map(({ slug, label }) => [slug, label]));
   const sorted = sortCollections(collections, view.sort, order);
   const shown = sorted.filter(item => matchesFilters(item, view));
-  const titleOf = (id: string | number) => {
+  const shownIds = shown.map(item => item.id);
+  const titleOf = (id: string) => {
     const collection = collections.find(item => item.id === id);
-    return collection ? getCollectionTitle(collection) : String(id);
+    return collection ? getCollectionTitle(collection) : id;
   };
 
   // Leaving the page would drop the unsaved order: let the browser ask first
-  useEffect(() => {
-    if (!isDirty) {
-      return;
-    }
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [isDirty]);
+  useLeaveWarning(isDirty);
 
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) {
+  // Indexes of the shown rows → positions in the whole order (dragging needs the saved order view)
+  const onMove = (from: number, to: number) => {
+    const moved = shownIds[from];
+    const target = shownIds[to];
+    if (moved === undefined || target === undefined) {
       return;
     }
     setOrder(current =>
-      arrayMove(
-        current,
-        current.indexOf(String(active.id)),
-        current.indexOf(String(over.id)),
-      ),
+      arrayMove(current, current.indexOf(moved), current.indexOf(target)),
     );
   };
 
@@ -249,34 +223,12 @@ export function CollectionsBoard({
         />
       ) : (
         <div className="@container overflow-x-auto rounded-xl border border-border bg-card shadow-card">
-          <DndContext
-            id={dndId}
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={onDragEnd}
-            accessibility={{
-              screenReaderInstructions: { draggable: t('a11y.instructions') },
-              announcements: {
-                onDragStart: ({ active }) =>
-                  t('a11y.picked', { title: titleOf(active.id) }),
-                onDragOver: ({ active, over }) =>
-                  over
-                    ? t('a11y.over', {
-                        title: titleOf(active.id),
-                        position: order.indexOf(String(over.id)) + 1,
-                      })
-                    : undefined,
-                onDragEnd: ({ active, over }) =>
-                  over
-                    ? t('a11y.dropped', {
-                        title: titleOf(active.id),
-                        position: order.indexOf(String(over.id)) + 1,
-                      })
-                    : undefined,
-                onDragCancel: ({ active }) =>
-                  t('a11y.cancelled', { title: titleOf(active.id) }),
-              },
-            }}
+          <SortableList
+            ids={shownIds}
+            onMove={onMove}
+            titleOf={titleOf}
+            texts={sortableTexts}
+            disabled={!draggable}
           >
             <table className="w-full border-collapse text-sm">
               <thead className="border-b border-border">
@@ -319,29 +271,23 @@ export function CollectionsBoard({
                 </tr>
               </thead>
               <tbody>
-                <SortableContext
-                  items={shown.map(item => item.id)}
-                  strategy={verticalListSortingStrategy}
-                  disabled={!draggable}
-                >
-                  {shown.map((collection, index) => (
-                    <CollectionRow
-                      key={collection.id}
-                      collection={collection}
-                      position={index + 1}
-                      draggable={draggable}
-                      seasonLabel={
-                        collection.seasonSlug
-                          ? (seasonLabels.get(collection.seasonSlug) ??
-                            collection.seasonSlug)
-                          : undefined
-                      }
-                    />
-                  ))}
-                </SortableContext>
+                {shown.map((collection, index) => (
+                  <CollectionRow
+                    key={collection.id}
+                    collection={collection}
+                    position={index + 1}
+                    draggable={draggable}
+                    seasonLabel={
+                      collection.seasonSlug
+                        ? (seasonLabels.get(collection.seasonSlug) ??
+                          collection.seasonSlug)
+                        : undefined
+                    }
+                  />
+                ))}
               </tbody>
             </table>
-          </DndContext>
+          </SortableList>
         </div>
       )}
 

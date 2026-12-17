@@ -2,6 +2,7 @@
 
 import { type AdminSeason } from '@/entities/collection';
 import { apiRequest } from '@/shared/api/api-client';
+import { statusErrorKey } from '@/shared/api/status-error-key';
 
 import {
   seasonFormSchema,
@@ -20,13 +21,12 @@ function toFailure(status: number): Failure {
   if (status === 409) {
     return { ok: false, error: 'slugTaken', field: 'slug' };
   }
-  const byStatus: Partial<Record<number, SeasonErrorKey>> = {
-    401: 'forbidden',
-    403: 'forbidden',
-    404: 'notFound',
-    429: 'tooManyRequests',
+  return {
+    ok: false,
+    error: statusErrorKey(status, {
+      404: 'notFound',
+    }),
   };
-  return { ok: false, error: byStatus[status] ?? 'serverError' };
 }
 
 // An empty English label is left out: the API keeps or lacks it, the storefront falls back to uk

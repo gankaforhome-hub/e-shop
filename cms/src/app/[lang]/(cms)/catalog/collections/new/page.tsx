@@ -6,9 +6,9 @@ import { getAdminCollections, getSeasons } from '@/entities/collection/server';
 import { routes } from '@/shared/config';
 import { getPageTitle } from '@/shared/i18n/get-section-metadata';
 import { toSlugSiblings } from '@/shared/lib/slug';
-import { AppLink } from '@/shared/ui/app-link';
-import { Icon } from '@/shared/ui/icon';
+import { BackLink } from '@/shared/ui/back-link';
 import { PageHeader } from '@/shared/ui/page-header';
+import { pageLayout } from '@/shared/ui/page-layout';
 import { CollectionEditor } from '@/widgets/collection-editor';
 
 // Reads the session and fresh API data: blocks like the shell instead of streaming
@@ -28,14 +28,10 @@ export default async function NewCollectionPage() {
   ]);
 
   return (
-    <div className="flex animate-in flex-col gap-6 duration-(--dur-normal) ease-subtle fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none">
-      <AppLink
-        href={routes.catalog.collections}
-        className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground-emphasis"
-      >
-        <Icon name="arrow-left" />
+    <div className={pageLayout({ spacing: 'editor' })}>
+      <BackLink href={routes.catalog.collections}>
         {t('collections.back')}
-      </AppLink>
+      </BackLink>
       <PageHeader
         eyebrow={t('nav.groups.catalog.label')}
         title={t('collections.newTitle')}
