@@ -7,17 +7,21 @@ import {
 import { type Media } from '@/entities/media';
 
 //INFO Mirrors backend `CreateCollectionDto` / `CollectionTranslationDto`: slug kebab-case
-//INFO ≤ 100, uk texts required, length limits. No skuPrefix: the API assigns three digits in
-//INFO creation order. The home hero lives in banners (`content/banners`), not here.
+//INFO ≤ 100, uk texts required, length limits. skuPrefix: three digits or empty (the API assigns
+//INFO the next free number). The home hero lives in banners (`content/banners`), not here.
 //INFO Messages are keys of `collections.errors`.
 
 export type CollectionErrorKey =
   | 'required'
   | 'tooLong'
+  | 'tooManyParagraphs'
   | 'invalidSlug'
   | 'invalidNumber'
   | 'translationIncomplete'
   | 'slugTaken'
+  | 'invalidSkuPrefix'
+  | 'skuPrefixTaken'
+  | 'skuPrefixFixed'
   | 'skuPrefixExhausted'
   | 'seasonNotFound'
   | 'mediaNotFound'
@@ -34,15 +38,48 @@ export const COLLECTION_LOCALES = [
 ] as const satisfies readonly CollectionLocale[];
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const SKU_PREFIX_PATTERN = /^[0-9]{3}$/;
+
+/**
+ * Mirror of backend `COLLECTION_TEXT_LIMITS`: fitted to the storefront layout. The description
+ * sits next to the square cover on the collection page and must not grow taller than it
+ * (from 1536 px, with 3 paragraphs). Its length limit is per language.
+ */
+export const COLLECTION_TEXT_LIMITS = {
+  title: 40,
+  shortDescription: 160,
+  description: { uk: 790, en: 870 },
+  descriptionParagraphs: 3,
+  metaTitle: 60,
+  metaDescription: 160,
+} as const;
+
+/** Paragraphs as the storefront splits them: by a blank line. */
+const countParagraphs = (text: string) => text.split('\n\n').length;
+
 /** A language is either left empty or has all three of these. */
 const REQUIRED_TEXTS = ['title', 'shortDescription', 'description'] as const;
 
 const translationSchema = z.object({
-  title: z.string().trim().max(150, 'tooLong'),
-  shortDescription: z.string().trim(),
-  description: z.string().trim(),
-  metaTitle: z.string().trim().max(120, 'tooLong'),
-  metaDescription: z.string().trim().max(320, 'tooLong'),
+  title: z.string().trim().max(COLLECTION_TEXT_LIMITS.title, 'tooLong'),
+  shortDescription: z
+    .string()
+    .trim()
+    .max(COLLECTION_TEXT_LIMITS.shortDescription, 'tooLong'),
+  // Its length limit depends on the language: checked in `refineCollection`
+  description: z
+    .string()
+    .trim()
+    .refine(
+      text =>
+        countParagraphs(text) <= COLLECTION_TEXT_LIMITS.descriptionParagraphs,
+      'tooManyParagraphs',
+    ),
+  metaTitle: z.string().trim().max(COLLECTION_TEXT_LIMITS.metaTitle, 'tooLong'),
+  metaDescription: z
+    .string()
+    .trim()
+    .max(COLLECTION_TEXT_LIMITS.metaDescription, 'tooLong'),
 });
 
 export type TranslationValues = z.output<typeof translationSchema>;
@@ -57,6 +94,14 @@ const coreShape = {
     .min(1, 'required')
     .max(100, 'tooLong')
     .regex(SLUG_PATTERN, 'invalidSlug'),
+  /** `''` = the API assigns the next free number (a new collection) or keeps the saved one */
+  skuPrefix: z
+    .string()
+    .trim()
+    .refine(
+      value => value === '' || SKU_PREFIX_PATTERN.test(value),
+      'invalidSkuPrefix',
+    ),
   /** `''` = no season */
   seasonSlug: z.string().max(50, 'tooLong'),
   sortOrder: z
@@ -74,6 +119,16 @@ type CoreValues = {
 function refineCollection({ translations }: CoreValues, ctx: z.RefinementCtx) {
   for (const locale of COLLECTION_LOCALES) {
     const translation = translations[locale];
+    if (
+      translation.description.length >
+      COLLECTION_TEXT_LIMITS.description[locale]
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['translations', locale, 'description'],
+        message: 'tooLong',
+      });
+    }
     // uk is the storefront's fallback, so it is always required; en may stay empty
     if (locale !== 'uk' && isTranslationEmpty(translation)) {
       continue;
@@ -144,6 +199,7 @@ export function toFormValues(
 
   return {
     slug: collection?.slug ?? '',
+    skuPrefix: collection?.skuPrefix ?? '',
     seasonSlug: collection?.seasonSlug ?? '',
     sortOrder: collection?.sortOrder ?? 0,
     isActive: collection?.isActive ?? false,

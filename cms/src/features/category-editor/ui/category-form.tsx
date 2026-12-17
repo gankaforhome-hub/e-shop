@@ -328,14 +328,15 @@ export function CategoryForm({
             hint={
               category && category.productCount > 0
                 ? t('form.skuCodeFixed', { count: category.productCount })
-                : t('form.skuCodeHint')
+                : t(category ? 'form.skuCodeHint' : 'form.skuCodeNewHint')
             }
             error={errorText(errors.skuCode?.message)}
           >
             <Input
-              maxLength={3}
-              autoCapitalize="characters"
-              className="w-24 font-mono uppercase"
+              maxLength={2}
+              inputMode="numeric"
+              placeholder={t('form.skuCodeAuto')}
+              className="w-24 font-mono"
               readOnly={Boolean(category && category.productCount > 0)}
               {...register('skuCode')}
             />

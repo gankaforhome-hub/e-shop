@@ -37,7 +37,7 @@ interface VariantsEditorProps {
   /** Variant-level attributes of the chosen category */
   attributes: readonly Attribute[];
   gallery: GalleryItem[];
-  /** The start of a proposed SKU (`001-PL-003-`), or `null` when the category has no code */
+  /** The start of a proposed SKU (`001-01-003-`), or `null` when the category has no code */
   skuPreview: string | null;
   /** The category or collection differs from the saved one: unlocked SKUs are rebuilt on save */
   skuRebuilt?: boolean;
@@ -47,8 +47,11 @@ interface VariantsEditorProps {
 }
 
 const MAX_VARIANTS = 50;
-/** The variant number of a SKU in the standard shape (`001-PL-007-02` → `02`); it survives a move. */
-const STANDARD_SKU_NUMBER = /^\d{3}-[A-Z]{2,3}-\d{3}-(\d{2})$/;
+/**
+ * The variant number of a SKU in the standard shape (`001-01-007-02` → `02`); it survives a move.
+ * Letter category codes (`001-PL-…`) are the old shape, kept by SKUs already in the CRM.
+ */
+const STANDARD_SKU_NUMBER = /^\d{3}-(?:\d{2}|[A-Z]{2,3})-\d{3}-(\d{2})$/;
 
 /**
  * The variants in selector order (the first active one is the default). Each has its SKU, price,

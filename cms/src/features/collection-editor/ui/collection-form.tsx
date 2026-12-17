@@ -45,6 +45,7 @@ import {
 } from '../api/collection-actions';
 import {
   COLLECTION_LOCALES,
+  COLLECTION_TEXT_LIMITS,
   collectionFormSchema,
   toCollectionInput,
   toFormValues,
@@ -79,7 +80,11 @@ export interface CollectionFormProps {
   SeasonCreator?: ComponentType<SeasonCreatorProps>;
 }
 
-const SERVER_FIELDS: readonly CollectionErrorField[] = ['slug', 'seasonSlug'];
+const SERVER_FIELDS: readonly CollectionErrorField[] = [
+  'slug',
+  'skuPrefix',
+  'seasonSlug',
+];
 
 export function CollectionForm({
   collection,
@@ -239,17 +244,26 @@ export function CollectionForm({
               id={fieldId('sku-prefix')}
               label={t('form.skuPrefix')}
               hint={
-                collection
-                  ? t('form.skuPrefixHint')
-                  : t('form.skuPrefixNewHint')
+                collection && collection.productCount > 0
+                  ? t('form.skuPrefixFixed', {
+                      count: collection.productCount,
+                    })
+                  : t(
+                      collection
+                        ? 'form.skuPrefixHint'
+                        : 'form.skuPrefixNewHint',
+                    )
               }
+              error={errorText(errors.skuPrefix?.message)}
             >
-              {/* Assigned by the API (two digits in creation order): shown, never sent */}
+              {/* Empty on a new collection: the API assigns the next free number */}
               <Input
-                readOnly
-                value={collection?.skuPrefix ?? ''}
+                maxLength={3}
+                inputMode="numeric"
+                readOnly={Boolean(collection && collection.productCount > 0)}
                 placeholder={t('form.skuPrefixAuto')}
                 className="font-mono read-only:bg-muted"
+                {...register('skuPrefix')}
               />
             </FormField>
             <div className="flex flex-col gap-1.5">
@@ -352,6 +366,17 @@ export function CollectionForm({
           {COLLECTION_LOCALES.map(item => {
             const fieldErrors = errors.translations?.[item];
             const id = (name: string) => fieldId(`${item}-${name}`);
+            // Counted like the validation: trimmed; the description limit depends on the language
+            const counter = (
+              field: Exclude<keyof typeof translations.uk, 'description'>,
+            ) => ({
+              length: translations[item][field].trim().length,
+              max: COLLECTION_TEXT_LIMITS[field],
+            });
+            const descriptionCounter = {
+              length: translations[item].description.trim().length,
+              max: COLLECTION_TEXT_LIMITS.description[item],
+            };
 
             return (
               <div
@@ -366,8 +391,9 @@ export function CollectionForm({
                   hint={
                     hasSameTitle(translations[item].title, item, siblings)
                       ? t('form.titleTaken')
-                      : undefined
+                      : t('form.titleHint')
                   }
+                  counter={counter('title')}
                   error={errorText(fieldErrors?.title?.message)}
                 >
                   <Input
@@ -380,6 +406,7 @@ export function CollectionForm({
                   id={id('short-description')}
                   label={t('form.shortDescription')}
                   hint={t('form.shortDescriptionHint')}
+                  counter={counter('shortDescription')}
                   error={errorText(fieldErrors?.shortDescription?.message)}
                 >
                   <Textarea
@@ -391,6 +418,7 @@ export function CollectionForm({
                   id={id('description')}
                   label={t('form.description')}
                   hint={t('form.descriptionHint')}
+                  counter={descriptionCounter}
                   error={errorText(fieldErrors?.description?.message)}
                 >
                   <Textarea
@@ -402,22 +430,20 @@ export function CollectionForm({
                   id={id('meta-title')}
                   label={t('form.metaTitle')}
                   hint={t('form.metaTitleHint')}
+                  counter={counter('metaTitle')}
                   error={errorText(fieldErrors?.metaTitle?.message)}
                 >
-                  <Input
-                    maxLength={120}
-                    {...register(`translations.${item}.metaTitle`)}
-                  />
+                  <Input {...register(`translations.${item}.metaTitle`)} />
                 </FormField>
                 <FormField
                   id={id('meta-description')}
                   label={t('form.metaDescription')}
                   hint={t('form.metaDescriptionHint')}
+                  counter={counter('metaDescription')}
                   error={errorText(fieldErrors?.metaDescription?.message)}
                 >
                   <Textarea
                     rows={2}
-                    maxLength={320}
                     {...register(`translations.${item}.metaDescription`)}
                   />
                 </FormField>

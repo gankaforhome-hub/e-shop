@@ -4,6 +4,7 @@ import { getLocale } from 'next-intl/server';
 
 import { type AdminCategory } from '@/entities/category';
 import { apiRequest } from '@/shared/api/api-client';
+import { statusErrorKey } from '@/shared/api/status-error-key';
 import { routes } from '@/shared/config';
 import { redirect } from '@/shared/i18n/navigation';
 
@@ -59,13 +60,12 @@ function toFailure(status: number, message = ''): Failure {
       return { ok: false, formError: 'mediaNotFound' };
     }
   }
-  const byStatus: Partial<Record<number, CategoryErrorKey>> = {
-    401: 'forbidden',
-    403: 'forbidden',
-    404: 'notFound',
-    429: 'tooManyRequests',
+  return {
+    ok: false,
+    formError: statusErrorKey(status, {
+      404: 'notFound',
+    }),
   };
-  return { ok: false, formError: byStatus[status] ?? 'serverError' };
 }
 
 /** Form input → `CreateCategoryDto` / `UpdateCategoryDto`. An empty en is left out. */
@@ -79,7 +79,7 @@ function toRequestBody({
   return {
     ...core,
     externalCategoryId: orNull(externalCategoryId),
-    skuCode: orNull(skuCode),
+    skuCode: skuCode || undefined,
     translations: CATEGORY_LOCALES.filter(
       locale => locale === 'uk' || !isTranslationEmpty(translations[locale]),
     ).map(languageCode => {

@@ -37,7 +37,7 @@ export const CATEGORY_LOCALES = [
 ] as const satisfies readonly CategoryLocale[];
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const SKU_CODE_PATTERN = /^[A-Z]{2,3}$/;
+const SKU_CODE_PATTERN = /^[0-9]{2}$/;
 /** A language is either left empty or has both of these. */
 const REQUIRED_TEXTS = ['title', 'description'] as const;
 
@@ -63,11 +63,10 @@ const coreShape = {
     .max(100, 'tooLong')
     .regex(SLUG_PATTERN, 'invalidSlug'),
   isActive: z.boolean(),
-  /** `''` = no code yet (product SKUs are then typed by hand) */
+  /** `''` = the API assigns the next free number (a new category) or keeps the saved code */
   skuCode: z
     .string()
     .trim()
-    .toUpperCase()
     .refine(
       value => value === '' || SKU_CODE_PATTERN.test(value),
       'invalidSkuCode',

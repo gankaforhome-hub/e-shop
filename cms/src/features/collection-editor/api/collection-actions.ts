@@ -4,6 +4,7 @@ import { getLocale } from 'next-intl/server';
 
 import { type AdminCollection } from '@/entities/collection';
 import { apiRequest } from '@/shared/api/api-client';
+import { statusErrorKey } from '@/shared/api/status-error-key';
 import { routes } from '@/shared/config';
 import { redirect } from '@/shared/i18n/navigation';
 
@@ -16,7 +17,7 @@ import {
 } from '../model/collection.schema';
 
 /** Fields a server answer can point at; everything else is a form-level error. */
-export type CollectionErrorField = 'slug' | 'seasonSlug';
+export type CollectionErrorField = 'slug' | 'skuPrefix' | 'seasonSlug';
 
 export type CollectionActionResult =
   | { ok: true; collection: AdminCollection }
@@ -30,11 +31,18 @@ type Failure = Extract<CollectionActionResult, { ok: false }>;
 
 /**
  * API errors → form errors. The backend names the field in its message:
- * 409 "slug is already taken" / "No free collection SKU prefix …" / "The collection is used
- * by N banner(s)", 400 "seasonSlug: …" and "coverImageId: …".
+ * 409 "slug is already taken" / "skuPrefix is already taken" / "skuPrefix is fixed …" /
+ * "No free collection SKU prefix …" / "The collection is used by N banner(s)", 400
+ * "seasonSlug: …" and "coverImageId: …".
  */
 function toFailure(status: number, message = ''): Failure {
   if (status === 409) {
+    if (message === 'skuPrefix is already taken') {
+      return { ok: false, fieldErrors: { skuPrefix: 'skuPrefixTaken' } };
+    }
+    if (message.startsWith('skuPrefix is fixed')) {
+      return { ok: false, fieldErrors: { skuPrefix: 'skuPrefixFixed' } };
+    }
     if (message.startsWith('No free collection SKU prefix')) {
       return { ok: false, formError: 'skuPrefixExhausted' };
     }
@@ -54,23 +62,24 @@ function toFailure(status: number, message = ''): Failure {
       return { ok: false, formError: 'mediaNotFound' };
     }
   }
-  const byStatus: Partial<Record<number, CollectionErrorKey>> = {
-    401: 'forbidden',
-    403: 'forbidden',
-    404: 'notFound',
-    429: 'tooManyRequests',
+  return {
+    ok: false,
+    formError: statusErrorKey(status, {
+      404: 'notFound',
+    }),
   };
-  return { ok: false, formError: byStatus[status] ?? 'serverError' };
 }
 
 /** Form input → `CreateCollectionDto` / `UpdateCollectionDto`. An empty en is left out. */
 function toRequestBody({
   translations,
   seasonSlug,
+  skuPrefix,
   ...core
 }: ReturnType<typeof collectionInputSchema.parse>) {
   return {
     ...core,
+    skuPrefix: skuPrefix || undefined,
     seasonSlug: seasonSlug || null,
     translations: COLLECTION_LOCALES.filter(
       locale => locale === 'uk' || !isTranslationEmpty(translations[locale]),
