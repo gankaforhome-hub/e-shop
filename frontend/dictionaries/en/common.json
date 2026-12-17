@@ -454,7 +454,7 @@
     "settingsDescription": "Choose which cookies we may use. You can change it any time via \"Cookie settings\" at the bottom of the page.",
     "necessary": {
       "title": "Necessary",
-      "description": "Cart, favorites, sign-in and language. Always on: the shop does not work without them."
+      "description": "Cart, favorites, sign-in, language and recently viewed products. Always on: the shop runs on them."
     },
     "analytics": {
       "title": "Analytics",

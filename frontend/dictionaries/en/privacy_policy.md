@@ -45,6 +45,11 @@ store information related to the site. Cookies technology does not contain
 personal information and cannot in any way configure the User's system or read
 information from their hard drive.
 
+To show the "Recently viewed" block on a product page, the Store keeps a list of
+up to 12 recently viewed products in a cookie on the User's device (product
+identifiers only, for up to 90 days). This list is not stored on the Store's
+server, is not linked to an account and is not passed to third parties.
+
 Users can disable cookies themselves in their browser settings. In that case,
 access to some functionality may be limited.
 
