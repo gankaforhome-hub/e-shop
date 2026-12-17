@@ -1,6 +1,6 @@
 'use client';
 
-import { type ComponentType, useState, useTransition } from 'react';
+import { type ComponentType, useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -13,7 +13,6 @@ import {
   type AdminCollection,
 } from '@/entities/collection';
 import {
-  getMediaThumbnail,
   getProductTitle,
   pickText,
   PRODUCT_BADGES,
@@ -24,7 +23,6 @@ import {
   type ProductLocale,
 } from '@/entities/product';
 import { useRouter } from '@/shared/i18n/navigation';
-import { useSortableTexts } from '@/shared/i18n/use-sortable-texts';
 import { freeSlug, proposeSlug, toSlug } from '@/shared/lib/slug';
 import { useLeaveWarning } from '@/shared/lib/use-leave-warning';
 import { Button } from '@/shared/ui/button';
@@ -33,8 +31,7 @@ import { FormField } from '@/shared/ui/form-field';
 import { Heading } from '@/shared/ui/heading';
 import { Icon } from '@/shared/ui/icon';
 import { Input } from '@/shared/ui/input';
-import { ItemPicker, type ItemPickerOption } from '@/shared/ui/item-picker';
-import { Segmented, segmentedItemVariants } from '@/shared/ui/segmented';
+import { findLocaleWithErrors, LocaleTabs } from '@/shared/ui/locale-tabs';
 import { Select } from '@/shared/ui/select';
 import { SlugField } from '@/shared/ui/slug-field';
 import { Text } from '@/shared/ui/text';
@@ -44,17 +41,17 @@ import { AttributeInputs } from './attribute-inputs';
 import { CharacteristicsField } from './characteristics-field';
 import { DeleteProductButton } from './delete-product-button';
 import { GalleryField, type ProductImageFieldProps } from './gallery-field';
+import { ProductSaveBar, type ProductFormFailure } from './product-save-bar';
+import { RecommendationsCard } from './recommendations-card';
+import { useTranslateFromUk } from './use-translate-from-uk';
 import { VariantsEditor } from './variants-editor';
 import {
   createProductAction,
   updateProductAction,
-  type ProductActionFailure,
 } from '../api/product-actions';
-import { translateTextsAction } from '../api/translate-action';
 import {
   getCategoryAttributes,
   PRODUCT_LOCALES,
-  PRODUCT_RECOMMENDATION_LIMIT,
   productFormSchema,
   toFormValues,
   toProductRequest,
@@ -79,8 +76,6 @@ export interface ProductFormProps {
   ImageField: ComponentType<ProductImageFieldProps>;
 }
 
-type FormFailure = Omit<ProductActionFailure, 'ok' | 'fieldErrors'>;
-
 export function ProductForm({
   product,
   categories,
@@ -92,40 +87,12 @@ export function ProductForm({
   ImageField,
 }: ProductFormProps) {
   const t = useTranslations('products');
-  const sortableTexts = useSortableTexts();
-  // Archived products are offered no more (an already chosen one stays visible to be removed);
-  // the product itself can't recommend itself
-  const recommendationOptions: ItemPickerOption[] = products
-    .filter(
-      item =>
-        item.id !== product?.id &&
-        (item.status !== 'ARCHIVED' ||
-          !!product?.recommendedIds.includes(item.id)),
-    )
-    .map(item => ({
-      id: item.id,
-      title: item.title ?? item.slug,
-      subtitle: item.skus[0],
-      imageUrl: getMediaThumbnail(item.image)?.publicUrl,
-      // What gets added: stock state and whether the site shows it at all
-      note: [
-        t(`form.availability.${item.availability}`),
-        (item.status !== 'PUBLISHED' || !item.showOnSite) &&
-          t('form.recommendationsHidden'),
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    }));
   const pageLocale = useLocale();
   const router = useRouter();
   const [locale, setLocale] = useState<ProductLocale>('uk');
-  const [failure, setFailure] = useState<FormFailure | null>(null);
+  const [failure, setFailure] = useState<ProductFormFailure | null>(null);
   // When the last save went through (shown until the next change)
   const [savedAt, setSavedAt] = useState<Date | null>(null);
-  const [translating, startTranslating] = useTransition();
-  const [translateNote, setTranslateNote] = useState<
-    'done' | 'nothing' | 'quota' | 'off' | 'failed' | null
-  >(null);
 
   const {
     register,
@@ -234,53 +201,11 @@ export function ProductForm({
         ].join('-')
       : null;
 
-  // Fills only the empty English fields, so nothing an editor wrote is overwritten; the result is
-  // a draft in the form until saved
-  const translateFromUk = () => {
-    const uk = getValues('translations.uk');
-    const en = getValues('translations.en');
-    const textKeys = (
-      ['title', 'description', 'care', 'metaTitle', 'metaDescription'] as const
-    ).filter(key => uk[key].trim() && !en[key].trim());
-    const ukRows = uk.characteristics.filter(row => row.name || row.value);
-    const withRows =
-      ukRows.length > 0 &&
-      !en.characteristics.some(row => row.name || row.value);
-    if (textKeys.length === 0 && !withRows) {
-      setTranslateNote('nothing');
-      return;
-    }
-    const texts = [
-      ...textKeys.map(key => uk[key]),
-      ...(withRows ? ukRows.flatMap(row => [row.name, row.value]) : []),
-    ];
-    setTranslateNote(null);
-    startTranslating(async () => {
-      const result = await translateTextsAction(texts);
-      if (!result.ok) {
-        setTranslateNote(result.error);
-        return;
-      }
-      const options = { shouldDirty: true, shouldValidate: true };
-      textKeys.forEach((key, index) =>
-        setValue(`translations.en.${key}`, result.texts[index] ?? '', options),
-      );
-      if (withRows) {
-        const offset = textKeys.length;
-        setValue(
-          'translations.en.characteristics',
-          ukRows.map((row, index) => ({
-            ...(row.key && { key: row.key }),
-            name: result.texts[offset + index * 2] ?? '',
-            value: result.texts[offset + index * 2 + 1] ?? '',
-          })),
-          options,
-        );
-      }
-      syncSlug();
-      setTranslateNote('done');
-    });
-  };
+  const {
+    translate: translateFromUk,
+    translating,
+    note: translateNote,
+  } = useTranslateFromUk({ getValues, setValue, onTranslated: syncSlug });
 
   const errorText = (message?: string) =>
     message
@@ -315,7 +240,10 @@ export function ProductForm({
     },
     // Hidden language fields can't take focus: show the language that has the error
     invalid => {
-      const failed = PRODUCT_LOCALES.find(item => invalid.translations?.[item]);
+      const failed = findLocaleWithErrors(
+        PRODUCT_LOCALES,
+        invalid.translations,
+      );
       if (failed) {
         setLocale(failed);
       }
@@ -523,25 +451,14 @@ export function ProductForm({
             <Heading headingLevel="h2" variant="card">
               {t('form.texts')}
             </Heading>
-            <Segmented aria-label={t('form.language')}>
-              {PRODUCT_LOCALES.map(item => (
-                <button
-                  key={item}
-                  type="button"
-                  aria-pressed={locale === item}
-                  onClick={() => setLocale(item)}
-                  className={segmentedItemVariants({ active: locale === item })}
-                >
-                  {t(`form.locales.${item}`)}
-                  {errors.translations?.[item] ? (
-                    <span
-                      aria-hidden="true"
-                      className="size-1.5 rounded-full bg-destructive"
-                    />
-                  ) : null}
-                </button>
-              ))}
-            </Segmented>
+            <LocaleTabs
+              locales={PRODUCT_LOCALES}
+              value={locale}
+              onChange={setLocale}
+              labelOf={item => t(`form.locales.${item}`)}
+              hasError={item => Boolean(errors.translations?.[item])}
+              label={t('form.language')}
+            />
           </div>
           <Text size="xs" variant="muted">
             {t(locale === 'uk' ? 'form.ukHint' : 'form.enHint')}
@@ -760,41 +677,12 @@ export function ProductForm({
           />
         </Card>
 
-        <Card>
-          <Heading headingLevel="h2" variant="card">
-            {t('form.recommendations')}
-          </Heading>
-          <Text size="xs" variant="muted">
-            {t('form.recommendationsHint', {
-              max: PRODUCT_RECOMMENDATION_LIMIT,
-            })}
-          </Text>
-          <Controller
-            control={control}
-            name="recommendedIds"
-            render={({ field }) => (
-              <ItemPicker
-                options={recommendationOptions}
-                value={field.value}
-                onChange={field.onChange}
-                max={PRODUCT_RECOMMENDATION_LIMIT}
-                disabled={isSubmitting}
-                texts={{
-                  searchLabel: t('form.recommendationsSearch'),
-                  searchPlaceholder: t('form.recommendationsSearch'),
-                  noResults: t('form.recommendationsNoResults'),
-                  limitReached: t('form.recommendationsFull', {
-                    max: PRODUCT_RECOMMENDATION_LIMIT,
-                  }),
-                  empty: t('form.recommendationsEmpty'),
-                  dragHandle: t('form.dragHandle'),
-                  sortable: sortableTexts,
-                  remove: t('form.recommendationsRemove'),
-                }}
-              />
-            )}
-          />
-        </Card>
+        <RecommendationsCard
+          control={control}
+          products={products}
+          product={product}
+          disabled={isSubmitting}
+        />
       </div>
 
       {product ? (
@@ -806,55 +694,14 @@ export function ProductForm({
         </div>
       ) : null}
 
-      {/* Always in reach: a change at the top is saved without scrolling the whole form */}
-      <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-3 rounded-xl border border-border bg-card/95 px-4 py-3 shadow-card backdrop-blur-sm xl:col-span-2">
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          {failure?.formError ? (
-            <div role="alert" className="flex flex-col items-end gap-1">
-              <Text size="sm" variant="destructive">
-                {t(`errors.${failure.formError}`, {
-                  detail: failure.detail ?? '',
-                })}
-              </Text>
-              {failure.issues?.length ? (
-                <ul className="list-disc pl-5 text-sm text-destructive">
-                  {failure.issues.map(issue => (
-                    <li key={issue}>{t(`errors.publish.${issue}`)}</li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-          ) : null}
-          <Text
-            role="status"
-            size="sm"
-            variant={isSubmitted && !isValid ? 'destructive' : 'muted'}
-          >
-            {isSubmitting
-              ? null
-              : isSubmitted && !isValid
-                ? t('form.invalid')
-                : isDirty
-                  ? t('form.unsaved')
-                  : savedAt
-                    ? t('form.savedAt', {
-                        time: savedAt.toLocaleTimeString(pageLocale, {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                          timeZone: 'Europe/Kyiv',
-                        }),
-                      })
-                    : null}
-          </Text>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting
-              ? t('form.saving')
-              : product
-                ? t('form.save')
-                : t('form.create')}
-          </Button>
-        </div>
-      </div>
+      <ProductSaveBar
+        failure={failure}
+        isNew={!product}
+        isSubmitting={isSubmitting}
+        invalid={isSubmitted && !isValid}
+        isDirty={isDirty}
+        savedAt={savedAt}
+      />
     </form>
   );
 }
