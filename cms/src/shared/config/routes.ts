@@ -55,6 +55,9 @@ export const routes = {
     home: '/content/home',
     homeRecommended: '/content/home/recommended',
     homeNewCollection: '/content/home/new-collection',
+    newHomeNewCollection: '/content/home/new-collection/new',
+    homeNewCollectionEntry: (id: string) =>
+      `/content/home/new-collection/${id}` as const,
     banners: '/content/home/banners',
     newBanner: '/content/home/banners/new',
     banner: (id: string) => `/content/home/banners/${id}` as const,

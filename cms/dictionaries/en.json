@@ -210,7 +210,15 @@
       },
       "home": {
         "title": "Home page",
-        "description": "Recommended products on the home page of the site."
+        "description": "Blocks of the site home page: banners, recommended products and the new collection."
+      },
+      "homeRecommended": {
+        "title": "Recommended",
+        "description": "Cards of the \"Recommended\" block on the home page."
+      },
+      "homeNewCollection": {
+        "title": "New collection",
+        "description": "The block below \"Recommended\": a collection, two photos, texts and a release date."
       }
     },
     "system": {
@@ -1521,6 +1529,80 @@
         "in_stock": "In stock",
         "pre_order": "Pre-order",
         "out_of_stock": "Out of stock"
+      }
+    },
+    "newCollection": {
+      "description": "The block below \"Recommended\" on the home page. Create as many versions as you like and show one on the site. While none is shown, the site shows its standard block.",
+      "collectionTitle": "Collection",
+      "collection": "Collection",
+      "collectionHint": "Its title shows in the block, and the \"View more\" button opens its page.",
+      "chooseCollection": "Choose a collection",
+      "hiddenCollection": "hidden",
+      "releaseDate": "Release date",
+      "releaseDateHint": "Optional. The site shows \"Release date: DD/MM/YYYY\".",
+      "texts": "Texts",
+      "language": "Language of the texts",
+      "locales": {
+        "uk": "Українська",
+        "en": "English"
+      },
+      "subtitle": "Subtitle",
+      "subtitleHint": "For example: \"Introducing the new collection – Winter 2026/2027\". Required in both languages to show the block.",
+      "teaser": "Label before the collection title",
+      "teaserHint": "Optional. On the site: \"Label: Collection title\".",
+      "teaserHintWith": "Optional. On the site: \"Label: {title}\".",
+      "images": "Photos",
+      "imagesHint": "Square photos on both sides of the text. Phones show both, tablets only the left one.",
+      "leftImage": "Left photo",
+      "rightImage": "Right photo",
+      "display": "Display",
+      "isActive": "Show on the site",
+      "isActiveHint": "The version shown until now becomes a draft. Needs a collection, both photos and a subtitle in Ukrainian and English.",
+      "live": "Shown on the site.",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "errors": {
+        "tooLong": "Text is too long",
+        "collectionRequired": "Choose a collection",
+        "imageRequired": "Add a photo",
+        "subtitleRequired": "Enter the subtitle in this language",
+        "collectionNotFound": "This collection is gone. Refresh the page.",
+        "mediaNotFound": "One of the photos is gone. Upload it again.",
+        "forbidden": "No access. Sign in again.",
+        "tooManyRequests": "Too many requests. Try again in a minute.",
+        "serverError": "Could not save. Try again.",
+        "incomplete": "To show the version, fill in the collection, both photos and subtitles in both languages.",
+        "notFound": "This version is gone. Refresh the page."
+      },
+      "new": "New version",
+      "newTitle": "New version of the block",
+      "editTitle": "Editing a version",
+      "back": "← All versions",
+      "empty": {
+        "title": "No versions yet",
+        "description": "Create the first one: choose a collection, add two photos and texts. Until it is shown, the site shows the standard block."
+      },
+      "noCollection": "No collection",
+      "status": {
+        "live": "Shown on the site",
+        "chosenNotLive": "Chosen, but the collection is hidden: the site shows the standard block",
+        "draft": "Draft"
+      },
+      "chosenNotLive": "Chosen for the site, but the collection is hidden: the site shows the standard block.",
+      "draft": "Draft: not shown on the site.",
+      "releaseOn": "Release {date}",
+      "edit": "Edit",
+      "show": "Show on the site",
+      "hide": "Take off the site",
+      "showIncomplete": "Fill in the collection, both photos and subtitles to show it",
+      "create": "Create",
+      "delete": {
+        "button": "Delete version",
+        "title": "Delete this version?",
+        "description": "The version is deleted for good. The photos stay in the media library.",
+        "confirm": "Delete",
+        "cancel": "Cancel"
       }
     }
   },

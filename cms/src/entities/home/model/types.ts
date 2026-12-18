@@ -41,19 +41,22 @@ export type HomeNewCollectionText = {
 };
 
 /**
- * `GET /admin/home/new-collection` (backend `AdminHomeNewCollectionResponse`): the
- * "New collection" block below "Recommended". Empty and switched off until saved.
+ * An entry of `GET /admin/home/new-collections` (backend `AdminHomeNewCollectionResponse`): a
+ * draft of the "New collection" block below "Recommended"; at most one is shown.
  */
 export type HomeNewCollection = {
+  id: string;
   collection: BannerLinkTarget | null;
   leftImage: Media | null;
   rightImage: Media | null;
   /** `YYYY-MM-DD` */
   releaseDate: string | null;
+  /** The one chosen for the storefront */
   isActive: boolean;
-  /** On the storefront now; otherwise the site shows its static block */
+  /** On the storefront now (chosen and its collection visible) */
   live: boolean;
   /** uk first */
   translations: HomeNewCollectionText[];
-  updatedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 };
