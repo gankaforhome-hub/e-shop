@@ -73,7 +73,7 @@ export class AdminHomeService {
         : null,
       visible:
         row.status === E_ProductStatus.PUBLISHED &&
-        row.showOnSite &&
+        row.salesChannels.length > 0 &&
         row.category.isActive &&
         row.collection.isActive &&
         row.variants.some(v => v.isActive),

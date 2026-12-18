@@ -12,6 +12,9 @@ import { AttributeRepository } from './attribute.repository';
 import { AttributeService } from './attribute.service';
 import { AdminProductController } from './admin-product.controller';
 import { AdminProductService } from './admin-product.service';
+import { AdminSalesChannelController } from './admin-sales-channel.controller';
+import { AdminSalesChannelService } from './admin-sales-channel.service';
+import { SalesChannelRepository } from './sales-channel.repository';
 import { ProductController } from './product.controller';
 import { ProductRepository } from './product.repository';
 import { ProductService } from './product.service';
@@ -37,6 +40,7 @@ import { CrmStockService } from './crm/crm-stock.service';
     AttributeController,
     AdminProductController,
     AdminAttributeController,
+    AdminSalesChannelController,
     AdminCrmController,
     CommerceWebhookController,
   ],
@@ -47,6 +51,8 @@ import { CrmStockService } from './crm/crm-stock.service';
     AttributeRepository,
     AttributeService,
     AdminAttributeService,
+    SalesChannelRepository,
+    AdminSalesChannelService,
     CrmPushRepository,
     CrmPushService,
     CrmPushWorker,

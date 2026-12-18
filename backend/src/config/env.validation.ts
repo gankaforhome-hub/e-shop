@@ -129,6 +129,11 @@ class EnvironmentVariables {
   @IsString()
   KEYCRM_COLLECTION_FIELD?: string;
 
+  //COMMENT uuid of the KeyCRM product custom field that gets the sales channels ("Сайт, Instagram"); unset: not sent
+  @IsOptional()
+  @IsString()
+  KEYCRM_CHANNELS_FIELD?: string;
+
   //COMMENT mail provider; empty or unset means console output (refused in production)
   @IsOptional()
   @IsString()

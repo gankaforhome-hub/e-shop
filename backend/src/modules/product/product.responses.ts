@@ -4,6 +4,7 @@ import {
   PRODUCT_AVAILABILITY,
   type ProductAvailability,
 } from './lib/availability';
+import { SalesChannelRefResponse } from './sales-channel.responses';
 import {
   E_AttributeLevel,
   E_AttributeType,
@@ -180,9 +181,14 @@ export class AdminProductResponse {
   @ApiProperty({ enum: E_ProductStatus, enumName: 'E_ProductStatus' })
   status: E_ProductStatus;
   @ApiProperty({
-    description: 'false: sold only through the CRM, never on the storefront',
+    description: 'In the site channel: the storefront may show it',
   })
   showOnSite: boolean;
+  @ApiProperty({
+    type: [SalesChannelRefResponse],
+    description: 'Sales channels, the site included, in the channel order',
+  })
+  channels: SalesChannelRefResponse[];
   @ApiProperty({ type: ProductCategoryRefResponse })
   category: ProductCategoryRefResponse;
   @ApiProperty({ type: ProductCollectionRefResponse })
@@ -227,9 +233,14 @@ export class AdminProductListItem {
   @ApiProperty({ enum: E_ProductStatus, enumName: 'E_ProductStatus' })
   status: E_ProductStatus;
   @ApiProperty({
-    description: 'false: sold only through the CRM, never on the storefront',
+    description: 'In the site channel: the storefront may show it',
   })
   showOnSite: boolean;
+  @ApiProperty({
+    type: [SalesChannelRefResponse],
+    description: 'Sales channels, the site included, in the channel order',
+  })
+  channels: SalesChannelRefResponse[];
   @ApiProperty({ type: String, nullable: true, description: 'uk title' })
   title: string | null;
   @ApiProperty({ description: 'Has English texts' }) hasEnglish: boolean;

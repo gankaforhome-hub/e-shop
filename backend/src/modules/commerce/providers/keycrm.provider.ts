@@ -93,6 +93,8 @@ export class KeyCrmProvider implements ICommerceProvider {
     private readonly baseUrl: string,
     /** uuid of the product custom field for the collection (`KEYCRM_COLLECTION_FIELD`) */
     private readonly collectionField?: string,
+    /** uuid of the product custom field for the sales channels (`KEYCRM_CHANNELS_FIELD`) */
+    private readonly channelsField?: string,
   ) {}
 
   async listCategories(): Promise<IExternalCategory[]> {
@@ -278,41 +280,55 @@ export class KeyCrmProvider implements ICommerceProvider {
     pictures,
     categoryExternalId,
     collection,
+    channels,
   }: IProductPushCard) {
-    const field = await this.collectionValue(collection);
+    //COMMENT one after the other: the first call fills the field cache for the second
+    const collectionField = await this.fieldValue(
+      this.collectionField,
+      'KEYCRM_COLLECTION_FIELD',
+      collection,
+    );
+    //COMMENT no channel: an empty text clears what the field had
+    const channelsField = await this.fieldValue(
+      this.channelsField,
+      'KEYCRM_CHANNELS_FIELD',
+      channels.join(', '),
+    );
+    const fields = [collectionField, channelsField].filter(
+      field => field !== null,
+    );
     return {
       name,
       description,
       pictures: pictures.slice(0, MAX_PICTURES),
       ...(categoryExternalId && { category_id: Number(categoryExternalId) }),
-      ...(field && { custom_fields: [field] }),
+      ...(fields.length > 0 && { custom_fields: fields }),
     };
   }
 
   //COMMENT a "select" field keeps only its own options (KeyCRM silently drops an unknown value, checked
   //COMMENT 2026-11-26): send the option's exact text, or nothing and say so in the log
-  private async collectionValue(
-    collection: string | null,
+  private async fieldValue(
+    uuid: string | undefined,
+    envName: string,
+    value: string | null,
   ): Promise<{ uuid: string; value: string } | null> {
-    if (!this.collectionField || !collection) return null;
-    const field = (await this.productFields()).find(
-      f => f.uuid === this.collectionField,
-    );
+    if (!uuid || value === null) return null;
+    const field = (await this.productFields()).find(f => f.uuid === uuid);
     if (!field) {
-      this.logger.warn(
-        `KeyCRM has no product field ${this.collectionField} (KEYCRM_COLLECTION_FIELD)`,
-      );
+      this.logger.warn(`KeyCRM has no product field ${uuid} (${envName})`);
       return null;
     }
     if (field.type !== 'select') {
-      return { uuid: field.uuid, value: collection };
+      return { uuid: field.uuid, value };
     }
+    if (value === '') return null;
     const option = field.options?.find(
-      o => normalized(o.value) === normalized(collection),
+      o => normalized(o.value) === normalized(value),
     );
     if (!option) {
       this.logger.warn(
-        `KeyCRM field ${field.uuid} has no option "${collection}": add it in KeyCRM`,
+        `KeyCRM field ${field.uuid} has no option "${value}": add it in KeyCRM`,
       );
       return null;
     }

@@ -38,7 +38,9 @@ import {
   ProductCrmResponse,
 } from './product.responses';
 import { CrmPushRepository } from './crm/crm-push.repository';
+import { SalesChannelRepository } from './sales-channel.repository';
 import { getAvailability } from './lib/availability';
+import { SITE_CHANNEL_KEY } from './lib/sales-channels';
 import { type StoredValue, toAttributeResponses } from './lib/attribute-values';
 import {
   type AdminProduct,
@@ -75,6 +77,9 @@ const toTranslationData = ({
   metaDescription: metaDescription || null,
 });
 
+const isOnSite = (links: { channel: { key: string | null } }[]) =>
+  links.some(link => link.channel.key === SITE_CHANNEL_KEY);
+
 // Same attribute values, whatever the order: the identity of a variant inside its product
 const signature = (values: AttributeValueData[]) =>
   values
@@ -89,6 +94,7 @@ export class AdminProductService {
     private readonly mediaService: MediaService,
     private readonly revalidation: RevalidationService,
     private readonly crm: CrmPushRepository,
+    private readonly salesChannels: SalesChannelRepository,
     @Inject(COMMERCE_PROVIDER_TOKEN)
     private readonly provider: ICommerceProvider | null,
   ) {}
@@ -140,7 +146,8 @@ export class AdminProductService {
       id: row.id,
       slug: row.slug,
       status: row.status,
-      showOnSite: row.showOnSite,
+      showOnSite: isOnSite(row.salesChannels),
+      channels: row.salesChannels.map(c => c.channel),
       title: row.translations[0]?.title ?? null,
       hasEnglish: row._count.translations > 0,
       image: row.media[0]
@@ -206,7 +213,6 @@ export class AdminProductService {
         {
           slug: dto.slug,
           status: dto.status ?? E_ProductStatus.DRAFT,
-          showOnSite: dto.showOnSite ?? true,
           categoryId: category.id,
           collectionId: dto.collectionId,
           badges: dto.badges ?? [],
@@ -222,6 +228,7 @@ export class AdminProductService {
           ),
           variants,
           recommendedIds: await this.resolveRecommendations(dto.recommendedIds),
+          channelIds: await this.resolveChannels(dto.channelIds),
         },
         {
           ...actor,
@@ -246,11 +253,11 @@ export class AdminProductService {
     for (const key of [
       'slug',
       'status',
-      'showOnSite',
       'categoryId',
       'collectionId',
       'badges',
       'recommendedIds',
+      'channelIds',
     ] as const) {
       if (dto[key] === null) {
         throw new BadRequestException(`${key} can not be null`);
@@ -296,7 +303,6 @@ export class AdminProductService {
       core: {
         slug: dto.slug,
         status: dto.status,
-        showOnSite: dto.showOnSite,
         categoryId: dto.categoryId,
         collectionId: dto.collectionId,
         badges: dto.badges,
@@ -322,6 +328,7 @@ export class AdminProductService {
         ? attributes.map(a => a.key)
         : undefined,
       recommendedIds: await this.resolveRecommendations(dto.recommendedIds, id),
+      channelIds: await this.resolveChannels(dto.channelIds),
     };
     await this.repository
       .update(
@@ -387,6 +394,16 @@ export class AdminProductService {
     }
     if ((await this.repository.countByIds(ids)) !== ids.length) {
       throw new BadRequestException('recommendedIds: product not found');
+    }
+    return ids;
+  }
+
+  private async resolveChannels(
+    ids: string[] | null | undefined,
+  ): Promise<string[] | undefined> {
+    if (!ids) return undefined;
+    if ((await this.salesChannels.countByIds(ids)) !== ids.length) {
+      throw new BadRequestException('channelIds: sales channel not found');
     }
     return ids;
   }
@@ -698,7 +715,8 @@ export class AdminProductService {
       id: product.id,
       slug: product.slug,
       status: product.status,
-      showOnSite: product.showOnSite,
+      showOnSite: isOnSite(product.salesChannels),
+      channels: product.salesChannels.map(c => c.channel),
       category: this.toCategoryRef(product.category),
       collection: this.toCollectionRef(product.collection),
       skuSequence: product.skuSequence,

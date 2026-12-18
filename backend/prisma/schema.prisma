@@ -623,8 +623,6 @@ model Product {
   id                String                  @id @default(uuid())
   slug              String                  @unique @db.VarChar(100)
   status            E_ProductStatus         @default(DRAFT)
-  // Off: sold only through the CRM (Instagram, phone); still pushed there, never on the storefront
-  showOnSite        Boolean                 @default(true) @map("show_on_site")
   categoryId        String                  @map("category_id")
   collectionId      String                  @map("collection_id")
   // Product number inside its collection (SKU segment), from collections.product_sku_counter
@@ -650,6 +648,7 @@ model Product {
   homeFeatured      HomeFeaturedProduct?
   recommendations   ProductRecommendation[] @relation("ProductRecommendations")
   recommendedIn     ProductRecommendation[] @relation("RecommendedProducts")
+  salesChannels     ProductSalesChannel[]
 
   @@unique([collectionId, skuSequence])
   @@index([status, publishedAt])
@@ -718,6 +717,36 @@ model ProductRecommendation {
   @@id([productId, recommendedId])
   @@index([recommendedId])
   @@map("product_recommendations")
+}
+
+// Where products are sold (the site, Instagram, a shop, the warehouse…), made in the CMS. The system
+// channel `key = 'site'` is the storefront: it shows only products linked to it. The rest are a CMS
+// list filter and the CRM's channels field. Every product still goes to the CRM
+model SalesChannel {
+  id          String                @id @default(uuid())
+  // 'site' for the storefront channel (from the migration, can't be deleted); null for the others
+  key         String?               @unique @db.VarChar(20)
+  name        String                @unique @db.VarChar(60)
+  // A comment for the team (address, who runs it…); CMS only, never sent to the CRM
+  description String?               @db.VarChar(500)
+  sortOrder   Int                   @default(0) @map("sort_order")
+  createdAt   DateTime              @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt   DateTime              @updatedAt @map("updated_at") @db.Timestamptz()
+  products    ProductSalesChannel[]
+
+  @@map("sales_channels")
+}
+
+// A channel in use can't be deleted (Restrict), the API answers 409
+model ProductSalesChannel {
+  productId String       @map("product_id")
+  channelId String       @map("channel_id")
+  product   Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  channel   SalesChannel @relation(fields: [channelId], references: [id], onDelete: Restrict)
+
+  @@id([productId, channelId])
+  @@index([channelId])
+  @@map("product_sales_channels")
 }
 
 // uk required; en all or nothing; the API falls back to uk

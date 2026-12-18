@@ -21,6 +21,10 @@ const CRM_PRODUCT_INCLUDE = {
     },
   },
   collection: { select: { translations: UK } },
+  salesChannels: {
+    orderBy: [{ channel: { sortOrder: 'asc' } }, { channel: { name: 'asc' } }],
+    select: { channel: { select: { name: true } } },
+  },
   media: { orderBy: { sortOrder: 'asc' }, include: { media: true } },
   variants: {
     where: { isActive: true },

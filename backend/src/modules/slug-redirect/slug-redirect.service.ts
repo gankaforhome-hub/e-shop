@@ -1,4 +1,5 @@
 import { PrismaService } from '@database/prisma/prisma.service';
+import { ON_SITE } from '@modules/product/lib/sales-channels';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { E_Locale, E_ProductStatus } from '@prisma/client';
 import { SlugRedirectResponse } from './slug-redirect.dto';
@@ -45,7 +46,7 @@ export class SlugRedirectService {
         });
       case 'product':
         return this.db.product.findFirst({
-          where: { id, status: E_ProductStatus.PUBLISHED, showOnSite: true },
+          where: { id, status: E_ProductStatus.PUBLISHED, ...ON_SITE },
           select,
         });
     }

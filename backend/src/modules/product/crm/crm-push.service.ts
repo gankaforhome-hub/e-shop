@@ -282,6 +282,7 @@ export class CrmPushService {
       categoryExternalId:
         link && link.provider === provider ? link.externalId : null,
       collection: product.collection.translations[0]?.title ?? null,
+      channels: product.salesChannels.map(c => c.channel.name),
     };
   }
 

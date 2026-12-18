@@ -14,6 +14,7 @@ import {
   Prisma,
 } from '@prisma/client';
 import { armProductPush } from './crm/crm-push.writes';
+import { ON_SITE, SITE_LINK } from './lib/sales-channels';
 import { proposeSku } from './lib/sku';
 
 const VALUE_ORDER = {
@@ -29,6 +30,12 @@ const REF_TRANSLATION = {
   where: { languageCode: E_Locale.uk },
   select: { title: true },
 } satisfies Prisma.CategoryTranslationFindManyArgs;
+
+//COMMENT a product's sales channels in the CMS order of the channels
+const PRODUCT_CHANNELS = {
+  orderBy: [{ channel: { sortOrder: 'asc' } }, { channel: { name: 'asc' } }],
+  select: { channel: { select: { id: true, key: true, name: true } } },
+} satisfies Prisma.ProductSalesChannelFindManyArgs;
 
 export const ADMIN_PRODUCT_INCLUDE = {
   // Enum order: uk first
@@ -62,6 +69,7 @@ export const ADMIN_PRODUCT_INCLUDE = {
     orderBy: { sortOrder: 'asc' },
     select: { recommendedId: true },
   },
+  salesChannels: PRODUCT_CHANNELS,
 } satisfies Prisma.ProductInclude;
 
 export type AdminProduct = Prisma.ProductGetPayload<{
@@ -88,6 +96,7 @@ const LIST_INCLUDE = {
       allowPreorder: true,
     },
   },
+  salesChannels: PRODUCT_CHANNELS,
 } satisfies Prisma.ProductInclude;
 
 export type AdminProductListRow = Prisma.ProductGetPayload<{
@@ -181,7 +190,6 @@ export type VariantData = {
 export type ProductCoreData = {
   slug: string;
   status: E_ProductStatus;
-  showOnSite: boolean;
   categoryId: string;
   collectionId: string;
   badges: E_ProductBadge[];
@@ -199,6 +207,8 @@ export type ProductWrite = {
   keepAttributeKeys?: string[];
   // "You may also like" picked by hand, ordered; missing: kept
   recommendedIds?: string[];
+  // Sales channels, the site included; missing: kept
+  channelIds?: string[];
 };
 
 export type ProductListFilter = {
@@ -208,7 +218,7 @@ export type ProductListFilter = {
   status?: E_ProductStatus;
   badge?: E_ProductBadge | 'PRE_ORDER';
   missing?: 'en';
-  site?: 'off';
+  channelId?: string;
   // Products without a CRM card (never sent, first push failed, deleted in the CRM)
   crm?: 'missing';
   crmProvider?: string;
@@ -255,7 +265,7 @@ export class ProductRepository {
     status,
     badge,
     missing,
-    site,
+    channelId,
     crm,
     crmProvider,
     sort = 'updated',
@@ -276,7 +286,7 @@ export class ProductRepository {
       categoryId,
       collectionId,
       status,
-      ...(site === 'off' && { showOnSite: false }),
+      ...(channelId && { salesChannels: { some: { channelId } } }),
       ...((preorderIds || linkedIds) && {
         id: {
           ...(preorderIds && { in: preorderIds }),
@@ -379,7 +389,7 @@ export class ProductRepository {
     return this.db.product.findMany({
       where: {
         status: E_ProductStatus.PUBLISHED,
-        showOnSite: true,
+        ...ON_SITE,
         category: { isActive: true },
         collection: { isActive: true },
         variants: { some: { isActive: true } },
@@ -613,6 +623,7 @@ export class ProductRepository {
       attributes,
       variants,
       recommendedIds,
+      channelIds,
     }: Omit<ProductWrite, 'core'>,
   ) {
     for (const { languageCode, ...fields } of translations) {
@@ -656,6 +667,13 @@ export class ProductRepository {
           recommendedId,
           sortOrder: index,
         })),
+      });
+    }
+
+    if (channelIds) {
+      await tx.productSalesChannel.deleteMany({ where: { productId } });
+      await tx.productSalesChannel.createMany({
+        data: channelIds.map(channelId => ({ productId, channelId })),
       });
     }
   }
@@ -736,7 +754,7 @@ export class ProductRepository {
       where: { id },
       select: {
         status: true,
-        showOnSite: true,
+        salesChannels: SITE_LINK,
         category: { select: { isActive: true } },
         collection: { select: { isActive: true } },
         translations: { select: { languageCode: true } },
@@ -748,8 +766,8 @@ export class ProductRepository {
     if (product.status !== E_ProductStatus.PUBLISHED) return;
     const has = (locale: E_Locale) =>
       product.translations.some(t => t.languageCode === locale);
-    //COMMENT a CRM-only product needs what the CRM shows: uk texts and something to sell
-    const onSite = product.showOnSite;
+    //COMMENT a product off the site needs what the CRM shows: uk texts and something to sell
+    const onSite = product.salesChannels.length > 0;
     const issues = [
       !has(E_Locale.uk) && 'no Ukrainian texts',
       //COMMENT a draft may wait for its translation; a published product has both languages

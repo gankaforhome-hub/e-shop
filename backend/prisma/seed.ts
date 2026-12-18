@@ -281,6 +281,10 @@ async function seedProducts(mediaIdByFile: Map<string, string>) {
     if (!id) throw new Error(`Seed image ${file} missing`);
     return id;
   };
+  const siteChannel = await prisma.salesChannel.findUniqueOrThrow({
+    where: { key: 'site' },
+    select: { id: true },
+  });
 
   for (const product of SEED_PRODUCTS) {
     const [category, collection] = await Promise.all([
@@ -335,6 +339,15 @@ async function seedProducts(mediaIdByFile: Map<string, string>) {
                 ._max.sortOrder ?? 0) + 1,
           },
         });
+
+    // Seed products are on the site (the migration creates the site channel)
+    await prisma.productSalesChannel.upsert({
+      where: {
+        productId_channelId: { productId, channelId: siteChannel.id },
+      },
+      create: { productId, channelId: siteChannel.id },
+      update: {},
+    });
 
     for (const languageCode of LOCALES) {
       const texts = product.translations[languageCode];

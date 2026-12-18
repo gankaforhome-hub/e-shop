@@ -32,6 +32,8 @@ export interface IProductPushCard {
   categoryExternalId: string | null;
   /** uk title of the product's collection, for the CRM's collection field (if it has one) */
   collection: string | null;
+  /** Names of the product's sales channels in their order, for the CRM's channels field */
+  channels: string[];
 }
 
 /** A variant the CMS sends once; SKU and properties never change afterwards. */

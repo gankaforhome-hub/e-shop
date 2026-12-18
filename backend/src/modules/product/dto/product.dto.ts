@@ -1,4 +1,5 @@
 import { HasUkTranslationConstraint } from '@modules/collection/dto';
+import { MAX_SALES_CHANNELS } from './sales-channel.dto';
 import { applyDecorators } from '@nestjs/common';
 import {
   ApiProperty,
@@ -305,15 +306,6 @@ export class CreateProductDto {
   @IsEnum(E_ProductStatus)
   status?: E_ProductStatus;
 
-  @ApiPropertyOptional({
-    default: true,
-    description:
-      'false: sold only through the CRM (Instagram, phone): pushed there, never on the storefront, and publishing needs no image or English texts',
-  })
-  @IsOptional()
-  @IsBoolean()
-  showOnSite?: boolean;
-
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   categoryId: string;
@@ -404,6 +396,18 @@ export class CreateProductDto {
   @ArrayUnique({ message: 'recommendedIds must not repeat' })
   @IsUUID('all', { each: true })
   recommendedIds?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      'Sales channels (`GET /admin/sales-channels`); the storefront shows only products in the site channel, and publishing a product outside it needs no image or English texts',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_SALES_CHANNELS)
+  @ArrayUnique({ message: 'channelIds must not repeat' })
+  @IsUUID('all', { each: true })
+  channelIds?: string[];
 }
 
 /**
@@ -503,11 +507,11 @@ export class AdminProductListQueryDto {
   @ApiPropertyOptional({ enum: ['en'] })
   missing?: 'en';
 
-  //COMMENT products sold only through the CRM (`showOnSite` false)
+  //COMMENT products in this sales channel
   @IsOptional()
-  @IsIn(['off'])
-  @ApiPropertyOptional({ enum: ['off'] })
-  site?: 'off';
+  @IsUUID()
+  @ApiPropertyOptional({ format: 'uuid' })
+  channelId?: string;
 
   //COMMENT products the CRM has no card of: never sent, first push failed or deleted in the CRM
   @IsOptional()

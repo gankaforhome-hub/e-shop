@@ -1,6 +1,7 @@
 import { PrismaService } from '@database/prisma/prisma.service';
 import { IAuditEntry } from '@modules/staff/repository/staff.repository';
 import { Injectable } from '@nestjs/common';
+import { SITE_LINK } from '@modules/product/lib/sales-channels';
 import { E_Locale, E_ProductStatus, Prisma } from '@prisma/client';
 
 const CANDIDATE_INCLUDE = {
@@ -23,6 +24,7 @@ const CANDIDATE_INCLUDE = {
   category: { select: { isActive: true } },
   collection: { select: { isActive: true } },
   homeFeatured: { select: { sortOrder: true } },
+  salesChannels: SITE_LINK,
 } satisfies Prisma.ProductInclude;
 
 export type HomeCandidate = Prisma.ProductGetPayload<{
