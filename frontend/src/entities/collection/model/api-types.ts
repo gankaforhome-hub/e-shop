@@ -38,3 +38,18 @@ export const seasonListResponseSchema = z.array(
 
 export type CollectionResponse = z.infer<typeof collectionResponseSchema>;
 export type SeasonResponse = z.infer<typeof seasonListResponseSchema>[number];
+
+/**
+ * `HomeNewCollectionResponse` (`GET /home/new-collection`, backend
+ * `modules/home/responses/home-new-collection.response.ts`): the home "New collection" block,
+ * already localized. 404 = not shown (the storefront keeps its static block).
+ */
+export const newCollectionBlockResponseSchema = z.object({
+  subtitle: z.string(),
+  teaser: z.string().nullable(),
+  collection: z.object({ slug: z.string(), title: z.string() }),
+  /** `YYYY-MM-DD` */
+  releaseDate: z.string().nullable(),
+  leftImage: publicMediaSchema,
+  rightImage: publicMediaSchema,
+});

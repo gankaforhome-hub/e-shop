@@ -25,6 +25,7 @@
       "collection": "Konyushina",
       "slug": "agro",
       "releaseDate": "Release Date: 01/01/2024",
+      "releaseDateLabel": "Release date",
       "images": {
         "left": {
           "src": "/images/home/creating-ganka-horse.webp",

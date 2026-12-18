@@ -1,4 +1,6 @@
+import { type NewCollectionBlockDTO } from '@/entities/collection';
 import { routes } from '@/shared/config/routes';
+import { type Locale } from '@/shared/i18n/routing';
 import { cn } from '@/shared/lib/utils';
 import { AppLink } from '@/shared/ui/app-link';
 import { Button } from '@/shared/ui/button';
@@ -15,6 +17,8 @@ interface ICreatingGankaSection {
   collection: string;
   slug: string;
   releaseDate: string;
+  /** "Release date" before a date set in the CMS */
+  releaseDateLabel: string;
   images: {
     left: { src: string; alt: string };
     right: { src: string; alt: string };
@@ -22,8 +26,20 @@ interface ICreatingGankaSection {
   btnSeeMore: string;
   /** Hidden continuation of the CTA for screen readers and SEO ("…about the new collection"). */
   btnSeeMoreContext: string;
+  /** The block set in the CMS; `null`: the static texts and photos above */
+  block: NewCollectionBlockDTO | null;
+  lang: Locale;
   className?: string;
 }
+
+// A calendar day as uk "01.01.2027" / en "01/01/2027"; UTC, so the day never shifts
+const formatReleaseDate = (day: string, lang: Locale) =>
+  new Intl.DateTimeFormat(lang === 'uk' ? 'uk-UA' : 'en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${day}T00:00:00Z`));
 
 export function CreatingGankaSection({
   title = '',
@@ -32,11 +48,36 @@ export function CreatingGankaSection({
   collection = '',
   slug = '',
   releaseDate = '',
+  releaseDateLabel,
   images,
   btnSeeMore = '',
   btnSeeMoreContext,
+  block,
+  lang,
   className,
 }: ICreatingGankaSection) {
+  const shown = block
+    ? {
+        subtitle: block.subtitle,
+        teaser: block.teaser,
+        collection: block.collectionTitle,
+        releaseDate: block.releaseDate
+          ? `${releaseDateLabel}: ${formatReleaseDate(block.releaseDate, lang)}`
+          : null,
+        href: routes.collection(block.collectionSlug),
+        left: block.leftImage,
+        right: block.rightImage,
+      }
+    : {
+        subtitle,
+        teaser,
+        collection,
+        releaseDate,
+        href: slug ? routes.collection(slug) : routes.collections,
+        left: { src: images.left.src || '', alt: images.left.alt || '' },
+        right: { src: images.right.src || '', alt: images.right.alt || '' },
+      };
+
   return (
     <>
       <Section className={cn(className)} aria-labelledby="creating-ganka">
@@ -58,10 +99,7 @@ export function CreatingGankaSection({
             )}
           >
             <ImageGridItem
-              image={{
-                src: images.left.src || '',
-                alt: images.left.alt || '',
-              }}
+              image={shown.left}
               aspect="aspect-square"
               items={3}
               className="h-full w-full"
@@ -73,23 +111,23 @@ export function CreatingGankaSection({
               )}
             >
               <div className="flex max-w-[90%] flex-col items-center justify-center gap-4">
-                <Text className="leading-snug">{subtitle}</Text>
+                <Text className="leading-snug">{shown.subtitle}</Text>
 
                 <Text className="text-sm leading-snug sm:text-base">
-                  {teaser}:{' '}
+                  {shown.teaser ? `${shown.teaser}: ` : null}
                   <span className="text-accent-foreground font-medium">
-                    {collection}
+                    {shown.collection}
                   </span>
                 </Text>
-                <Text className="text-sm leading-snug sm:text-base">
-                  {releaseDate}
-                </Text>
+                {shown.releaseDate ? (
+                  <Text className="text-sm leading-snug sm:text-base">
+                    {shown.releaseDate}
+                  </Text>
+                ) : null}
               </div>
 
               <Button asChild className="max-md:min-w-50 mt-10">
-                <AppLink
-                  href={slug ? routes.collection(slug) : routes.collections}
-                >
+                <AppLink href={shown.href}>
                   {btnSeeMore}
                   <span className="sr-only"> {btnSeeMoreContext}</span>
                 </AppLink>
@@ -97,10 +135,7 @@ export function CreatingGankaSection({
             </div>
 
             <ImageGridItem
-              image={{
-                src: images.right.src || '',
-                alt: images.right.alt || '',
-              }}
+              image={shown.right}
               aspect="aspect-square md:aspect-auto"
               items={3}
               className="h-full w-full md:hidden xl:block"

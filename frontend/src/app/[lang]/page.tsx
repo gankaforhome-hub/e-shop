@@ -5,6 +5,7 @@ import { type Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import { getHeroBanners } from '@/entities/banner';
+import { getNewCollectionBlock } from '@/entities/collection';
 import { routes } from '@/shared/config/routes';
 import { getDictionary } from '@/shared/i18n/get-dictionary';
 import { getMetadata, type IGetMetadataProps } from '@/shared/i18n/get-metada';
@@ -51,9 +52,11 @@ export default async function Page({ params }: IHomePageProps) {
     notFound();
   }
 
-  const [{ home }, heroBanners] = await Promise.all([
+  const [{ home }, heroBanners, newCollection] = await Promise.all([
     getDictionary(['home'], lang),
     getHeroBanners(lang),
+    // Cached like the hero (static shell); null: the static block
+    getNewCollectionBlock(lang),
   ]);
 
   return (
@@ -84,7 +87,11 @@ export default async function Page({ params }: IHomePageProps) {
           {...home.sections.recommendedProducts}
         />
       </Suspense>
-      <CreatingGankaSection {...home.sections.creatingGanka} />
+      <CreatingGankaSection
+        {...home.sections.creatingGanka}
+        block={newCollection}
+        lang={lang}
+      />
       <ExclusiveSection {...home.sections.exclusiveFromGanka} />
       <CollectionsTeaserSection {...home.sections.stayInTouch} />
       <GiftPackingSection {...home.sections.giftPackaging} />
