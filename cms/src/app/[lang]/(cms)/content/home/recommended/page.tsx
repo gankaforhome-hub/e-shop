@@ -16,10 +16,10 @@ import { pageLayout } from '@/shared/ui/page-layout';
 export const instant = false;
 
 export function generateMetadata(): Promise<Metadata> {
-  return getSectionMetadata('content.home');
+  return getSectionMetadata('content.homeRecommended');
 }
 
-export default async function HomeContentPage() {
+export default async function HomeRecommendedPage() {
   const [t, user] = await Promise.all([getTranslations(), getCurrentUser()]);
   // For content and catalog staff (the API checks it again); admins pass every check
   const canEdit = canAccess(user.role, ['content-editor', 'catalog-manager']);
@@ -30,8 +30,8 @@ export default async function HomeContentPage() {
   return (
     <div className={pageLayout()}>
       <PageHeader
-        eyebrow={t('nav.groups.content.label')}
-        title={t('sections.content.home.title')}
+        eyebrow={t('sections.content.home.title')}
+        title={t('sections.content.homeRecommended.title')}
         description={t('home.description')}
       />
       {result?.ok ? (

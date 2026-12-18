@@ -34,7 +34,23 @@ export async function NavMenu({
             icon={item.icon}
             label={t(`${item.section}.title`)}
             variant={variant}
+            // Its sub-sections light up on their own pages
+            exact={Boolean(item.children)}
           />
+          {item.children ? (
+            <SidebarMenu className="mt-1 ml-4 border-l border-sidebar-border pl-2 sidebar-collapsed:ml-0 sidebar-collapsed:border-l-0 sidebar-collapsed:pl-0">
+              {item.children.map(child => (
+                <SidebarMenuItem key={child.section}>
+                  <NavMenuLink
+                    href={child.href}
+                    icon={child.icon}
+                    label={t(`${child.section}.title`)}
+                    variant={variant}
+                  />
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          ) : null}
         </SidebarMenuItem>
       ))}
     </SidebarMenu>

@@ -5,5 +5,6 @@ export {
   type NavBlock,
   type NavGroup,
   type NavItem,
+  type NavSubItem,
 } from './model/nav-config';
 export { NavGroups, NavMenu } from './ui/nav-groups';

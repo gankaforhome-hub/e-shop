@@ -25,7 +25,12 @@ export function findNavItem(
   section: SectionKey,
 ): { group: SectionGroupId; item: NavItem } | undefined {
   for (const group of [...NAV_BLOCKS, SYSTEM_NAV]) {
-    const item = group.items.find(entry => entry.section === section);
+    const item = group.items
+      .flatMap((entry: NavItem): NavItem[] => [
+        entry,
+        ...(entry.children ?? []),
+      ])
+      .find(entry => entry.section === section);
     if (item) {
       return { group: group.id, item };
     }

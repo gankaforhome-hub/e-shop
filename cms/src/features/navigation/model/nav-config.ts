@@ -10,6 +10,8 @@ type NavItemOf<Group extends SectionGroupId> = {
   icon: IconName;
   /** Overrides the block's `roles` for this item (README → RBAC). */
   roles?: readonly CmsRole[];
+  /** Sub-sections listed under the item (same block and roles); the item opens their overview. */
+  children?: readonly Omit<NavItemOf<Group>, 'roles' | 'children'>[];
 };
 
 /**
@@ -28,6 +30,9 @@ export type NavGroup<Group extends SectionGroupId = SectionGroupId> =
     : never;
 
 export type NavItem = NavGroup['items'][number];
+
+/** A sub-section under a nav item. */
+export type NavSubItem = NonNullable<NavItem['children']>[number];
 
 /** A block as rendered: items already filtered for the current role. */
 export type NavBlock = {
@@ -119,11 +124,27 @@ export const NAV_BLOCKS = [
     icon: 'content',
     roles: ['content-editor'],
     items: [
-      { section: 'content.home', href: routes.content.home, icon: 'home' },
       {
-        section: 'content.banners',
-        href: routes.content.banners,
-        icon: 'banners',
+        section: 'content.home',
+        href: routes.content.home,
+        icon: 'home',
+        children: [
+          {
+            section: 'content.banners',
+            href: routes.content.banners,
+            icon: 'banners',
+          },
+          {
+            section: 'content.homeRecommended',
+            href: routes.content.homeRecommended,
+            icon: 'products',
+          },
+          {
+            section: 'content.homeNewCollection',
+            href: routes.content.homeNewCollection,
+            icon: 'collections',
+          },
+        ],
       },
       { section: 'content.pages', href: routes.content.pages, icon: 'pages' },
       { section: 'content.blog', href: routes.content.blog, icon: 'blog' },

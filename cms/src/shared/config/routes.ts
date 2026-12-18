@@ -51,10 +51,13 @@ export const routes = {
       `/catalog/attributes/${encodeURIComponent(key)}` as const,
   },
   content: {
+    /** Overview of the home page blocks below. */
     home: '/content/home',
-    banners: '/content/banners',
-    newBanner: '/content/banners/new',
-    banner: (id: string) => `/content/banners/${id}` as const,
+    homeRecommended: '/content/home/recommended',
+    homeNewCollection: '/content/home/new-collection',
+    banners: '/content/home/banners',
+    newBanner: '/content/home/banners/new',
+    banner: (id: string) => `/content/home/banners/${id}` as const,
     pages: '/content/pages',
     blog: '/content/blog',
     forms: '/content/forms',

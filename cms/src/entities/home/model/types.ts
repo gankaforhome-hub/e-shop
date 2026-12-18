@@ -1,3 +1,4 @@
+import { type BannerLinkTarget, type BannerLocale } from '@/entities/banner';
 import { type Media } from '@/entities/media';
 import { type ProductAvailability } from '@/entities/product';
 
@@ -30,4 +31,29 @@ export type HomeFeatured = {
   productIds: string[];
   /** Every product that is not archived (plus listed archived ones), in the storefront order */
   products: HomeFeaturedProduct[];
+};
+
+/** `HomeNewCollectionTextResponse`: every text optional. */
+export type HomeNewCollectionText = {
+  languageCode: BannerLocale;
+  subtitle: string | null;
+  teaser: string | null;
+};
+
+/**
+ * `GET /admin/home/new-collection` (backend `AdminHomeNewCollectionResponse`): the
+ * "New collection" block below "Recommended". Empty and switched off until saved.
+ */
+export type HomeNewCollection = {
+  collection: BannerLinkTarget | null;
+  leftImage: Media | null;
+  rightImage: Media | null;
+  /** `YYYY-MM-DD` */
+  releaseDate: string | null;
+  isActive: boolean;
+  /** On the storefront now; otherwise the site shows its static block */
+  live: boolean;
+  /** uk first */
+  translations: HomeNewCollectionText[];
+  updatedAt: string | null;
 };

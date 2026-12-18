@@ -34,7 +34,7 @@ export default async function BannersPage() {
   return (
     <div className={pageLayout()}>
       <PageHeader
-        eyebrow={t('nav.groups.content.label')}
+        eyebrow={t('sections.content.home.title')}
         title={t('sections.content.banners.title')}
         description={t('banners.description')}
       />

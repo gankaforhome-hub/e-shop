@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { getCurrentUser } from '@/entities/user/server';
 import { getNavBlocks } from '@/features/navigation';
 import { routes } from '@/shared/config';
+import { cn } from '@/shared/lib/utils';
 import { AppLink } from '@/shared/ui/app-link';
 import { Card } from '@/shared/ui/card';
 import { Heading } from '@/shared/ui/heading';
@@ -52,26 +53,37 @@ export async function CmsOverview() {
                 </div>
               </div>
               <ul className="-mx-2 flex flex-col divide-y divide-border/60">
-                {block.items.map(item => (
-                  <li key={item.section}>
-                    <AppLink
-                      href={item.href}
-                      className="group flex items-center gap-3 rounded-md px-2 py-2.5 text-sm text-foreground transition-colors duration-(--dur-fast) hover:bg-accent hover:text-foreground-emphasis"
-                    >
-                      <Icon
-                        name={item.icon}
-                        className="text-muted-foreground transition-colors duration-(--dur-fast) group-hover:text-brand"
-                      />
-                      <span className="flex-1 truncate">
-                        {t(`sections.${item.section}.title`)}
-                      </span>
-                      <Icon
-                        name="arrow-right"
-                        className="-translate-x-1 text-muted-foreground opacity-0 transition-[opacity,translate] duration-(--dur-fast) group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
-                      />
-                    </AppLink>
-                  </li>
-                ))}
+                {block.items
+                  .flatMap(item => [
+                    { ...item, isChild: false },
+                    ...(item.children ?? []).map(child => ({
+                      ...child,
+                      isChild: true,
+                    })),
+                  ])
+                  .map(item => (
+                    <li key={item.section}>
+                      <AppLink
+                        href={item.href}
+                        className={cn(
+                          'group flex items-center gap-3 rounded-md px-2 py-2.5 text-sm text-foreground transition-colors duration-(--dur-fast) hover:bg-accent hover:text-foreground-emphasis',
+                          item.isChild && 'pl-8',
+                        )}
+                      >
+                        <Icon
+                          name={item.icon}
+                          className="text-muted-foreground transition-colors duration-(--dur-fast) group-hover:text-brand"
+                        />
+                        <span className="flex-1 truncate">
+                          {t(`sections.${item.section}.title`)}
+                        </span>
+                        <Icon
+                          name="arrow-right"
+                          className="-translate-x-1 text-muted-foreground opacity-0 transition-[opacity,translate] duration-(--dur-fast) group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
+                        />
+                      </AppLink>
+                    </li>
+                  ))}
               </ul>
             </Card>
           );

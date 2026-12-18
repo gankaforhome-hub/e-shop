@@ -16,6 +16,8 @@ export interface NavMenuLinkProps {
   label: string;
   /** `sidebar`: compact rows with icon-rail tooltips; `sheet`: touch rows. */
   variant: 'sidebar' | 'sheet';
+  /** Active only on `href` itself, not on its sub-pages (an item with sub-sections). */
+  exact?: boolean;
 }
 
 /**
@@ -37,7 +39,11 @@ function ActiveNavMenuLink(props: NavMenuLinkProps) {
   return (
     <NavMenuLinkView
       {...props}
-      isActive={isActiveRoute(pathname, props.href)}
+      isActive={
+        props.exact
+          ? pathname === props.href
+          : isActiveRoute(pathname, props.href)
+      }
     />
   );
 }
@@ -48,7 +54,7 @@ function NavMenuLinkView({
   label,
   variant,
   isActive,
-}: NavMenuLinkProps & { isActive: boolean }) {
+}: Omit<NavMenuLinkProps, 'exact'> & { isActive: boolean }) {
   const isSidebar = variant === 'sidebar';
 
   return (
