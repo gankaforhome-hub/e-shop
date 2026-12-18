@@ -44,6 +44,7 @@ import {
   Pencil,
   Plus,
   Settings,
+  Share2,
   ShoppingBag,
   SquareStack,
   Store,
@@ -90,6 +91,7 @@ export const ICON_MAP = {
   seasons: CalendarRange,
   categories: FolderTree,
   attributes: Tags,
+  channels: Share2,
 
   // Operations
   dashboard: LayoutDashboard,

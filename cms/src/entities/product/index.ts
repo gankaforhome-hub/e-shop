@@ -39,4 +39,6 @@ export {
   type SortDirection,
   type ProductLocale,
   type ProductStatus,
+  type AdminSalesChannel,
+  type SalesChannel,
 } from './model/types';

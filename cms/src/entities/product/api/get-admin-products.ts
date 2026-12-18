@@ -8,6 +8,7 @@ import {
   type AdminProduct,
   type AdminProductListItem,
   type AdminProductPage,
+  type AdminSalesChannel,
   type Attribute,
   type CrmSyncStatus,
   type ProductListQuery,
@@ -33,7 +34,6 @@ export function getAdminProducts(
     'status',
     'badge',
     'missing',
-    'site',
     'crm',
     'sort',
     'dir',
@@ -42,6 +42,9 @@ export function getAdminProducts(
     if (value) {
       params.set(key, value);
     }
+  }
+  if (query.channel) {
+    params.set('channelId', query.channel);
   }
   return apiRequest<AdminProductPage>(`/admin/products?${params}`);
 }
@@ -71,6 +74,12 @@ export function getAttributes(): Promise<ApiRequestResult<Attribute[]>> {
 export const getAttribute = cache(
   (key: string): Promise<ApiRequestResult<Attribute>> =>
     apiRequest<Attribute>(`/admin/attributes/${encodeURIComponent(key)}`),
+);
+
+/** Sales channels (the site included), in order; deduplicated per request. */
+export const getSalesChannels = cache(
+  (): Promise<ApiRequestResult<AdminSalesChannel[]>> =>
+    apiRequest<AdminSalesChannel[]>('/admin/sales-channels'),
 );
 
 /** Stock sync with the CRM (last runs); 503 when no CRM is connected. Deduplicated per request. */

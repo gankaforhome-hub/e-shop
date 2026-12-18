@@ -157,88 +157,97 @@ const mediaValue = z.custom<Media>(
   value => typeof value === 'object' && value !== null && 'id' in value,
 );
 
-export const productFormSchema = z
-  .object({
-    slug: z
-      .string()
-      .trim()
-      .min(1, 'required')
-      .max(100, 'tooLong')
-      .regex(SLUG_PATTERN, 'invalidSlug'),
-    status: z.enum(PRODUCT_STATUSES),
-    showOnSite: z.boolean(),
-    categoryId: z.string().min(1, 'required'),
-    collectionId: z.string().min(1, 'required'),
-    badges: z.array(z.enum(PRODUCT_BADGES)).max(1),
-    // Last day (Kyiv) the "new" badge shows; '' = no end
-    newUntil: z.union([z.literal(''), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
-    translations: z.object({ uk: translationSchema, en: translationSchema }),
-    media: z.array(
-      z.object({ media: mediaValue, objectFit: z.enum(MEDIA_FITS) }),
-    ),
-    attributes: attributesSchema,
-    variants: z.array(variantSchema).max(50),
-    recommendedIds: z.array(z.string()).max(PRODUCT_RECOMMENDATION_LIMIT),
-  })
-  .superRefine(({ translations, status, showOnSite, media, variants }, ctx) => {
-    // The API checks the same on publishing; here the form shows it at the field. A CRM-only
-    // product needs no photo or English texts (they are for the site)
-    const publishing = status === 'PUBLISHED';
-    const onSite = publishing && showOnSite;
-    if (publishing) {
-      if (onSite && media.length === 0) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['media'],
-          message: 'publishNoImage',
-        });
-      }
-      if (!variants.some(variant => variant.isActive)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['variants', 'root'],
-          message: 'publishNoVariant',
-        });
-      }
-    }
-    for (const locale of PRODUCT_LOCALES) {
-      const translation = translations[locale];
-      // uk is always required; en is all or nothing in a draft and required to publish
-      const empty = isTranslationEmpty(translation);
-      if (locale !== 'uk' && empty && !onSite) {
-        continue;
-      }
-      for (const field of ['title', 'description'] as const) {
-        if (!translation[field]) {
+const productFormObject = z.object({
+  slug: z
+    .string()
+    .trim()
+    .min(1, 'required')
+    .max(100, 'tooLong')
+    .regex(SLUG_PATTERN, 'invalidSlug'),
+  status: z.enum(PRODUCT_STATUSES),
+  categoryId: z.string().min(1, 'required'),
+  collectionId: z.string().min(1, 'required'),
+  badges: z.array(z.enum(PRODUCT_BADGES)).max(1),
+  // Last day (Kyiv) the "new" badge shows; '' = no end
+  newUntil: z.union([z.literal(''), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
+  translations: z.object({ uk: translationSchema, en: translationSchema }),
+  media: z.array(
+    z.object({ media: mediaValue, objectFit: z.enum(MEDIA_FITS) }),
+  ),
+  attributes: attributesSchema,
+  variants: z.array(variantSchema).max(50),
+  recommendedIds: z.array(z.string()).max(PRODUCT_RECOMMENDATION_LIMIT),
+  /** Sales channels, the site included */
+  channelIds: z.array(z.string()).max(100),
+});
+
+/** True when the channels include the site channel (the storefront shows only those products). */
+export const isOnSite = (channelIds: string[], siteChannelId?: string) =>
+  !!siteChannelId && channelIds.includes(siteChannelId);
+
+/** The form schema; `siteChannelId` = the channel with key `site`. */
+export const getProductFormSchema = (siteChannelId?: string) =>
+  productFormObject.superRefine(
+    ({ translations, status, channelIds, media, variants }, ctx) => {
+      // The API checks the same on publishing; here the form shows it at the field. A product off
+      // the site needs no photo or English texts (they are for the site)
+      const publishing = status === 'PUBLISHED';
+      const onSite = publishing && isOnSite(channelIds, siteChannelId);
+      if (publishing) {
+        if (onSite && media.length === 0) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            path: ['translations', locale, field],
-            message:
-              locale === 'uk'
-                ? 'required'
-                : empty
-                  ? 'requiredToPublish'
-                  : 'translationIncomplete',
+            path: ['media'],
+            message: 'publishNoImage',
+          });
+        }
+        if (!variants.some(variant => variant.isActive)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['variants', 'root'],
+            message: 'publishNoVariant',
           });
         }
       }
-      translation.characteristics.forEach((row, index) => {
-        // A half-filled row is a mistake; an empty one is dropped when sent
-        for (const field of ['name', 'value'] as const) {
-          if (!row[field] && (row.name || row.value)) {
+      for (const locale of PRODUCT_LOCALES) {
+        const translation = translations[locale];
+        // uk is always required; en is all or nothing in a draft and required to publish
+        const empty = isTranslationEmpty(translation);
+        if (locale !== 'uk' && empty && !onSite) {
+          continue;
+        }
+        for (const field of ['title', 'description'] as const) {
+          if (!translation[field]) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
-              path: ['translations', locale, 'characteristics', index, field],
-              message: 'required',
+              path: ['translations', locale, field],
+              message:
+                locale === 'uk'
+                  ? 'required'
+                  : empty
+                    ? 'requiredToPublish'
+                    : 'translationIncomplete',
             });
           }
         }
-      });
-    }
-  });
+        translation.characteristics.forEach((row, index) => {
+          // A half-filled row is a mistake; an empty one is dropped when sent
+          for (const field of ['name', 'value'] as const) {
+            if (!row[field] && (row.name || row.value)) {
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ['translations', locale, 'characteristics', index, field],
+                message: 'required',
+              });
+            }
+          }
+        });
+      }
+    },
+  );
 
-export type ProductFormInput = z.input<typeof productFormSchema>;
-export type ProductFormValues = z.output<typeof productFormSchema>;
+export type ProductFormInput = z.input<typeof productFormObject>;
+export type ProductFormValues = z.output<typeof productFormObject>;
 
 /* ------------------------------------------------------------------ */
 /* What the Server Actions accept: the `CreateProductDto` shape         */
@@ -254,7 +263,6 @@ const attributeValueSchema = z.object({
 export const productRequestSchema = z.object({
   slug: z.string().regex(SLUG_PATTERN).max(100),
   status: z.enum(PRODUCT_STATUSES),
-  showOnSite: z.boolean(),
   categoryId: z.string().uuid(),
   collectionId: z.string().uuid(),
   badges: z.array(z.enum(PRODUCT_BADGES)).max(1),
@@ -310,6 +318,7 @@ export const productRequestSchema = z.object({
     )
     .max(50),
   recommendedIds: z.array(z.string().uuid()).max(PRODUCT_RECOMMENDATION_LIMIT),
+  channelIds: z.array(z.string().uuid()).max(100),
 });
 
 export type ProductRequest = z.output<typeof productRequestSchema>;
@@ -440,7 +449,11 @@ const toVariantValues = (variant: AdminVariant): VariantFormValues => ({
 export const NEW_BADGE_DAYS = 30;
 
 /** Form values of an existing product, or of a new one (one empty variant). */
-export function toFormValues(product?: AdminProduct): ProductFormInput {
+/** A new product starts in the site channel. */
+export function toFormValues(
+  product?: AdminProduct,
+  siteChannelId?: string,
+): ProductFormInput {
   const translationOf = (locale: ProductLocale): ProductTranslationValues => {
     const row = product?.translations.find(t => t.languageCode === locale);
     return row
@@ -458,7 +471,6 @@ export function toFormValues(product?: AdminProduct): ProductFormInput {
   return {
     slug: product?.slug ?? '',
     status: product?.status ?? 'DRAFT',
-    showOnSite: product?.showOnSite ?? true,
     categoryId: product?.category.id ?? '',
     collectionId: product?.collection.id ?? '',
     // A new product starts as "new" for 30 days; the editor may change or drop it
@@ -473,6 +485,11 @@ export function toFormValues(product?: AdminProduct): ProductFormInput {
       ? product.variants.map(toVariantValues)
       : [newVariantValues()],
     recommendedIds: product?.recommendedIds ?? [],
+    channelIds: product
+      ? product.channels.map(channel => channel.id)
+      : siteChannelId
+        ? [siteChannelId]
+        : [],
   };
 }
 
@@ -490,7 +507,6 @@ export function toProductRequest(
   return {
     slug: values.slug,
     status: values.status,
-    showOnSite: values.showOnSite,
     categoryId: values.categoryId,
     collectionId: values.collectionId,
     badges: values.badges,
@@ -536,5 +552,6 @@ export function toProductRequest(
       mediaIds: variant.mediaIds.filter(id => mediaIds.has(id)),
     })),
     recommendedIds: values.recommendedIds,
+    channelIds: values.channelIds,
   };
 }

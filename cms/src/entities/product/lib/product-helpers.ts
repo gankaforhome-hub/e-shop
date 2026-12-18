@@ -66,7 +66,7 @@ export function parseProductListQuery(params: SearchParams): ProductListQuery {
   const status = first(params.status);
   const badge = first(params.badge);
   const missing = first(params.missing);
-  const site = first(params.site);
+  const channel = first(params.channel);
   const crm = first(params.crm);
   const sort = first(params.sort);
   const dir = first(params.dir);
@@ -81,7 +81,7 @@ export function parseProductListQuery(params: SearchParams): ProductListQuery {
     ...(isStatus(status) && { status }),
     ...(isBadge(badge) && { badge }),
     ...(missing === 'en' && { missing }),
-    ...(site === 'off' && { site }),
+    ...(uuidOf(channel) && { channel }),
     ...(crm === 'missing' && { crm }),
     ...(isSort(sort) && { sort }),
     ...((dir === 'asc' || dir === 'desc') && { dir }),

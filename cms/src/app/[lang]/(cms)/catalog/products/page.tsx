@@ -5,7 +5,11 @@ import { getTranslations } from 'next-intl/server';
 import { getAdminCategories } from '@/entities/category/server';
 import { getAdminCollections } from '@/entities/collection/server';
 import { parseProductListQuery } from '@/entities/product';
-import { getAdminProducts, getCrmSync } from '@/entities/product/server';
+import {
+  getAdminProducts,
+  getCrmSync,
+  getSalesChannels,
+} from '@/entities/product/server';
 import { canAccess } from '@/entities/user';
 import { getCurrentUser } from '@/entities/user/server';
 import { CrmSyncPanel } from '@/features/crm-sync';
@@ -42,17 +46,24 @@ export default async function ProductsPage({
   const query = parseProductListQuery(params);
   // Catalog staff (the API checks it again); admins pass every check
   const canEdit = canAccess(user.role, ['catalog-manager']);
-  const [page, categories, collections, crmSync] = canEdit
+  const [page, categories, collections, crmSync, channels] = canEdit
     ? await Promise.all([
         getAdminProducts(query),
         getAdminCategories(),
         getAdminCollections(),
         // 503 without a CRM: no panel
         getCrmSync(),
+        getSalesChannels(),
       ])
-    : [null, null, null, null];
+    : [null, null, null, null, null];
 
-  throwOnApiError('GET /admin/products', page, categories, collections);
+  throwOnApiError(
+    'GET /admin/products',
+    page,
+    categories,
+    collections,
+    channels,
+  );
 
   return (
     <div className={pageLayout()}>
@@ -61,7 +72,7 @@ export default async function ProductsPage({
         title={t('sections.catalog.products.title')}
         description={t('products.description')}
       />
-      {page?.ok && categories?.ok && collections?.ok ? (
+      {page?.ok && categories?.ok && collections?.ok && channels?.ok ? (
         <div className="group/products flex min-w-0 flex-col gap-4">
           <div className="flex flex-wrap justify-end gap-2">
             <Button asChild variant="outline">
@@ -82,6 +93,7 @@ export default async function ProductsPage({
             query={query}
             categories={categories.data}
             collections={collections.data}
+            salesChannels={channels.data}
             crmConnected={crmSync?.ok ?? false}
           />
           <ProductsTable page={page.data} query={query} />

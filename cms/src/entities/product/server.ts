@@ -7,4 +7,5 @@ export {
   getAttribute,
   getAttributes,
   getCrmSync,
+  getSalesChannels,
 } from './api/get-admin-products';

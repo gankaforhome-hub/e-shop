@@ -11,6 +11,7 @@ import {
   getAdminProduct,
   getAdminProductOrder,
   getAttributes,
+  getSalesChannels,
 } from '@/entities/product/server';
 import { CrmStatus } from '@/features/product-editor';
 import { throwOnApiError } from '@/shared/api/throw-on-api-error';
@@ -51,16 +52,25 @@ export default async function EditProductPage({
   params,
 }: EditProductPageProps) {
   const { id } = await params;
-  const [result, categories, collections, attributes, t, translator, products] =
-    await Promise.all([
-      getAdminProduct(id),
-      getAdminCategories(),
-      getAdminCollections(),
-      getAttributes(),
-      getTranslations(),
-      getTranslationProvider(),
-      getAdminProductOrder(),
-    ]);
+  const [
+    result,
+    categories,
+    collections,
+    attributes,
+    t,
+    translator,
+    products,
+    channels,
+  ] = await Promise.all([
+    getAdminProduct(id),
+    getAdminCategories(),
+    getAdminCollections(),
+    getAttributes(),
+    getTranslations(),
+    getTranslationProvider(),
+    getAdminProductOrder(),
+    getSalesChannels(),
+  ]);
 
   // A malformed id answers 400, an unknown one 404: both are a missing page
   if (!result.ok && (result.status === 400 || result.status === 404)) {
@@ -79,13 +89,15 @@ export default async function EditProductPage({
     collections,
     attributes,
     products,
+    channels,
   );
   if (
     !result.ok ||
     !categories.ok ||
     !collections.ok ||
     !attributes.ok ||
-    !products.ok
+    !products.ok ||
+    !channels.ok
   ) {
     return (
       <div className={layout}>
@@ -122,6 +134,7 @@ export default async function EditProductPage({
         crmConnected={product.crm.state !== 'off'}
         translator={translator}
         products={products.data}
+        salesChannels={channels.data}
       />
     </div>
   );

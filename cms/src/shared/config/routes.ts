@@ -33,6 +33,7 @@ export const routes = {
     newCollection: '/catalog/collections/new',
     collection: (id: string) => `/catalog/collections/${id}` as const,
     seasons: '/catalog/seasons',
+    salesChannels: '/catalog/sales-channels',
     categories: '/catalog/categories',
     newCategory: '/catalog/categories/new',
     /** A new site category prefilled from a CRM category (mirror row id). */

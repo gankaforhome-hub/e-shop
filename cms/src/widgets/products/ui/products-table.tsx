@@ -177,17 +177,19 @@ export async function ProductsTable({ page, query }: ProductsTableProps) {
                             {title}
                           </span>
                           {/* English texts are only for the site */}
-                          {product.showOnSite ? (
-                            product.hasEnglish ? null : (
-                              <span className="inline-flex rounded-full bg-muted px-2 py-0.5 text-xs whitespace-nowrap text-muted-foreground">
-                                {t('table.noEnglish')}
-                              </span>
-                            )
-                          ) : (
-                            <span className="inline-flex rounded-full bg-brand-subtle px-2 py-0.5 text-xs whitespace-nowrap text-brand">
-                              {t('table.crmOnly')}
+                          {product.showOnSite && !product.hasEnglish ? (
+                            <span className="inline-flex rounded-full bg-muted px-2 py-0.5 text-xs whitespace-nowrap text-muted-foreground">
+                              {t('table.noEnglish')}
                             </span>
-                          )}
+                          ) : null}
+                          {product.channels.map(channel => (
+                            <span
+                              key={channel.id}
+                              className="inline-flex rounded-full border border-border px-2 py-0.5 text-xs whitespace-nowrap text-muted-foreground"
+                            >
+                              {channel.name}
+                            </span>
+                          ))}
                         </span>
                         <span className="text-xs text-muted-foreground">
                           {product.collection.title ?? product.collection.slug}

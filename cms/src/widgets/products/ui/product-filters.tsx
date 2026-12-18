@@ -9,6 +9,7 @@ import {
   PRODUCT_LIST_BADGES,
   PRODUCT_STATUSES,
   type ProductListQuery,
+  type SalesChannel,
 } from '@/entities/product';
 import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icon';
@@ -22,6 +23,8 @@ interface ProductFiltersProps {
   query: ProductListQuery;
   categories: AdminCategory[];
   collections: AdminCollection[];
+  /** Sales channels, the site included, in order */
+  salesChannels: SalesChannel[];
   // Without a CRM the "CRM" filter is hidden
   crmConnected: boolean;
 }
@@ -34,6 +37,7 @@ export async function ProductFilters({
   query,
   categories,
   collections,
+  salesChannels,
   crmConnected,
 }: ProductFiltersProps) {
   const t = await getTranslations('products');
@@ -45,7 +49,7 @@ export async function ProductFilters({
     query.status,
     query.badge,
     query.missing,
-    query.site,
+    query.channel,
     query.crm,
     query.sort,
   ].filter(Boolean).length;
@@ -143,10 +147,18 @@ export async function ProductFilters({
         </Select>
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="products-site">{t('filters.site')}</Label>
-        <Select id="products-site" name="site" defaultValue={query.site ?? ''}>
+        <Label htmlFor="products-channel">{t('filters.site')}</Label>
+        <Select
+          id="products-channel"
+          name="channel"
+          defaultValue={query.channel ?? ''}
+        >
           <option value="">{t('filters.any')}</option>
-          <option value="off">{t('filters.siteOff')}</option>
+          {salesChannels.map(channel => (
+            <option key={channel.id} value={channel.id}>
+              {channel.name}
+            </option>
+          ))}
         </Select>
       </div>
       {crmConnected ? (

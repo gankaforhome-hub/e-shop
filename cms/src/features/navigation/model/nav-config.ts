@@ -117,6 +117,11 @@ export const NAV_BLOCKS = [
         href: routes.catalog.attributes,
         icon: 'attributes',
       },
+      {
+        section: 'catalog.salesChannels',
+        href: routes.catalog.salesChannels,
+        icon: 'channels',
+      },
     ],
   },
   {

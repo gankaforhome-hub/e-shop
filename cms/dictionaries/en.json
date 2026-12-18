@@ -186,6 +186,10 @@
         "title": "Attributes",
         "description": "Product attributes and catalog filter values."
       },
+      "salesChannels": {
+        "title": "Sales channels",
+        "description": "Where products are sold: the site, Instagram, the warehouse, shops. A filter of the product list and a field in KeyCRM."
+      },
       "seasons": {
         "title": "Seasons",
         "description": "Seasons of collections: the season filter of the catalog."
@@ -520,6 +524,59 @@
       "tooManyRequests": "Too many requests. Wait a minute and try again.",
       "serverError": "Something went wrong. Try again later.",
       "staleOrder": "The season list changed meanwhile: reload the page and try again."
+    }
+  },
+  "salesChannels": {
+    "new": "New channel",
+    "edit": "Edit the channel “{title}”",
+    "empty": {
+      "title": "No channels yet",
+      "description": "Add a channel such as “Instagram”, “Warehouse” or “TSUM” and tick it in the product form."
+    },
+    "forbidden": {
+      "title": "No access to channels",
+      "description": "Sales channels are edited by catalog managers and admins."
+    },
+    "list": {
+      "hint": "Drag a row by the handle to change the order in the product form and filter: it is saved at once.",
+      "dragHandle": "Move \"{title}\"",
+      "products": "{count, plural, =0 {no products} one {# product} other {# products}}",
+      "siteNote": "storefront: the site shows only products of this channel"
+    },
+    "dialog": {
+      "newTitle": "New sales channel",
+      "editTitle": "Edit the channel",
+      "description": "The name shows in the CMS and in the KeyCRM channels field. The description is seen only by the team in the CMS.",
+      "close": "Close",
+      "cancel": "Cancel",
+      "save": "Save",
+      "create": "Create channel",
+      "saving": "Saving…"
+    },
+    "form": {
+      "name": "Name",
+      "nameHint": "E.g. “Instagram”, “Warehouse” or “TSUM”. A new name reaches KeyCRM with the next save of each product.",
+      "description": "Description",
+      "descriptionHint": "Optional. A comment for the team: the shop address, who runs the channel and so on. Not sent to KeyCRM."
+    },
+    "delete": {
+      "button": "Delete the channel “{title}”",
+      "title": "Delete the channel “{title}”?",
+      "description": "The channel is deleted for good.",
+      "confirm": "Delete",
+      "inUseHint": "The channel has {count, plural, one {# product} other {# products}}: untick it in those products first.",
+      "siteHint": "The site channel can't be deleted: the storefront depends on it."
+    },
+    "errors": {
+      "required": "This field is required.",
+      "tooLong": "The text is too long.",
+      "nameTaken": "A channel with this name already exists.",
+      "staleOrder": "The list changed in another tab: reload the page and try again.",
+      "inUse": "The channel still has products: untick it in them first.",
+      "forbidden": "You don’t have access to this action.",
+      "notFound": "The channel is already deleted.",
+      "tooManyRequests": "Too many requests. Wait a minute and try again.",
+      "serverError": "Something went wrong. Try again."
     }
   },
   "banners": {
@@ -988,7 +1045,6 @@
       "translation": "Translation",
       "missingEn": "No English",
       "site": "Channel",
-      "siteOff": "CRM only",
       "crm": "CRM",
       "crmMissing": "Not sent",
       "any": "All"
@@ -996,7 +1052,6 @@
     "table": {
       "product": "Product",
       "noEnglish": "No EN",
-      "crmOnly": "CRM only",
       "sku": "SKU",
       "price": "Price",
       "status": "Status",
@@ -1073,9 +1128,6 @@
       "hidden": "hidden",
       "status": "Status",
       "statusHint": "Visitors don’t see drafts and archived products. Publishing needs uk texts, an image and an active variant.",
-      "showOnSite": "Show on the site",
-      "showOnSiteHint": "A published product is visible on the site. Unticked, it is sold only through KeyCRM (Instagram, phone).",
-      "crmOnlyHint": "CRM only: the product goes to KeyCRM but not to the site. Publishing needs only the uk texts and an active variant; photos and English texts are optional.",
       "badges": "Badge",
       "badgesHint": "One badge per product. “Pre-order” appears by itself when stock is 0 and replaces it.",
       "newUntil": "“New” until (inclusive)",
@@ -1153,7 +1205,10 @@
         "in_stock": "In stock",
         "pre_order": "Pre-order",
         "out_of_stock": "Out of stock"
-      }
+      },
+      "channels": "Sales channels",
+      "channelsHint": "Where the product is sold. The stock stays shared and comes from KeyCRM. The channel list: Catalog → Sales channels.",
+      "offSiteHint": "Without the “Site” channel the product is not shown on the site but still goes to KeyCRM. Publishing needs only the uk texts and an active variant; photos and English texts are optional."
     },
     "characteristics": {
       "label": "Details",

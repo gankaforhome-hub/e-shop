@@ -165,13 +165,34 @@ export type CrmSyncRun = {
 
 export type CrmSyncStatus = { provider: string; runs: CrmSyncRun[] };
 
+/** `SalesChannelRefResponse`: where a product is sold (the site, Instagram, a shop…). */
+export type SalesChannel = {
+  id: string;
+  /** `site`: the storefront channel (can't be deleted); null: any other */
+  key: string | null;
+  name: string;
+};
+
+/** `AdminSalesChannelResponse` */
+export type AdminSalesChannel = SalesChannel & {
+  /** A comment for the team; CMS only */
+  description: string | null;
+  sortOrder: number;
+  /** Only an unused channel can be deleted */
+  productCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
 /** `AdminProductResponse` */
 export type AdminProduct = {
   id: string;
   slug: string;
   status: ProductStatus;
-  /** false: sold only through the CRM (Instagram, phone), never on the site */
+  /** In the site channel: the storefront may show it */
   showOnSite: boolean;
+  /** Sales channels, the site included, in the channel order */
+  channels: SalesChannel[];
   category: ProductCategoryRef;
   collection: ProductCollectionRef;
   /** Product number in its collection (SKU segment) */
@@ -199,8 +220,10 @@ export type AdminProductListItem = {
   id: string;
   slug: string;
   status: ProductStatus;
-  /** false: sold only through the CRM (Instagram, phone), never on the site */
+  /** In the site channel: the storefront may show it */
   showOnSite: boolean;
+  /** Sales channels, the site included, in the channel order */
+  channels: SalesChannel[];
   title: string | null;
   /** Has English texts (without them the storefront shows the Ukrainian ones on /en) */
   hasEnglish: boolean;
@@ -233,8 +256,8 @@ export type ProductListQuery = {
   badge?: ProductListBadge;
   /** Only products without texts in this language */
   missing?: 'en';
-  /** `off`: only the products sold through the CRM alone */
-  site?: 'off';
+  /** Only the products in this sales channel (id) */
+  channel?: string;
   crm?: 'missing';
   /** CMS list order (not the storefront one); none = recently updated first */
   sort?: ProductListSort;

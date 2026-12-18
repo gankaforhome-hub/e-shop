@@ -8,6 +8,7 @@ import {
   getAdminProductOrder,
   getAttributes,
   getCrmSync,
+  getSalesChannels,
 } from '@/entities/product/server';
 import { throwOnApiError } from '@/shared/api/throw-on-api-error';
 import { getTranslationProvider } from '@/shared/api/translation';
@@ -28,16 +29,25 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function NewProductPage() {
-  const [t, categories, collections, attributes, crm, translator, products] =
-    await Promise.all([
-      getTranslations(),
-      getAdminCategories(),
-      getAdminCollections(),
-      getAttributes(),
-      getCrmSync(),
-      getTranslationProvider(),
-      getAdminProductOrder(),
-    ]);
+  const [
+    t,
+    categories,
+    collections,
+    attributes,
+    crm,
+    translator,
+    products,
+    channels,
+  ] = await Promise.all([
+    getTranslations(),
+    getAdminCategories(),
+    getAdminCollections(),
+    getAttributes(),
+    getCrmSync(),
+    getTranslationProvider(),
+    getAdminProductOrder(),
+    getSalesChannels(),
+  ]);
 
   throwOnApiError(
     'GET for the product form',
@@ -45,6 +55,7 @@ export default async function NewProductPage() {
     collections,
     attributes,
     products,
+    channels,
   );
 
   return (
@@ -55,7 +66,11 @@ export default async function NewProductPage() {
         title={t('products.newTitle')}
         description={t('products.newDescription')}
       />
-      {categories.ok && collections.ok && attributes.ok && products.ok ? (
+      {categories.ok &&
+      collections.ok &&
+      attributes.ok &&
+      products.ok &&
+      channels.ok ? (
         <ProductEditor
           categories={categories.data}
           collections={collections.data}
@@ -64,6 +79,7 @@ export default async function NewProductPage() {
           crmConnected={crm.ok}
           translator={translator}
           products={products.data}
+          salesChannels={channels.data}
         />
       ) : (
         <EmptyState

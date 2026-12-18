@@ -21,6 +21,7 @@ import {
   type AdminProductListItem,
   type Attribute,
   type ProductLocale,
+  type SalesChannel,
 } from '@/entities/product';
 import { useRouter } from '@/shared/i18n/navigation';
 import { freeSlug, proposeSlug, toSlug } from '@/shared/lib/slug';
@@ -52,7 +53,8 @@ import {
 import {
   getCategoryAttributes,
   PRODUCT_LOCALES,
-  productFormSchema,
+  getProductFormSchema,
+  isOnSite,
   toFormValues,
   toProductRequest,
   type ProductErrorKey,
@@ -73,6 +75,8 @@ export interface ProductFormProps {
   translator?: 'azure' | 'deepl' | null;
   /** Every product (`GET /admin/products/order`): the choice for "You may also like" */
   products: AdminProductListItem[];
+  /** Sales channels, the site included (`GET /admin/sales-channels`), in order */
+  salesChannels: SalesChannel[];
   ImageField: ComponentType<ProductImageFieldProps>;
 }
 
@@ -84,6 +88,7 @@ export function ProductForm({
   crmConnected,
   translator = null,
   products,
+  salesChannels,
   ImageField,
 }: ProductFormProps) {
   const t = useTranslations('products');
@@ -93,6 +98,9 @@ export function ProductForm({
   const [failure, setFailure] = useState<ProductFormFailure | null>(null);
   // When the last save went through (shown until the next change)
   const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const siteChannelId = salesChannels.find(
+    channel => channel.key === 'site',
+  )?.id;
 
   const {
     register,
@@ -111,8 +119,8 @@ export function ProductForm({
       defaultValues,
     },
   } = useForm<ProductFormInput, unknown, ProductFormValues>({
-    resolver: zodResolver(productFormSchema),
-    defaultValues: toFormValues(product),
+    resolver: zodResolver(getProductFormSchema(siteChannelId)),
+    defaultValues: toFormValues(product, siteChannelId),
     mode: 'onTouched',
   });
   // A long form: leaving with unsaved edits asks first
@@ -126,7 +134,7 @@ export function ProductForm({
     media,
     ownValues,
     status,
-    showOnSite,
+    channelIds,
   ] = useWatch({
     control,
     name: [
@@ -137,9 +145,12 @@ export function ProductForm({
       'media',
       'attributes',
       'status',
-      'showOnSite',
+      'channelIds',
     ],
   });
+
+  // The storefront shows only products in the site channel
+  const onSite = isOnSite(channelIds, siteChannelId);
 
   // A new product's slug follows its titles until it is typed by hand (no siblings: the API
   // refuses a taken slug and the field shows it)
@@ -330,24 +341,47 @@ export function ProductForm({
                   ))}
                 </Select>
               </FormField>
-              <label className="flex items-start gap-3">
-                <input
-                  type="checkbox"
-                  className="mt-0.5 size-4 shrink-0 accent-primary"
-                  disabled={isSubmitting}
-                  {...register('showOnSite')}
-                />
-                <span className="flex flex-col gap-0.5">
-                  <Text as="span" size="sm" weight="medium">
-                    {t('form.showOnSite')}
+              {salesChannels.length > 0 ? (
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="pb-1 text-sm font-medium text-foreground">
+                    {t('form.channels')}
+                  </legend>
+                  <Controller
+                    control={control}
+                    name="channelIds"
+                    render={({ field }) => (
+                      <>
+                        {salesChannels.map(channel => (
+                          <label
+                            key={channel.id}
+                            className="flex items-center gap-3 text-sm"
+                          >
+                            <input
+                              type="checkbox"
+                              className="size-4 shrink-0 accent-primary"
+                              disabled={isSubmitting}
+                              checked={field.value.includes(channel.id)}
+                              onChange={event =>
+                                field.onChange(
+                                  event.target.checked
+                                    ? [...field.value, channel.id]
+                                    : field.value.filter(
+                                        id => id !== channel.id,
+                                      ),
+                                )
+                              }
+                            />
+                            {channel.name}
+                          </label>
+                        ))}
+                      </>
+                    )}
+                  />
+                  <Text size="xs" variant="muted">
+                    {onSite ? t('form.channelsHint') : t('form.offSiteHint')}
                   </Text>
-                  <Text as="span" size="xs" variant="muted">
-                    {showOnSite
-                      ? t('form.showOnSiteHint')
-                      : t('form.crmOnlyHint')}
-                  </Text>
-                </span>
-              </label>
+                </fieldset>
+              ) : null}
             </div>
             <fieldset className="flex flex-col gap-1.5">
               <legend className="text-sm font-medium text-foreground">
@@ -508,9 +542,7 @@ export function ProductForm({
                 <FormField
                   id={id('title')}
                   label={t('form.title')}
-                  required={
-                    item === 'uk' || (status === 'PUBLISHED' && showOnSite)
-                  }
+                  required={item === 'uk' || (status === 'PUBLISHED' && onSite)}
                   error={errorText(fieldErrors?.title?.message)}
                 >
                   <Input
@@ -523,9 +555,7 @@ export function ProductForm({
                 <FormField
                   id={id('description')}
                   label={t('form.description')}
-                  required={
-                    item === 'uk' || (status === 'PUBLISHED' && showOnSite)
-                  }
+                  required={item === 'uk' || (status === 'PUBLISHED' && onSite)}
                   error={errorText(fieldErrors?.description?.message)}
                 >
                   <Textarea
