@@ -1,21 +1,25 @@
 import { AuthAudience } from '@common/constants';
-import { Audiences, CurrentUser } from '@common/decorators';
+import { Audiences, CurrentUser, UUIDParam } from '@common/decorators';
 import { StaffGuard, StaffRoles } from '@modules/staff/guards/staff.guard';
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Ip,
+  Post,
   Put,
   UseGuards,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNoContentResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -23,10 +27,16 @@ import {
 import { E_StaffRole } from '@prisma/client';
 import { AdminHomeService } from './admin-home.service';
 import { HomeFeaturedDto } from './dto/home-featured.dto';
-import { HomeNewCollectionDto } from './dto/home-new-collection.dto';
+import {
+  HomeNewCollectionDto,
+  ShownNewCollectionDto,
+} from './dto/home-new-collection.dto';
 import { HomeNewCollectionService } from './home-new-collection.service';
 import { HomeFeaturedResponse } from './responses/home-featured.response';
 import { AdminHomeNewCollectionResponse } from './responses/home-new-collection.response';
+
+const NEW_COLLECTION_BAD_REQUEST =
+  'Switched on without a collection, both photos or a subtitle in every language; an unknown collection or media';
 
 @ApiTags('🏠 home page (CMS)')
 @ApiBearerAuth()
@@ -73,29 +83,84 @@ export class AdminHomeController {
     return this.service.setFeatured(dto, { actorId, ip });
   }
 
-  @Get('new-collection')
+  @Get('new-collections')
   @ApiOperation({
-    summary: 'The home "New collection" block (below "Recommended")',
+    summary: 'Entries of the home "New collection" block (below "Recommended")',
     description:
-      'Empty and switched off until saved. Collections to pick from: GET /admin/banners/link-targets',
+      'Drafts, the shown one first, then newest first. Collections to pick from: GET /admin/banners/link-targets',
   })
-  @ApiOkResponse({ type: AdminHomeNewCollectionResponse })
-  findNewCollection(): Promise<AdminHomeNewCollectionResponse> {
-    return this.newCollection.findAdmin();
+  @ApiOkResponse({ type: [AdminHomeNewCollectionResponse] })
+  findNewCollections(): Promise<AdminHomeNewCollectionResponse[]> {
+    return this.newCollection.findAll();
   }
 
-  @Put('new-collection')
-  @ApiOperation({ summary: 'Replace the "New collection" block as a whole' })
-  @ApiOkResponse({ type: AdminHomeNewCollectionResponse })
-  @ApiBadRequestResponse({
-    description:
-      'Switched on without a collection, both photos or a subtitle in every language; an unknown collection or media',
-  })
-  saveNewCollection(
+  @Post('new-collections')
+  @ApiOperation({ summary: 'Create an entry (a draft unless isActive)' })
+  @ApiCreatedResponse({ type: AdminHomeNewCollectionResponse })
+  @ApiBadRequestResponse({ description: NEW_COLLECTION_BAD_REQUEST })
+  createNewCollection(
     @Body() dto: HomeNewCollectionDto,
     @CurrentUser('id') actorId: string,
     @Ip() ip: string,
   ): Promise<AdminHomeNewCollectionResponse> {
-    return this.newCollection.save(dto, { actorId, ip });
+    return this.newCollection.create(dto, { actorId, ip });
+  }
+
+  @Put('new-collections/shown')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Choose the entry shown on the storefront',
+    description:
+      'The one shown before is switched off; null: none (the static block)',
+  })
+  @ApiNoContentResponse({ description: 'Saved' })
+  @ApiBadRequestResponse({
+    description:
+      'The entry lacks a collection, both photos or a subtitle in every language',
+  })
+  @ApiNotFoundResponse({ description: 'Entry not found' })
+  setShownNewCollection(
+    @Body() { id }: ShownNewCollectionDto,
+    @CurrentUser('id') actorId: string,
+    @Ip() ip: string,
+  ): Promise<void> {
+    return this.newCollection.setShown(id ?? null, { actorId, ip });
+  }
+
+  @Get('new-collections/:id')
+  @ApiOperation({ summary: 'One entry' })
+  @ApiOkResponse({ type: AdminHomeNewCollectionResponse })
+  @ApiNotFoundResponse({ description: 'Entry not found' })
+  findNewCollection(
+    @UUIDParam('id') id: string,
+  ): Promise<AdminHomeNewCollectionResponse> {
+    return this.newCollection.findOne(id);
+  }
+
+  @Put('new-collections/:id')
+  @ApiOperation({ summary: 'Replace an entry as a whole' })
+  @ApiOkResponse({ type: AdminHomeNewCollectionResponse })
+  @ApiBadRequestResponse({ description: NEW_COLLECTION_BAD_REQUEST })
+  @ApiNotFoundResponse({ description: 'Entry not found' })
+  updateNewCollection(
+    @UUIDParam('id') id: string,
+    @Body() dto: HomeNewCollectionDto,
+    @CurrentUser('id') actorId: string,
+    @Ip() ip: string,
+  ): Promise<AdminHomeNewCollectionResponse> {
+    return this.newCollection.update(id, dto, { actorId, ip });
+  }
+
+  @Delete('new-collections/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Delete an entry (its photos stay in the library)' })
+  @ApiNoContentResponse({ description: 'Deleted' })
+  @ApiNotFoundResponse({ description: 'Entry not found' })
+  removeNewCollection(
+    @UUIDParam('id') id: string,
+    @CurrentUser('id') actorId: string,
+    @Ip() ip: string,
+  ): Promise<void> {
+    return this.newCollection.remove(id, { actorId, ip });
   }
 }

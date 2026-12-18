@@ -60,7 +60,7 @@ export class HomeNewCollectionTranslationDto {
   teaser?: string | null;
 }
 
-//COMMENT the whole block: a missing field is cleared, not kept
+//COMMENT a whole entry: a missing field is cleared, not kept
 export class HomeNewCollectionDto {
   @ApiPropertyOptional({
     description: 'The collection the block shows and links to',
@@ -106,7 +106,7 @@ export class HomeNewCollectionDto {
 
   @ApiProperty({
     description:
-      'Shown on the storefront; needs a collection, both photos and a subtitle in every language',
+      'Shown on the storefront (the one shown before is switched off); needs a collection, both photos and a subtitle in every language',
   })
   @IsBoolean()
   isActive: boolean;
@@ -124,4 +124,17 @@ export class HomeNewCollectionDto {
   @ValidateNested({ each: true })
   @Type(() => HomeNewCollectionTranslationDto)
   translations?: HomeNewCollectionTranslationDto[];
+}
+
+export class ShownNewCollectionDto {
+  @ApiProperty({
+    description:
+      'The entry to show on the storefront; null: none (the storefront keeps its static block)',
+    type: String,
+    format: 'uuid',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsUUID()
+  id: string | null;
 }

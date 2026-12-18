@@ -29,9 +29,6 @@ export type HomeCandidate = Prisma.ProductGetPayload<{
   include: typeof CANDIDATE_INCLUDE;
 }>;
 
-/** The block's single row */
-const NEW_COLLECTION_ID = 1;
-
 const NEW_COLLECTION_INCLUDE = {
   translations: { orderBy: { languageCode: 'asc' } },
   leftImage: true,
@@ -102,9 +99,24 @@ export class HomeRepository {
     ]);
   }
 
-  findNewCollection(): Promise<HomeNewCollectionRow | null> {
+  findNewCollections(): Promise<HomeNewCollectionRow[]> {
+    return this.db.homeNewCollection.findMany({
+      orderBy: [{ isActive: 'desc' }, { createdAt: 'desc' }],
+      include: NEW_COLLECTION_INCLUDE,
+    });
+  }
+
+  findNewCollection(id: string): Promise<HomeNewCollectionRow | null> {
     return this.db.homeNewCollection.findUnique({
-      where: { id: NEW_COLLECTION_ID },
+      where: { id },
+      include: NEW_COLLECTION_INCLUDE,
+    });
+  }
+
+  /** The entry on the storefront (switched on), if any. */
+  findActiveNewCollection(): Promise<HomeNewCollectionRow | null> {
+    return this.db.homeNewCollection.findFirst({
+      where: { isActive: true },
       include: NEW_COLLECTION_INCLUDE,
     });
   }
@@ -117,24 +129,62 @@ export class HomeRepository {
     return this.db.media.count({ where: { id: { in: ids } } });
   }
 
-  //COMMENT the whole block: its texts are replaced as a set
-  async saveNewCollection(
+  /**
+   * Creates (no `id`) or replaces an entry with its texts as a set; a shown entry takes the place
+   * of the one shown before. Returns the entry id.
+   */
+  saveNewCollection(
+    id: string | undefined,
     data: HomeNewCollectionData,
     texts: HomeNewCollectionText[],
+    audit: Omit<IAuditEntry, 'targetId'>,
+  ): Promise<string> {
+    return this.db.$transaction(async tx => {
+      if (data.isActive) {
+        await tx.homeNewCollection.updateMany({
+          where: { isActive: true, ...(id && { id: { not: id } }) },
+          data: { isActive: false },
+        });
+      }
+      const entry = id
+        ? await tx.homeNewCollection.update({ where: { id }, data })
+        : await tx.homeNewCollection.create({ data });
+      await tx.homeNewCollectionTranslation.deleteMany({
+        where: { newCollectionId: entry.id },
+      });
+      await tx.homeNewCollectionTranslation.createMany({
+        data: texts.map(text => ({ newCollectionId: entry.id, ...text })),
+      });
+      await tx.auditLog.create({ data: { ...audit, targetId: entry.id } });
+      return entry.id;
+    });
+  }
+
+  /** Puts `id` on the storefront (null: none, the static block). */
+  async setShownNewCollection(
+    id: string | null,
     audit: IAuditEntry,
   ): Promise<void> {
     await this.db.$transaction([
-      this.db.homeNewCollection.upsert({
-        where: { id: NEW_COLLECTION_ID },
-        create: { id: NEW_COLLECTION_ID, ...data },
-        update: data,
+      this.db.homeNewCollection.updateMany({
+        where: { isActive: true, ...(id && { id: { not: id } }) },
+        data: { isActive: false },
       }),
-      this.db.homeNewCollectionTranslation.deleteMany({
-        where: { blockId: NEW_COLLECTION_ID },
-      }),
-      this.db.homeNewCollectionTranslation.createMany({
-        data: texts.map(text => ({ blockId: NEW_COLLECTION_ID, ...text })),
-      }),
+      ...(id
+        ? [
+            this.db.homeNewCollection.update({
+              where: { id },
+              data: { isActive: true },
+            }),
+          ]
+        : []),
+      this.db.auditLog.create({ data: audit }),
+    ]);
+  }
+
+  async deleteNewCollection(id: string, audit: IAuditEntry): Promise<void> {
+    await this.db.$transaction([
+      this.db.homeNewCollection.delete({ where: { id } }),
       this.db.auditLog.create({ data: audit }),
     ]);
   }

@@ -658,37 +658,40 @@ model Product {
   @@map("products")
 }
 
-// The home "New collection" block (below "Recommended"): one row (id = 1, CHECK). Shown on the
-// storefront only when switched on with a visible collection, both photos and a uk subtitle;
-// otherwise the storefront keeps its static block
+// Entries of the home "New collection" block (below "Recommended"): drafts made in the CMS, at most
+// one shown (partial unique index on is_active). The storefront shows it while its collection is
+// visible; otherwise it keeps its static block
 model HomeNewCollection {
-  id           Int                            @id @default(1)
-  // Its title and link; a deleted collection leaves the block without one (SetNull)
+  id           String                         @id @default(uuid())
+  // Its title and link; a deleted collection leaves the entry without one (SetNull)
   collectionId String?                        @map("collection_id")
   leftImageId  String?                        @map("left_image_id")
   rightImageId String?                        @map("right_image_id")
   releaseDate  DateTime?                      @map("release_date") @db.Date
+  // The one on the storefront; needs a collection, both photos and a subtitle in every language
   isActive     Boolean                        @default(false) @map("is_active")
+  createdAt    DateTime                       @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt    DateTime                       @updatedAt @map("updated_at") @db.Timestamptz()
   collection   Collection?                    @relation(fields: [collectionId], references: [id], onDelete: SetNull)
   leftImage    Media?                         @relation("HomeNewCollectionLeft", fields: [leftImageId], references: [id], onDelete: Restrict)
   rightImage   Media?                         @relation("HomeNewCollectionRight", fields: [rightImageId], references: [id], onDelete: Restrict)
   translations HomeNewCollectionTranslation[]
 
-  @@map("home_new_collection")
+  @@index([collectionId])
+  @@map("home_new_collections")
 }
 
-// Texts of the block per language; empty en falls back to uk in the API
+// Texts of an entry per language
 model HomeNewCollectionTranslation {
-  blockId      Int               @map("block_id")
-  languageCode E_Locale          @map("language_code")
+  newCollectionId String            @map("new_collection_id")
+  languageCode    E_Locale          @map("language_code")
   // "Представляємо нову колекцію – Зима 2026/2027"
-  subtitle     String?           @db.VarChar(120)
+  subtitle        String?           @db.VarChar(120)
   // Label before the collection title: "<teaser>: <collection>"
-  teaser       String?           @db.VarChar(60)
-  block        HomeNewCollection @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  teaser          String?           @db.VarChar(60)
+  newCollection   HomeNewCollection @relation(fields: [newCollectionId], references: [id], onDelete: Cascade)
 
-  @@id([blockId, languageCode])
+  @@id([newCollectionId, languageCode])
   @@map("home_new_collection_translations")
 }
 

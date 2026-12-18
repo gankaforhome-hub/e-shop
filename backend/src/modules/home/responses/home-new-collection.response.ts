@@ -14,8 +14,11 @@ export class HomeNewCollectionTextResponse {
   teaser: string | null;
 }
 
-// Everything the CMS edits; an untouched block comes back empty and switched off
+// An entry as the CMS edits it
 export class AdminHomeNewCollectionResponse {
+  @ApiProperty({ description: 'Entry id (uuid)' })
+  id: string;
+
   @ApiProperty({ type: BannerLinkTargetResponse, nullable: true })
   collection: BannerLinkTargetResponse | null;
 
@@ -43,8 +46,11 @@ export class AdminHomeNewCollectionResponse {
   })
   translations: HomeNewCollectionTextResponse[];
 
-  @ApiProperty({ type: Date, nullable: true })
-  updatedAt: Date | null;
+  @ApiProperty()
+  createdAt: Date;
+
+  @ApiProperty()
+  updatedAt: Date;
 }
 
 export class HomeNewCollectionLinkResponse {
