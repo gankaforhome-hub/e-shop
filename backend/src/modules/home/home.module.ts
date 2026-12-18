@@ -5,13 +5,16 @@ import { StaffModule } from '@modules/staff/staff.module';
 import { Module } from '@nestjs/common';
 import { AdminHomeController } from './admin-home.controller';
 import { AdminHomeService } from './admin-home.service';
+import { HomeNewCollectionService } from './home-new-collection.service';
+import { HomeController } from './home.controller';
 import { HomeRepository } from './home.repository';
 
-//COMMENT the storefront reads the pins from GET /products (homePosition), so there is no public route
+//COMMENT the storefront reads the "Recommended" pins from GET /products (homePosition) and the
+//"New collection" block from GET /home/new-collection
 @Module({
   //COMMENT StaffModule provides StaffAccessService for StaffGuard
   imports: [DatabaseModule, MediaModule, StaffModule, RevalidationModule],
-  controllers: [AdminHomeController],
-  providers: [HomeRepository, AdminHomeService],
+  controllers: [HomeController, AdminHomeController],
+  providers: [HomeRepository, AdminHomeService, HomeNewCollectionService],
 })
 export class HomeModule {}

@@ -402,6 +402,7 @@ model Collection {
   // Home hero slides that link here; a linked collection can't be deleted (Restrict)
   banners           Banner[]
   products          Product[]
+  homeNewCollection HomeNewCollection[]
 
   @@index([isActive, sortOrder])
   @@map("collections")
@@ -655,6 +656,40 @@ model Product {
   @@index([categoryId])
   @@index([sortOrder])
   @@map("products")
+}
+
+// The home "New collection" block (below "Recommended"): one row (id = 1, CHECK). Shown on the
+// storefront only when switched on with a visible collection, both photos and a uk subtitle;
+// otherwise the storefront keeps its static block
+model HomeNewCollection {
+  id           Int                            @id @default(1)
+  // Its title and link; a deleted collection leaves the block without one (SetNull)
+  collectionId String?                        @map("collection_id")
+  leftImageId  String?                        @map("left_image_id")
+  rightImageId String?                        @map("right_image_id")
+  releaseDate  DateTime?                      @map("release_date") @db.Date
+  isActive     Boolean                        @default(false) @map("is_active")
+  updatedAt    DateTime                       @updatedAt @map("updated_at") @db.Timestamptz()
+  collection   Collection?                    @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+  leftImage    Media?                         @relation("HomeNewCollectionLeft", fields: [leftImageId], references: [id], onDelete: Restrict)
+  rightImage   Media?                         @relation("HomeNewCollectionRight", fields: [rightImageId], references: [id], onDelete: Restrict)
+  translations HomeNewCollectionTranslation[]
+
+  @@map("home_new_collection")
+}
+
+// Texts of the block per language; empty en falls back to uk in the API
+model HomeNewCollectionTranslation {
+  blockId      Int               @map("block_id")
+  languageCode E_Locale          @map("language_code")
+  // "Представляємо нову колекцію – Зима 2026/2027"
+  subtitle     String?           @db.VarChar(120)
+  // Label before the collection title: "<teaser>: <collection>"
+  teaser       String?           @db.VarChar(60)
+  block        HomeNewCollection @relation(fields: [blockId], references: [id], onDelete: Cascade)
+
+  @@id([blockId, languageCode])
+  @@map("home_new_collection_translations")
 }
 
 // The home "Recommended" block set in the CMS (max 8), in order; the storefront shows whole rows of
@@ -926,34 +961,36 @@ model BannerTranslation {
 
 // One uploaded image, stored as WebP variants under media/<checksum>/<width>.webp
 model Media {
-  id           String         @id @default(uuid())
+  id                    String              @id @default(uuid())
   // SHA-256 of the original file, so a repeated upload reuses the row
-  checksum     String         @unique @db.VarChar(64)
+  checksum              String              @unique @db.VarChar(64)
   // width, height and sizeBytes describe the largest variant
-  width        Int
-  height       Int
-  sizeBytes    Int            @map("size_bytes")
+  width                 Int
+  height                Int
+  sizeBytes             Int                 @map("size_bytes")
   // [{ width, height, size, key }]
-  variants     Json
-  blurDataUrl  String?        @map("blur_data_url")
-  alt          String?        @db.VarChar(250)
-  originalName String?        @map("original_name") @db.VarChar(255)
+  variants              Json
+  blurDataUrl           String?             @map("blur_data_url")
+  alt                   String?             @db.VarChar(250)
+  originalName          String?             @map("original_name") @db.VarChar(255)
   // Focal point for CSS object-position, 0..1 (CHECK in the migration)
-  focalX       Float          @default(0.5) @map("focal_x")
-  focalY       Float          @default(0.5) @map("focal_y")
+  focalX                Float               @default(0.5) @map("focal_x")
+  focalY                Float               @default(0.5) @map("focal_y")
   // Zoom into the focal point on top of object-fit: cover, 1 (none) to 3 (CHECK in the migration)
-  zoom         Float          @default(1)
+  zoom                  Float               @default(1)
   // { x, y, width, height } as 0..1 fractions of the original; the DTO checks the shape
-  cropData     Json?          @map("crop_data")
+  cropData              Json?               @map("crop_data")
   // No foreign key, as in AuditLog
-  uploadedById String?        @map("uploaded_by_id")
-  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz()
-  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz()
-  coverFor     Collection[]   @relation("CollectionCover")
-  bannerFor    Banner[]
-  categoryFor  Category[]     @relation("CategoryImage")
-  productFor   ProductMedia[]
-  variantFor   VariantMedia[]
+  uploadedById          String?             @map("uploaded_by_id")
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt             DateTime            @updatedAt @map("updated_at") @db.Timestamptz()
+  coverFor              Collection[]        @relation("CollectionCover")
+  bannerFor             Banner[]
+  categoryFor           Category[]          @relation("CategoryImage")
+  productFor            ProductMedia[]
+  variantFor            VariantMedia[]
+  newCollectionLeftFor  HomeNewCollection[] @relation("HomeNewCollectionLeft")
+  newCollectionRightFor HomeNewCollection[] @relation("HomeNewCollectionRight")
 
   @@map("media")
 }

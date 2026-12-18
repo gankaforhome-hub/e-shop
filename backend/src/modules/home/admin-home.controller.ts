@@ -23,7 +23,10 @@ import {
 import { E_StaffRole } from '@prisma/client';
 import { AdminHomeService } from './admin-home.service';
 import { HomeFeaturedDto } from './dto/home-featured.dto';
+import { HomeNewCollectionDto } from './dto/home-new-collection.dto';
+import { HomeNewCollectionService } from './home-new-collection.service';
 import { HomeFeaturedResponse } from './responses/home-featured.response';
+import { AdminHomeNewCollectionResponse } from './responses/home-new-collection.response';
 
 @ApiTags('🏠 home page (CMS)')
 @ApiBearerAuth()
@@ -36,7 +39,10 @@ import { HomeFeaturedResponse } from './responses/home-featured.response';
 @StaffRoles(E_StaffRole.CONTENT_EDITOR, E_StaffRole.CATALOG_MANAGER)
 @Controller('admin/home')
 export class AdminHomeController {
-  constructor(private readonly service: AdminHomeService) {}
+  constructor(
+    private readonly service: AdminHomeService,
+    private readonly newCollection: HomeNewCollectionService,
+  ) {}
 
   @Get('featured')
   @ApiOperation({
@@ -65,5 +71,31 @@ export class AdminHomeController {
     @Ip() ip: string,
   ): Promise<void> {
     return this.service.setFeatured(dto, { actorId, ip });
+  }
+
+  @Get('new-collection')
+  @ApiOperation({
+    summary: 'The home "New collection" block (below "Recommended")',
+    description:
+      'Empty and switched off until saved. Collections to pick from: GET /admin/banners/link-targets',
+  })
+  @ApiOkResponse({ type: AdminHomeNewCollectionResponse })
+  findNewCollection(): Promise<AdminHomeNewCollectionResponse> {
+    return this.newCollection.findAdmin();
+  }
+
+  @Put('new-collection')
+  @ApiOperation({ summary: 'Replace the "New collection" block as a whole' })
+  @ApiOkResponse({ type: AdminHomeNewCollectionResponse })
+  @ApiBadRequestResponse({
+    description:
+      'Switched on without a collection, both photos or a subtitle in every language; an unknown collection or media',
+  })
+  saveNewCollection(
+    @Body() dto: HomeNewCollectionDto,
+    @CurrentUser('id') actorId: string,
+    @Ip() ip: string,
+  ): Promise<AdminHomeNewCollectionResponse> {
+    return this.newCollection.save(dto, { actorId, ip });
   }
 }
