@@ -147,6 +147,11 @@ function ChannelRow({
             </span>
           ) : null}
         </span>
+        {channel.inCrm === false ? (
+          <span className="text-xs text-destructive">
+            {t('list.notInCrm', { name: channel.name })}
+          </span>
+        ) : null}
         {channel.description ? (
           <span className="text-xs whitespace-pre-line text-muted-foreground">
             {channel.description}

@@ -12,6 +12,7 @@ import {
   Check,
   ChevronDown,
   ChevronsUpDown,
+  CircleHelp,
   CircleUserRound,
   Eye,
   EyeOff,
@@ -103,6 +104,7 @@ export const ICON_MAP = {
   // System
   settings: Settings,
   account: CircleUserRound,
+  help: CircleHelp,
   team: Users,
   invite: UserPlus,
   revoke: UserX,

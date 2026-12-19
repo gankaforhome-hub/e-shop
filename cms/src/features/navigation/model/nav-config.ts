@@ -166,5 +166,6 @@ export const SYSTEM_NAV = {
   items: [
     { section: 'system.settings', href: routes.settings, icon: 'settings' },
     { section: 'system.account', href: routes.account, icon: 'account' },
+    { section: 'system.help', href: routes.help, icon: 'help' },
   ],
 } as const satisfies NavGroup;

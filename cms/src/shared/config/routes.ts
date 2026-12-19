@@ -68,6 +68,7 @@ export const routes = {
   },
   settings: '/settings',
   account: '/account',
+  help: '/help',
 } as const;
 
 /**

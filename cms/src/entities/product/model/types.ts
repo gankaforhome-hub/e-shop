@@ -177,6 +177,8 @@ export type SalesChannel = {
 export type AdminSalesChannel = SalesChannel & {
   /** A comment for the team; CMS only */
   description: string | null;
+  /** The KeyCRM channels list has this name; null: nothing to check (no CRM or a text field) */
+  inCrm: boolean | null;
   sortOrder: number;
   /** Only an unused channel can be deleted */
   productCount: number;

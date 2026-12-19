@@ -24,6 +24,10 @@ const nextConfig: NextConfig = {
     // the terminal and in .next/dev/logs: never
     serverFunctions: false,
   },
+  // The staff guide (/help) reads Markdown via fs at runtime: ship it with the server output
+  outputFileTracingIncludes: {
+    '/\\[lang\\]/help': ['./content/guide/**/*.md'],
+  },
   // Image uploads go through Server Actions: the default 1 MB would reject most photos
   // (the client compresses first, the API itself accepts up to 10 MB)
   experimental: {
