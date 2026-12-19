@@ -47,6 +47,8 @@ type KeyCrmStock = {
 };
 type KeyCrmField = {
   uuid: string;
+  /** A "select" that takes several options */
+  is_multiple?: boolean;
   type: string;
   model: string;
   options?: { value: string }[];
@@ -288,11 +290,11 @@ export class KeyCrmProvider implements ICommerceProvider {
       'KEYCRM_COLLECTION_FIELD',
       collection,
     );
-    //COMMENT no channel: an empty text clears what the field had
+    //COMMENT no channel: an empty value clears what the field had
     const channelsField = await this.fieldValue(
       this.channelsField,
       'KEYCRM_CHANNELS_FIELD',
-      channels.join(', '),
+      channels,
     );
     const fields = [collectionField, channelsField].filter(
       field => field !== null,
@@ -306,33 +308,56 @@ export class KeyCrmProvider implements ICommerceProvider {
     };
   }
 
+  /** Option texts of the channels field when it is a "select"; null without one (nothing to check). */
+  async listChannelOptions(): Promise<string[] | null> {
+    if (!this.channelsField) return null;
+    const field = (await this.productFields()).find(
+      f => f.uuid === this.channelsField,
+    );
+    return field?.type === 'select'
+      ? (field.options ?? []).map(o => o.value)
+      : null;
+  }
+
   //COMMENT a "select" field keeps only its own options (KeyCRM silently drops an unknown value, checked
-  //COMMENT 2026-11-26): send the option's exact text, or nothing and say so in the log
+  //COMMENT 2026-11-26): send the options' exact texts and log the missing ones. A text field gets the
+  //COMMENT values joined by ", "; a multiple select a list of option texts
   private async fieldValue(
     uuid: string | undefined,
     envName: string,
-    value: string | null,
-  ): Promise<{ uuid: string; value: string } | null> {
+    value: string | string[] | null,
+  ): Promise<{ uuid: string; value: string | string[] } | null> {
     if (!uuid || value === null) return null;
     const field = (await this.productFields()).find(f => f.uuid === uuid);
     if (!field) {
       this.logger.warn(`KeyCRM has no product field ${uuid} (${envName})`);
       return null;
     }
+    const values = Array.isArray(value) ? value : [value];
     if (field.type !== 'select') {
-      return { uuid: field.uuid, value };
+      return { uuid: field.uuid, value: values.join(', ') };
     }
-    if (value === '') return null;
-    const option = field.options?.find(
-      o => normalized(o.value) === normalized(value),
-    );
-    if (!option) {
+    const options = values.flatMap(text => {
+      const option = field.options?.find(
+        o => normalized(o.value) === normalized(text),
+      );
+      if (!option && text !== '') {
+        this.logger.warn(
+          `KeyCRM field ${field.uuid} has no option "${text}": add it in KeyCRM`,
+        );
+      }
+      return option ? [option.value] : [];
+    });
+    if (field.is_multiple) {
+      return { uuid: field.uuid, value: options };
+    }
+    if (values.length > 1) {
       this.logger.warn(
-        `KeyCRM field ${field.uuid} has no option "${value}": add it in KeyCRM`,
+        `KeyCRM field ${field.uuid} (${envName}) takes one option: make it a multiple select`,
       );
       return null;
     }
-    return { uuid: field.uuid, value: option.value };
+    return options[0] ? { uuid: field.uuid, value: options[0] } : null;
   }
 
   private async productFields(): Promise<KeyCrmField[]> {

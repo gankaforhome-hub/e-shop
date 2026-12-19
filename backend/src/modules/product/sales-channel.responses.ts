@@ -30,6 +30,14 @@ export class AdminSalesChannelResponse extends SalesChannelRefResponse {
   })
   productCount: number;
 
+  @ApiProperty({
+    type: Boolean,
+    nullable: true,
+    description:
+      "The CRM's channels list field has this name; null: no CRM, the field takes any text or the CRM can't be read",
+  })
+  inCrm: boolean | null;
+
   @ApiProperty() createdAt: Date;
   @ApiProperty() updatedAt: Date;
 }

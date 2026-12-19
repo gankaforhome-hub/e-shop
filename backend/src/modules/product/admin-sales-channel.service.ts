@@ -1,8 +1,14 @@
 import { isPrismaError } from '@common/utils';
 import {
+  COMMERCE_PROVIDER_TOKEN,
+  type ICommerceProvider,
+} from '@modules/commerce/commerce-provider.interface';
+import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { type IProductActor } from './admin-product.service';
@@ -19,11 +25,46 @@ const NAME_TAKEN = 'name is already taken';
 //COMMENT with the next push of each product (like a collection rename)
 @Injectable()
 export class AdminSalesChannelService {
-  constructor(private readonly repository: SalesChannelRepository) {}
+  private readonly logger = new Logger(AdminSalesChannelService.name);
+
+  constructor(
+    private readonly repository: SalesChannelRepository,
+    @Inject(COMMERCE_PROVIDER_TOKEN)
+    private readonly provider: ICommerceProvider | null,
+  ) {}
 
   async findAll(): Promise<AdminSalesChannelResponse[]> {
-    const channels = await this.repository.findAll();
-    return channels.map(toResponse);
+    const [channels, options] = await Promise.all([
+      this.repository.findAll(),
+      this.crmOptions(),
+    ]);
+    return channels.map(channel => ({
+      ...toResponse(channel),
+      inCrm: options ? options.has(normalizeName(channel.name)) : null,
+    }));
+  }
+
+  private async respond(
+    channel: AdminSalesChannel,
+  ): Promise<AdminSalesChannelResponse> {
+    const options = await this.crmOptions();
+    return {
+      ...toResponse(channel),
+      inCrm: options ? options.has(normalizeName(channel.name)) : null,
+    };
+  }
+
+  //COMMENT the CRM's channels field options; null without a CRM, without a list field or when the
+  //COMMENT CRM can't be read (the page still works, only the hint is missing)
+  private async crmOptions(): Promise<Set<string> | null> {
+    if (!this.provider) return null;
+    try {
+      const options = await this.provider.listChannelOptions();
+      return options && new Set(options.map(normalizeName));
+    } catch (error) {
+      this.logger.warn(`CRM channel options not read: ${String(error)}`);
+      return null;
+    }
   }
 
   async create(
@@ -43,7 +84,7 @@ export class AdminSalesChannelService {
         },
       )
       .catch(error => this.rethrow(error));
-    return toResponse(await this.getOrThrow(id));
+    return this.respond(await this.getOrThrow(id));
   }
 
   async update(
@@ -67,7 +108,7 @@ export class AdminSalesChannelService {
         },
       )
       .catch(error => this.rethrow(error));
-    return toResponse(await this.getOrThrow(id));
+    return this.respond(await this.getOrThrow(id));
   }
 
   //COMMENT the whole list in its new order: a stale list is refused instead of leaving gaps
@@ -131,7 +172,13 @@ export class AdminSalesChannelService {
   }
 }
 
-function toResponse(channel: AdminSalesChannel): AdminSalesChannelResponse {
+//COMMENT the same comparison as the CRM adapter: case and spacing ignored
+const normalizeName = (name: string) =>
+  name.trim().replace(/\s+/g, ' ').toLowerCase();
+
+function toResponse(
+  channel: AdminSalesChannel,
+): Omit<AdminSalesChannelResponse, 'inCrm'> {
   return {
     id: channel.id,
     key: channel.key,

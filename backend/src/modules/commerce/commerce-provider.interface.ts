@@ -83,6 +83,11 @@ export interface ICommerceProvider {
   /** A product card without offers; its offers come by `addOffers`. */
   createProduct(card: IProductPushCard): Promise<{ externalId: string }>;
   updateProduct(externalId: string, card: IProductPushCard): Promise<void>;
+  /**
+   * Options of the CRM's channels field when it takes only listed values; null when any text goes
+   * (or no such field). The CMS shows which channels the CRM still lacks.
+   */
+  listChannelOptions(): Promise<string[] | null>;
   /** Adds offers to a product; read their ids back with `findOffersBySku`. */
   addOffers(productExternalId: string, offers: IOfferPush[]): Promise<void>;
   /** Prices by SKU (kopecks UAH), in batches. */
