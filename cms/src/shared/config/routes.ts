@@ -67,6 +67,9 @@ export const routes = {
     forms: '/content/forms',
   },
   settings: '/settings',
+  /** Root only */
+  audit: '/settings/audit',
+  auditQuery: (query: string) => `/settings/audit?${query}` as const,
   account: '/account',
   help: '/help',
 } as const;
