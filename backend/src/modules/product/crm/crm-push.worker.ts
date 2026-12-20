@@ -182,13 +182,29 @@ export class CrmPushWorker
       manual ? MANUAL_RECONCILE_GAP_HOURS : RECONCILE_EVERY_HOURS,
     );
     if (!run) return;
+    const trigger = manual ? 'manual' : 'nightly';
+    let meta: Record<string, string | number | boolean>;
     try {
       const result = await this.stockService.reconcile(provider, run.id);
       this.logger.log(
         `CRM reconciliation: ${result.checked} offers, ${result.changed} stock rows, ${result.repriced} prices sent back, ${result.errors.length} issues`,
       );
+      meta = {
+        trigger,
+        checked: result.checked,
+        changed: result.changed,
+        repriced: result.repriced,
+        issues: result.errors.length,
+      };
     } catch (error) {
       this.logger.warn(`CRM reconciliation stopped: ${String(error)}`);
+      meta = { trigger, failed: true, error: String(error).slice(0, 300) };
     }
+    // A system run: no actor (the manual request is logged as crm.reconcile_request)
+    await this.repository.recordAudit({
+      action: 'crm.reconcile',
+      targetId: run.id,
+      meta,
+    });
   }
 }

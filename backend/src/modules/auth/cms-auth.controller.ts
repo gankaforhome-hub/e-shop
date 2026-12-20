@@ -102,9 +102,10 @@ export class CmsAuthController {
   async signIn(
     @Body() signInDto: SignInDto,
     @UserAgent() userAgent: string,
+    @Ip() ip: string,
     @Res({ passthrough: true }) res: Response,
   ): Promise<SignInResponse> {
-    const tokens = await this.authService.signInCms(signInDto, userAgent);
+    const tokens = await this.authService.signInCms(signInDto, userAgent, ip);
     await this.setRefreshCookie(tokens, res);
     return { accessToken: tokens.accessToken };
   }

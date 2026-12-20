@@ -83,9 +83,17 @@ export class AdminCrmController {
       'Every CRM offer against the catalog (stock, prices changed in the CRM); runs in the background within seconds, unless one ran in the last 15 minutes. Normally it runs every night at 03:00 Kyiv time',
   })
   @ApiAcceptedResponse({ description: 'Queued' })
-  reconcile(): { queued: true } {
+  async reconcile(
+    @CurrentUser('id') actorId: string,
+    @Ip() ip: string,
+  ): Promise<{ queued: true }> {
     this.requireProvider();
     this.worker.requestReconcile();
+    await this.repository.recordAudit({
+      actorId,
+      action: 'crm.reconcile_request',
+      ip,
+    });
     return { queued: true };
   }
 

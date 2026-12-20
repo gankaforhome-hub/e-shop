@@ -340,6 +340,8 @@ model CustomerConsent {
 }
 
 // Append only. Plain ids instead of foreign keys, so the history outlives the users
+// Enforced by the trigger `audit_logs_append_only`: no UPDATE; DELETE only after
+// set_config('app.audit_purge', 'on', true) in the same transaction (retention purge, dev reset)
 model AuditLog {
   id        String   @id @default(uuid())
   actorId   String?  @map("actor_id")

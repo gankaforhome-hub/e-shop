@@ -85,6 +85,8 @@ async function main() {
     await tx.customerToken.deleteMany();
     await tx.webAuthnCredential.deleteMany();
     await tx.webAuthnChallenge.deleteMany();
+    //COMMENT the append-only trigger lets this transaction delete (audit-log-design.md §4)
+    await tx.$executeRaw`SELECT set_config('app.audit_purge', 'on', true)`;
     await tx.auditLog.deleteMany();
     //COMMENT no foreign key on media.uploaded_by_id, so it is cleared by hand
     await tx.media.updateMany({

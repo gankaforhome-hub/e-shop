@@ -95,18 +95,52 @@ export class AuthService {
     return this.generateTokens(customer.id, userAgent, AuthAudience.STOREFRONT);
   }
 
-  //COMMENT the same answer as for wrong credentials, so it does not reveal who is staff
-  async signInCms({ email, password }: SignInDto, userAgent?: string) {
-    const staff = await this.checkPassword(
-      await this.staffRepository.findStaffUserByEmail(normalizeEmail(email)),
+  //COMMENT the same answer for every refusal, so it does not reveal who is staff; the reason
+  //COMMENT goes only to the audit log (root reads it)
+  async signInCms(
+    { email, password }: SignInDto,
+    userAgent?: string,
+    ip?: string,
+  ) {
+    const normalized = normalizeEmail(email);
+    const staff = await this.staffRepository.findStaffUserByEmail(normalized);
+    const isPasswordValid = await this.passwordService.isPasswordValid(
       password,
+      staff?.password,
     );
+    const reason = !staff
+      ? 'unknown_email'
+      : !isPasswordValid
+        ? 'wrong_password'
+        : !staff.emailVerifiedAt
+          ? 'unverified'
+          : staff.revokedAt
+            ? 'revoked'
+            : null;
 
-    if (!staff.emailVerifiedAt || staff.revokedAt) {
+    if (!staff || reason) {
+      await this.staffRepository.recordAudit({
+        actorId: staff?.id,
+        action: 'cms.sign_in_failed',
+        targetId: staff?.id,
+        ip,
+        meta: { email: normalized.slice(0, 254), reason },
+      });
       throw new UnauthorizedException(INVALID_CREDENTIALS_MESSAGE);
     }
 
-    return this.generateTokens(staff.id, userAgent, AuthAudience.CMS);
+    const tokens = await this.generateTokens(
+      staff.id,
+      userAgent,
+      AuthAudience.CMS,
+    );
+    await this.staffRepository.recordAudit({
+      actorId: staff.id,
+      action: 'cms.sign_in',
+      targetId: staff.id,
+      ip,
+    });
+    return tokens;
   }
 
   //COMMENT the key has signed: the session moves to aal 2 and gets a matching access token

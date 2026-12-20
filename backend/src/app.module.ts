@@ -6,6 +6,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 import { DatabaseModule } from '@database/database.module';
 import { AdminCustomerModule } from '@modules/admin-customer/admin-customer.module';
+import { AuditModule } from '@modules/audit/audit.module';
 import { AuthModule } from '@modules/auth/auth.module';
 import { BannerModule } from '@modules/banner/banner.module';
 import { CategoryModule } from '@modules/category/category.module';
@@ -30,6 +31,7 @@ import { APP_GUARD } from '@nestjs/core';
     DatabaseModule,
     CustomerModule,
     AdminCustomerModule,
+    AuditModule,
     AuthModule,
     MediaModule,
     CollectionModule,

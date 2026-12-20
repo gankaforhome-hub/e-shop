@@ -432,6 +432,10 @@ export class CrmPushRepository {
     });
   }
 
+  async recordAudit(entry: IAuditEntry): Promise<void> {
+    await this.db.auditLog.create({ data: entry });
+  }
+
   findRuns(provider: string, take: number) {
     return this.db.syncRun.findMany({
       where: { provider },
