@@ -7,7 +7,10 @@ import { canAccess } from '@/entities/user';
 import { getCurrentUser } from '@/entities/user/server';
 import { TeamTable } from '@/features/manage-team';
 import { throwOnApiError } from '@/shared/api/throw-on-api-error';
+import { routes } from '@/shared/config';
 import { getSectionMetadata } from '@/shared/i18n/get-section-metadata';
+import { AppLink } from '@/shared/ui/app-link';
+import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Heading } from '@/shared/ui/heading';
 import { PageHeader } from '@/shared/ui/page-header';
@@ -58,6 +61,24 @@ export default async function SettingsPage() {
           />
         )}
       </section>
+      {user.isRoot ? (
+        <section
+          aria-labelledby="audit-heading"
+          className="flex flex-col items-start gap-3"
+        >
+          <div className="flex flex-col gap-1">
+            <Heading id="audit-heading" headingLevel="h2" variant="card">
+              {t('audit.title')}
+            </Heading>
+            <Text size="sm" variant="muted">
+              {t('audit.settingsDescription')}
+            </Text>
+          </div>
+          <Button asChild variant="outline">
+            <AppLink href={routes.audit}>{t('audit.open')}</AppLink>
+          </Button>
+        </section>
+      ) : null}
     </div>
   );
 }

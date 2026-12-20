@@ -1672,5 +1672,159 @@
     "over": "\"{title}\" is at position {position}.",
     "dropped": "\"{title}\" dropped at position {position}.",
     "cancelled": "Moving \"{title}\" was cancelled."
+  },
+  "audit": {
+    "title": "Activity log",
+    "description": "Who changed what in the CMS and when: sign-ins, catalog and content changes, access, CRM reconciliation runs. Entries are kept for a year and can not be changed or deleted.",
+    "open": "Open the activity log",
+    "settingsDescription": "A log of every action in the CMS. Root only.",
+    "filters": {
+      "actor": "Who",
+      "group": "What",
+      "from": "From",
+      "to": "To",
+      "any": "All",
+      "submit": "Show",
+      "reset": "Reset"
+    },
+    "table": {
+      "time": "Time (Kyiv)",
+      "actor": "Who",
+      "action": "Action",
+      "target": "Object",
+      "ip": "IP",
+      "details": "Details"
+    },
+    "system": "System",
+    "unknown": "Unknown",
+    "total": "{count, plural, one {# entry} other {# entries}}",
+    "ipNote": "The IP is the address of the CMS server for now, not of the person.",
+    "empty": {
+      "title": "No entries found",
+      "description": "Change the filters."
+    },
+    "forbidden": {
+      "title": "Root only",
+      "description": "Sign in with the root key to see the log."
+    },
+    "pagination": {
+      "label": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {page} of {pages}"
+    },
+    "groups": {
+      "cms": "CMS sign-ins",
+      "webauthn": "Security keys",
+      "staff": "Team and access",
+      "product": "Products",
+      "category": "Categories",
+      "collection": "Collections",
+      "season": "Seasons",
+      "attribute": "Attributes",
+      "sales_channel": "Sales channels",
+      "banner": "Banners",
+      "home": "Home page",
+      "media": "Media",
+      "crm": "CRM sync",
+      "customer": "Customers",
+      "audit": "Log"
+    },
+    "actions": {
+      "cms": {
+        "sign_in": "Password sign-in",
+        "sign_in_failed": "Failed sign-in"
+      },
+      "webauthn": {
+        "login": "Sign-in confirmed with a key",
+        "login_failed": "Failed key confirmation",
+        "register": "Key added",
+        "assertion_failed": "Failed key signature"
+      },
+      "staff": {
+        "invite": "Invitation",
+        "change_role": "Role changed",
+        "reset_keys": "Keys reset",
+        "revoke": "Access revoked",
+        "grant": "Role granted",
+        "cli_grant": "Role granted (console)",
+        "root_bootstrap": "Root created (console)"
+      },
+      "product": {
+        "create": "Product created",
+        "update": "Product changed",
+        "delete": "Product deleted",
+        "reorder": "Product order changed",
+        "crm_push": "Sent to the CRM again",
+        "crm_push_all": "Whole catalog sent to the CRM"
+      },
+      "category": {
+        "create": "Category created",
+        "update": "Category changed",
+        "delete": "Category deleted",
+        "reorder": "Category order changed",
+        "import": "Categories imported from the CRM",
+        "attributes": "Category attributes changed",
+        "crm_link": "Linked to a CRM category",
+        "crm_create": "Category created in the CRM"
+      },
+      "collection": {
+        "create": "Collection created",
+        "update": "Collection changed",
+        "delete": "Collection deleted",
+        "reorder": "Collection order changed"
+      },
+      "season": {
+        "create": "Season created",
+        "update": "Season changed",
+        "delete": "Season deleted",
+        "reorder": "Season order changed"
+      },
+      "attribute": {
+        "create": "Attribute created",
+        "update": "Attribute changed",
+        "delete": "Attribute deleted",
+        "reorder": "Attribute order changed",
+        "value_create": "Value added",
+        "value_update": "Value changed",
+        "value_delete": "Value deleted",
+        "value_reorder": "Value order changed"
+      },
+      "sales_channel": {
+        "create": "Channel created",
+        "update": "Channel renamed",
+        "delete": "Channel deleted",
+        "reorder": "Channel order changed"
+      },
+      "banner": {
+        "create": "Banner created",
+        "update": "Banner changed",
+        "delete": "Banner deleted",
+        "reorder": "Banner order changed"
+      },
+      "home": {
+        "featured": "\"Recommended\" changed",
+        "new_collection_create": "\"New collection\" block created",
+        "new_collection_update": "\"New collection\" block changed",
+        "new_collection_show": "\"New collection\" block shown",
+        "new_collection_delete": "\"New collection\" block deleted"
+      },
+      "media": {
+        "upload": "Photo uploaded",
+        "update": "Photo changed",
+        "delete": "Photo deleted"
+      },
+      "crm": {
+        "reconcile": "CRM reconciliation run",
+        "reconcile_request": "\"Reconcile now\" requested"
+      },
+      "customer": {
+        "viewed": "Customer card viewed",
+        "searched": "Customers searched"
+      },
+      "audit": {
+        "viewed": "Log viewed"
+      }
+    }
   }
 }
